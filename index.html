@@ -174,7 +174,7 @@
         <span id="countBadge">0 Qualified</span>
       </div>
       <div id="resultsList">
-        <div class="empty">Only qualified men's league & UCL/UEL/UECL/Libertadores/Sudamericana matches (+GD &gt; 0 vs -GD &lt; 0, &Delta; &ge; 6, &ge; 75%) appear here with their probability rating.</div>
+        <div class="empty">Only qualified men's league & UCL/UEL/UECL/Libertadores/Sudamericana matches (GD &ge; 0 vs -GD &lt; 0, &Delta; &ge; 3, &ge; 68%) appear here with their probability rating.</div>
       </div>
     </div>
   </div>
@@ -357,10 +357,6 @@
 
       let gdCache = loadCache();
       let lastQualified = [];
-
-        }
-        saveCache();
-      }
 
       function loadCache() {
         try {
@@ -554,8 +550,8 @@
         return hh * 60 + mm;
       }
 
-      const MIN_SPREAD = 6;
-      const MIN_PROBABILITY = 75;
+      const MIN_SPREAD = 3;
+      const MIN_PROBABILITY = 68;
 
       function calculateProbabilityRating(h, a) {
         const spread = h.gd - a.gd;
@@ -591,6 +587,10 @@
           }
 
           if (!/\d{1,2}:\d{2}/.test(line) && !/\s+(?:-|–|vs\.?|v)\s+/i.test(line)) {
+            if (isBlocked(line)) {
+              currentLeague = "";
+              continue;
+            }
             if (line.includes(":") || /league|liga|serie|bundesliga|ligue|premiership|division|eredivisie|ekstraklasa|superliga|cup|copa|coupe|coppa|pokal|trophy|champions|europa|conference|libertadores|sudamericana|women|play/i.test(line)) {
               currentLeague = line.replace(/\s+Standings$/i, "").trim();
             }
@@ -629,7 +629,7 @@
           if (!h || !a) continue;
 
           if (isBlocked(h.league) || isBlocked(a.league)) continue;
-          if (!(h.gd > 0 && a.gd < 0)) continue;
+          if (!(h.gd >= 0 && a.gd < 0)) continue;
 
           const leagueLabel = fx.league || h.league || a.league || "League";
           if (isBlocked(leagueLabel)) continue;
@@ -637,7 +637,7 @@
           const rating = calculateProbabilityRating(h, a);
           if (rating.spread < MIN_SPREAD || rating.pct < MIN_PROBABILITY) continue;
           const koMins = parseKickoffMinutes(fx.kickoff);
-          const isUpcoming = koMins === null ? true : koMins >= getNowMinutes();
+          const isUpcoming = koMins === null ? true : (koMins + 15) >= getNowMinutes();
           if (!isUpcoming) continue;
           qualified.push({
             kickoff: fx.kickoff,
@@ -668,7 +668,7 @@
         const listEl = document.getElementById("resultsList");
 
         if (!items.length) {
-          listEl.innerHTML = `<div class="empty">No qualified (+GD &gt; 0 vs -GD &lt; 0, &Delta; &ge; 6, &ge; 75%) matches found in this paste.</div>`;
+          listEl.innerHTML = `<div class="empty">No qualified (GD &ge; 0 vs -GD &lt; 0, &Delta; &ge; 3, &ge; 68%) matches found in this paste.</div>`;
           return;
         }
 
