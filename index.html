@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Core Anchor & Market Rule Scanner (v2.5.2)</title>
+  <title>Core Anchor & Market Rule Scanner (v2.5.4)</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -112,7 +112,7 @@
 </head>
 <body>
   <div class="container">
-    <h1>Core Anchor &amp; Market Rule Scanner (v2.5.2)</h1>
+    <h1>Core Anchor &amp; Market Rule Scanner (v2.5.4)</h1>
     <div class="sub">1 vs 1X Market Selector • Table &amp; Form Alignment • Slate Candidate Triage • Configurable Daily Cap</div>
 
     <div class="grid grid-2">
@@ -235,7 +235,7 @@
     <div class="grid grid-2" style="margin-top:14px;">
       <div class="card">
         <h2>3. Admitted / Anchor Selections</h2>
-        <div class="summary-bar" id="summaryBar">Parsed: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
+        <div class="summary-bar" id="summaryBar">Engine v2.5.4 Ready | Parsed: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
         <div id="qualifiedList"><div class="reason">Load the 12 Core Anchor legs, paste a slate, or evaluate a single match.</div></div>
       </div>
       <div class="card">
@@ -249,7 +249,7 @@
     (function () {
       const EXCLUDED_TOKENS = [
         "cup", "pokalen", "trophy", "play off", "play-off", "playoff",
-        "friendly", "friendlies", "u19", "u21", "u22", "u23", "women"
+        "friendly", "friendlies", "u19", "u21", "u22", "u23", "women", "baller league"
       ];
 
       const NOISE_PATTERNS = [
@@ -292,6 +292,37 @@
         const cleaned = line.trim();
         if (!cleaned || cleaned.length < 4) return true;
         return NOISE_PATTERNS.some(rx => rx.test(cleaned));
+      }
+
+      function normalizeFixtureLine(line) {
+        let s = line.trim();
+        let isPostponed = false;
+        let kickoff = "N/A";
+
+        const gluedTimePost = s.match(/^(\d{1,2}:\d{2})\s*Postponed\s*(.+)$/i);
+        if (gluedTimePost) {
+          kickoff = gluedTimePost[1];
+          isPostponed = true;
+          s = gluedTimePost[2].trim();
+        } else if (/^Postponed\b/i.test(s)) {
+          isPostponed = true;
+          s = s.replace(/^Postponed\s*/i, "").trim();
+        } else {
+          const koMatch = s.match(/^(\d{1,2}:\d{2}|\d+')\s*(.+)$/);
+          if (koMatch) {
+            kickoff = koMatch[1];
+            s = koMatch[2].trim();
+          }
+        }
+
+        const m = s.match(/^([^-–]+?)\s*[-–]\s*([^\[\n]+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/);
+        if (!m) return null;
+
+        const homeTeam = m[1].trim();
+        const awayTeam = m[2].trim();
+        if (!homeTeam || !awayTeam || homeTeam.length < 2 || awayTeam.length < 2) return null;
+
+        return { kickoff, homeTeam, awayTeam, isPostponed };
       }
 
       function selectMarketRule({
@@ -344,9 +375,10 @@
         const hardRejects = [];
         const notes = [];
         const leagueLow = ` ${(leg.leagueName || "").toLowerCase()} `;
+        const matchLow = ` ${(leg.homeTeam || "").toLowerCase()} ${(leg.awayTeam || "").toLowerCase()} `;
 
-        if (cfg.filterNonStandard && EXCLUDED_TOKENS.some(t => leagueLow.includes(t))) {
-          hardRejects.push("Excluded competition type (cup, play-off, youth, or women's fixture).");
+        if (cfg.filterNonStandard && EXCLUDED_TOKENS.some(t => leagueLow.includes(t) || matchLow.includes(` ${t} `))) {
+          hardRejects.push("Excluded competition type (cup, play-off, youth, women's, or non-standard league).");
         }
         if (!cfg.allowPostponed && leg.isPostponed) {
           hardRejects.push("Postponed fixture excluded.");
@@ -385,11 +417,11 @@
           `Ranks: Home #${leg.homeRank || "N/A"} | Away #${leg.awayRank || "N/A"} | Pts: ${leg.homePts || "N/A"} vs ${leg.awayPts || "N/A"}`,
           `Rule Basis: ${marketChoice.ruleReason}`,
           `Notes / Rejections: ${passed ? (leg.formNote || notes.join(" ") || "Admitted") : hardRejects.join(" ")}`
-        ].join("
-");
+        ].join("\n");
 
         return {
           match: `${leg.homeTeam} vs ${leg.awayTeam}`,
+          kickoff: leg.kickoff || "N/A",
           league: leg.leagueName,
           market: marketChoice.market,
           oddsVal: oddsNum,
@@ -416,9 +448,7 @@
       }
 
       function parseFlashscoreSlate(rawText, cfg) {
-        const lines = rawText.split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let currentLeague = "Unverified League";
         const items = [];
 
@@ -428,16 +458,12 @@
             currentLeague = line.replace(/\s+Standings$/i, "").trim();
             continue;
           }
-          const isPostponed = /^Postponed/i.test(line);
-          const m = line.match(/^(?:(\d{1,2}:\d{2}|Postponed|\d+'))?\s*([^-–]+?)\s*[-–]\s*([^\[
-]+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/);
-          if (m) {
-            const home = m[2].trim();
-            const away = m[3].trim();
-            if (!home || !away || home.length < 2 || away.length < 2) continue;
+          const parsedLine = normalizeFixtureLine(line);
+          if (parsedLine) {
             items.push({
-              homeTeam: home,
-              awayTeam: away,
+              homeTeam: parsedLine.homeTeam,
+              awayTeam: parsedLine.awayTeam,
+              kickoff: parsedLine.kickoff,
               leagueName: currentLeague,
               homeRank: 0,
               awayRank: 0,
@@ -446,7 +472,7 @@
               oddsVal: 0,
               preferredMarket: "",
               formNote: "",
-              isPostponed,
+              isPostponed: parsedLine.isPostponed,
               fromSlate: true
             });
           }
@@ -462,7 +488,7 @@
 
         const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
         document.getElementById("summaryBar").textContent =
-          `Parsed: ${totalParsed} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
+          `Engine v2.5.4 Active | Parsed: ${totalParsed} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
 
         const qEl = document.getElementById("qualifiedList");
         const rEl = document.getElementById("rejectedList");
@@ -473,11 +499,12 @@
           qEl.innerHTML = shown.map(q => {
             const badgeClass = q.tier === "CORE ANCHOR" ? "badge-pass" : "badge-warn";
             const oddsTxt = q.hasOdds ? ` @ ${q.oddsVal.toFixed(2)}` : "";
+            const koTxt = q.kickoff && q.kickoff !== "N/A" ? `[${q.kickoff} WAT] ` : "";
             const detail = [q.league, q.ruleReason, q.formNote, ...q.reasons].filter(Boolean).join(" • ");
             return `
               <div class="item">
                 <div class="item-head">
-                  <strong>${q.match} — ${q.market}${oddsTxt}</strong>
+                  <strong>${koTxt}${q.match} — ${q.market}${oddsTxt}</strong>
                   <span class="badge ${badgeClass}">${q.tier}</span>
                 </div>
                 <div class="reason">${detail}</div>
@@ -489,15 +516,18 @@
         if (!rejected.length) {
           rEl.innerHTML = `<div class="reason">No rejected fixtures under current settings.</div>`;
         } else {
-          rEl.innerHTML = rejected.map(r => `
-            <div class="item">
-              <div class="item-head">
-                <strong>${r.match}</strong>
-                <span class="badge badge-reject">REJECT</span>
+          rEl.innerHTML = rejected.map(r => {
+            const koTxt = r.kickoff && r.kickoff !== "N/A" ? `[${r.kickoff} WAT] ` : "";
+            return `
+              <div class="item">
+                <div class="item-head">
+                  <strong>${koTxt}${r.match}</strong>
+                  <span class="badge badge-reject">REJECT</span>
+                </div>
+                <div class="reason">${r.league} — ${r.reasons.join(" ")}</div>
               </div>
-              <div class="reason">${r.league} — ${r.reasons.join(" ")}</div>
-            </div>
-          `).join("");
+            `;
+          }).join("");
         }
       }
 
@@ -530,9 +560,7 @@
       document.getElementById("loadCore12Btn").addEventListener("click", () => {
         const cfg = getConfig();
         const audited = CORE_ANCHOR_LEGS.map(leg => evaluateLeg({ ...leg, isPostponed: false, fromSlate: false }, cfg));
-        document.getElementById("auditReport").textContent = audited.map(a => a.reportText).join("
----
-");
+        document.getElementById("auditReport").textContent = audited.map(a => a.reportText).join("\n---\n");
         renderResults(audited, audited.length);
       });
 
@@ -540,14 +568,13 @@
         document.getElementById("rawInput").value = [
           "ENGLAND: Premier League Standings",
           "21:00Hull - Tottenham  - ",
+          "CZECH REPUBLIC: Chance Liga Standings",
+          "17:00PostponedZlin - Plzen  - ",
           "PORTUGAL: Liga Portugal Standings",
           "21:15Benfica - Braga  - ",
-          "ITALY: Serie A Standings",
-          "20:45Juventus - Monza  - ",
           "UNITED ARAB EMIRATES: Pro League U23 Standings",
           "13:45Al Nasr U23 - Al Dhafra U23  - "
-        ].join("
-");
+        ].join("\n");
       });
 
       document.getElementById("clearBtn").addEventListener("click", () => {
