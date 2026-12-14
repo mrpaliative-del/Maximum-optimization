@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Core Anchor & Market Rule Scanner (v2.6.9 — Multi-Feed +GD vs -GD)</title>
+  <title>Core Anchor & Market Rule Scanner (v2.6.10 — Multi-Feed +GD vs -GD)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -185,7 +185,7 @@
   <div class="container">
     <div class="top-banner">
       <div>
-        <h1>Core Anchor &amp; Market Rule Scanner (v2.6.9)</h1>
+        <h1>Core Anchor &amp; Market Rule Scanner (v2.6.10)</h1>
         <div class="sub">Multi-Feed Live Table Sync + Strict +GD (&gt;0) vs -GD (&lt;0) Scanner</div>
       </div>
       <div class="btn-bar" style="margin-top:0;">
@@ -332,7 +332,7 @@
     <div class="grid grid-2" style="margin-top:14px;">
       <div class="card">
         <h2>3. Pop-Out Standouts (+GD &gt; 0 vs -GD &lt; 0)</h2>
-        <div class="summary-bar" id="summaryBar">Engine v2.6.9 Ready | Live/Learned Teams: 0 | Parsed: 0 | Pop-Out Anchors: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
+        <div class="summary-bar" id="summaryBar">Engine v2.6.10 Ready | Live/Learned Teams: 0 | Parsed: 0 | Pop-Out Anchors: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
         <div id="qualifiedList"><div class="reason">Click <strong>Train &amp; Sync Global Leagues</strong> or paste table rows + fixtures.</div></div>
       </div>
       <div class="card">
@@ -344,7 +344,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "scanner_v269_global_league_trainer_v1";
+      const STORAGE_KEY = "scanner_v2610_global_league_trainer_v1";
 
       const LIVE_STANDINGS_FEEDS = [
         // UK & Ireland
@@ -613,8 +613,9 @@
           const direct = learnedGDStore[key];
           if (!isYouthOrReserveOrWomen(direct?.team || key)) return direct;
         }
-        // Safe fallback only when normalized key is >= 7 chars and shares a distinct >= 7-char token
-        const tokens = key.split(" ").filter(t => t.length >= 7);
+        // Safe fallback only when normalized key shares a distinct >= 7-char non-generic club token
+        const genericTokens = new Set(["police", "sporting", "athletic", "atletico", "deportivo", "olympic", "universidad", "nacional"]);
+        const tokens = key.split(" ").filter(t => t.length >= 7 && !genericTokens.has(t));
         if (!tokens.length) return null;
         for (const [k, entry] of Object.entries(learnedGDStore)) {
           if (isYouthOrReserveOrWomen(entry?.team || k)) continue;
@@ -891,7 +892,7 @@
         if (isBlockedCompetitionOrTeam(l)) return false;
         const low = ` ${l.toLowerCase()} `;
         if (EXCLUDED_TOKENS.some(t => low.includes(t))) return false;
-        return /\b(league|leagues|liga|serie|bundesliga|ligue|premiership|premier|championship|division|eredivisie|eerste|ekstraklasa|superliga|super league|super lig|botola|m league|a-league|k league|j1|j2|mls|hnl|nb i|isl|ifl|ligat ha'al|leumit|thai league|tt premier|ligi kuu|lfa first|elite one|npfl|primera|prvaliga|parva liga|eliteserien|allsvenskan|veikkausliiga|liga mx|v\.league)\b/i.test(l);
+        return /(?:\b(?:league|leagues|liga|laliga|serie|bundesliga|ligue|premiership|premier|championship|division|eredivisie|eerste|ekstraklasa|superliga|super league|super lig|1\.\s*lig|botola|m league|a-league|k league|j1|j2|mls|hnl|nb i|isl|ifl|ligat ha'al|leumit|thai league|tt premier|ligi kuu|lfa first|elite one|npfl|primera|prvaliga|parva liga|eliteserien|allsvenskan|veikkausliiga|liga mx|v\.league)\b)/i.test(l);
       }
 
       function evaluateLeg(leg, cfg) {
@@ -1154,7 +1155,7 @@
 
         const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
         document.getElementById("summaryBar").textContent =
-          `Engine v2.6.9 | Live/Learned Teams: ${learnedCount} | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
+          `Engine v2.6.10 | Live/Learned Teams: ${learnedCount} | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
 
         const qEl = document.getElementById("qualifiedList");
         const rEl = document.getElementById("rejectedList");
