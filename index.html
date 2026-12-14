@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simple Match Scanner (v3.1 — Qualified & Probability %)</title>
+  <title>Simple Match Scanner (v3.2 — Qualified & Probability %)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -153,7 +153,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1>Simple Match Scanner (v3.1)</h1>
+        <h1>Simple Match Scanner (v3.2)</h1>
         <div class="sub">Qualified +GD vs -GD Matches &amp; Probability Rating %</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -174,14 +174,14 @@
         <span id="countBadge">0 Qualified</span>
       </div>
       <div id="resultsList">
-        <div class="empty">Only qualified men's league matches (+GD &gt; 0 vs -GD &lt; 0) appear here with their probability rating.</div>
+        <div class="empty">Only qualified men's league matches (+GD &gt; 0 vs -GD &lt; 0, &Delta; &ge; 6, &ge; 75%) appear here with their probability rating.</div>
       </div>
     </div>
   </div>
 
   <script>
     (function () {
-      const STORAGE_KEY = "simple_scanner_v31_gd_cache";
+      const STORAGE_KEY = "simple_scanner_v32_gd_cache";
 
       const ESPN_FEEDS = [
         { code: "eng.1", label: "ENGLAND: Premier League" },
@@ -477,13 +477,16 @@
         saveCache();
       }
 
+      const MIN_SPREAD = 6;
+      const MIN_PROBABILITY = 75;
+
       function calculateProbabilityRating(h, a) {
         const spread = h.gd - a.gd;
         const hPPG = (h.pts && h.gp) ? (h.pts / h.gp) : null;
         const aPPG = (a.pts && a.gp) ? (a.pts / a.gp) : null;
-        const ppgEdge = (hPPG !== null && aPPG !== null) ? (hPPG - aPPG) : (spread * 0.035);
+        const ppgEdge = (hPPG !== null && aPPG !== null) ? (hPPG - aPPG) : (spread * 0.04);
 
-        const z = 0.65 + (spread * 0.068) + (ppgEdge * 0.42);
+        const z = 0.72 + (spread * 0.072) + (ppgEdge * 0.45);
         const rawProb = 1 / (1 + Math.exp(-z));
         const pct = Math.max(62, Math.min(95, Math.round(rawProb * 100)));
 
@@ -548,6 +551,7 @@
           if (isBlocked(leagueLabel)) continue;
 
           const rating = calculateProbabilityRating(h, a);
+          if (rating.spread < MIN_SPREAD || rating.pct < MIN_PROBABILITY) continue;
           qualified.push({
             kickoff: fx.kickoff,
             match: `${fx.homeTeam} vs ${fx.awayTeam}`,
@@ -570,7 +574,7 @@
         const listEl = document.getElementById("resultsList");
 
         if (!items.length) {
-          listEl.innerHTML = `<div class="empty">No qualified (+GD &gt; 0 vs -GD &lt; 0) matches found in this paste.</div>`;
+          listEl.innerHTML = `<div class="empty">No qualified (+GD &gt; 0 vs -GD &lt; 0, &Delta; &ge; 6, &ge; 75%) matches found in this paste.</div>`;
           return;
         }
 
