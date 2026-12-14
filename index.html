@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simple Match Scanner (v3.8 — Qualified & Probability %)</title>
+  <title>Simple Match Scanner (v3.9 — Qualified & Probability %)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -153,7 +153,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1>Simple Match Scanner (v3.8)</h1>
+        <h1>Simple Match Scanner (v3.9)</h1>
         <div class="sub">Qualified +GD vs -GD Matches &amp; Probability Rating %</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -174,14 +174,14 @@
         <span id="countBadge">0 Qualified</span>
       </div>
       <div id="resultsList">
-        <div class="empty">Only qualified men's league matches (+GD &gt; 0 vs -GD &lt; 0, &Delta; &ge; 6, &ge; 75%) appear here with their probability rating.</div>
+        <div class="empty">Only qualified men's league & UCL/UEL/UECL/Libertadores/Sudamericana matches (+GD &gt; 0 vs -GD &lt; 0, &Delta; &ge; 6, &ge; 75%) appear here with their probability rating.</div>
       </div>
     </div>
   </div>
 
   <script>
     (function () {
-      const STORAGE_KEY = "simple_scanner_v38_gd_cache";
+      const STORAGE_KEY = "simple_scanner_v39_gd_cache";
 
       const ESPN_FEEDS = [
         { code: "eng.1", label: "ENGLAND: Premier League" },
@@ -300,7 +300,12 @@
         { code: "sgp.1", label: "SINGAPORE: Premier League" },
         { code: "vnm.1", label: "VIETNAM: V.League 1" },
         { code: "aus.1", label: "AUSTRALIA: A-League" },
-        { code: "nzl.1", label: "NEW ZEALAND: National League" }
+        { code: "nzl.1", label: "NEW ZEALAND: National League" },
+        { code: "uefa.champions", label: "EUROPE: UEFA Champions League" },
+        { code: "uefa.europa", label: "EUROPE: UEFA Europa League" },
+        { code: "uefa.europa.conf", label: "EUROPE: UEFA Conference League" },
+        { code: "conmebol.libertadores", label: "SOUTH AMERICA: Copa Libertadores" },
+        { code: "conmebol.sudamericana", label: "SOUTH AMERICA: Copa Sudamericana" }
       ];
 
       const SPORTSDB_FEEDS = [
@@ -341,11 +346,21 @@
         { id: "4668", label: "SAUDI ARABIA: Pro League" },
         { id: "4635", label: "JAPAN: J1 League" },
         { id: "4689", label: "SOUTH KOREA: K League 1" },
-        { id: "4356", label: "AUSTRALIA: A-League" }
+        { id: "4356", label: "AUSTRALIA: A-League" },
+        { id: "4480", label: "EUROPE: UEFA Champions League" },
+        { id: "4481", label: "EUROPE: UEFA Europa League" },
+        { id: "5071", label: "EUROPE: UEFA Conference League" },
+        { id: "4482", label: "SOUTH AMERICA: Copa Libertadores" },
+        { id: "4483", label: "SOUTH AMERICA: Copa Sudamericana" }
       ];
+
 
       let gdCache = loadCache();
       let lastQualified = [];
+
+        }
+        saveCache();
+      }
 
       function loadCache() {
         try {
@@ -354,6 +369,7 @@
           return {};
         }
       }
+
 
       function saveCache() {
         try {
@@ -371,10 +387,18 @@
           .trim();
       }
 
-      function isBlocked(text) {
+      function isAllowedContinental(text) {
         const s = ` ${String(text || "").toLowerCase()} `;
+        return /\b(uefa\s+champions\s*league|champions\s*league|uefa\s+europa\s*league|europa\s*league|uefa\s+conference\s*league|conference\s*league|copa\s*libertadores|libertadores|copa\s*sudamericana|sudamericana)\b/i.test(s);
+      }
+
+      function isBlocked(text) {
+        const raw = String(text || "").toLowerCase();
+        const s = ` ${raw} `;
         if (/\b(women|womens|women's|ladies|femenina|femminile|frauen|feminine|wsl|nwsl)\b/i.test(s)) return true;
-        if (/\b(play[- ]?offs?|promotion|relegation|cup|pokalen|trophy|friendly|friendlies|u17|u18|u19|u20|u21|u22|u23|baller league)\b/i.test(s)) return true;
+        if (isAllowedContinental(raw)) return false;
+        if (/(?:\b|[_-])(cup|cups|copa|coupe|coppa|pokal|pokalen|taça|taca|puchar|kupa|beker|boka|shield|supercup|supercoppa|supercopa|supertaça|supertaca|trophy|concacaf|afc\s*champions|caf\s*champions|fa\s*trophy|efl\s*trophy|league\s*cup|carabao|fa\s*cup|dfb|knvb|toto\s*knvb|coppa\s*italia|copa\s*del\s*rey|coupe\s*de\s*france|play[- ]?offs?|playoff|promotion|relegation|friendly|friendlies|u17|u18|u19|u20|u21|u22|u23|baller\s*league)(?:\b|[_-])/i.test(s)) return true;
+        if (/\b(round\s+of\s+\d+|quarter[- ]?final|semi[- ]?final|final|group\s+[a-h]|matchday\s+\d+\s*-\s*group)\b/i.test(s)) return true;
         if (/\s+w\s*$/i.test(String(text || "").trim())) return true;
         return false;
       }
@@ -567,13 +591,14 @@
           }
 
           if (!/\d{1,2}:\d{2}/.test(line) && !/\s+(?:-|–|vs\.?|v)\s+/i.test(line)) {
-            if (line.includes(":") || /league|liga|serie|bundesliga|ligue|premiership|division|eredivisie|ekstraklasa|superliga|cup|women|play/i.test(line)) {
+            if (line.includes(":") || /league|liga|serie|bundesliga|ligue|premiership|division|eredivisie|ekstraklasa|superliga|cup|copa|coupe|coppa|pokal|trophy|champions|europa|conference|libertadores|sudamericana|women|play/i.test(line)) {
               currentLeague = line.replace(/\s+Standings$/i, "").trim();
             }
             continue;
           }
 
           if (/postponed/i.test(line)) continue;
+          // Exclude already-played or live fixtures that show a scoreline (e.g. 1-0, 2-1, 0-0, Pen)
           if (/(?:\s+\d{1,2}\s*-\s*\d{1,2}(?:\s*\([^)]+\))?|\b(?:ft|ht|live|finished|aet|pen)\b)/i.test(line)) continue;
 
           let s = line;
@@ -603,6 +628,7 @@
           const a = batchGD.get(normalizeKey(fx.awayTeam)) || lookupTeam(fx.awayTeam);
           if (!h || !a) continue;
 
+          if (isBlocked(h.league) || isBlocked(a.league)) continue;
           if (!(h.gd > 0 && a.gd < 0)) continue;
 
           const leagueLabel = fx.league || h.league || a.league || "League";
