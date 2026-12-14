@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Core Anchor & Market Rule Scanner (v2.5.7)</title>
+  <title>Core Anchor & Market Rule Scanner (v2.5.8)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -65,7 +65,7 @@
       font-size: 0.85rem;
       font-family: inherit;
     }
-    textarea { min-height: 145px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.79rem; }
+    textarea { min-height: 155px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.79rem; }
     .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
     label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
@@ -75,9 +75,9 @@
       color: #05101b;
       border: 0;
       border-radius: 8px;
-      padding: 8px 12px;
+      padding: 9px 13px;
       font-weight: 700;
-      font-size: 0.82rem;
+      font-size: 0.83rem;
       cursor: pointer;
     }
     button.pop-btn { background: #10b981; color: #04130d; }
@@ -85,6 +85,7 @@
     button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
     button.danger { background: var(--reject-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
     button.mini-btn { padding: 4px 8px; font-size: 0.72rem; border-radius: 6px; }
+
     .item {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -195,8 +196,8 @@
   <div class="container">
     <div class="top-banner">
       <div>
-        <h1>Core Anchor &amp; Market Rule Scanner (v2.5.7)</h1>
-        <div class="sub">Auto-Match Enrichment on Slate Scan • Pop-Out +GD/-GD Anchors • Inline GD/Market Tagger</div>
+        <h1>Core Anchor &amp; Market Rule Scanner (v2.5.8)</h1>
+        <div class="sub">Fixed Mobile Regex Syntax • Auto-Match Enrichment on Slate Scan • Pop-Out +GD/-GD Anchors</div>
       </div>
       <div class="btn-bar" style="margin-top:0;">
         <button type="button" class="pop-btn" id="loadRankedBoardBtn">Load Ranked GD Board</button>
@@ -334,14 +335,14 @@
           <button type="button" id="auditSingleBtn">Evaluate Anchor Rule</button>
           <button type="button" class="secondary" id="copyReportBtn">Copy Report</button>
         </div>
-        <pre class="report" id="auditReport">Scan your slate or click "Load Ranked GD Board" — matching fixtures automatically pop out in green/gold.</pre>
+        <pre class="report" id="auditReport">Ready — click "Parse & Apply Anchor Rules" or "Load Ranked GD Board".</pre>
       </div>
     </div>
 
     <div class="grid grid-2" style="margin-top:14px;">
       <div class="card">
         <h2>3. Pop-Out Standouts &amp; Admitted Selections</h2>
-        <div class="summary-bar" id="summaryBar">Engine v2.5.7 Ready | Parsed: 0 | Pop-Out Anchors: 0 | Spotlight: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
+        <div class="summary-bar" id="summaryBar">Engine v2.5.8 Ready | Parsed: 0 | Pop-Out Anchors: 0 | Spotlight: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
         <div id="qualifiedList"><div class="reason">Paste a slate and click <strong>Parse &amp; Apply Anchor Rules</strong>, or click <strong>Load Ranked GD Board</strong>.</div></div>
       </div>
       <div class="card">
@@ -429,7 +430,7 @@
           kickoff = gluedTimePost[1];
           isPostponed = true;
           s = gluedTimePost[2].trim();
-        } else if (/^Postponed /i.test(s)) {
+        } else if (/^Postponed\b/i.test(s)) {
           isPostponed = true;
           s = s.replace(/^Postponed\s*/i, "").trim();
         } else {
@@ -440,8 +441,8 @@
           }
         }
 
-        const m = s.match(/^([^-–]+?)\s*[-–]\s*([^\[
-]+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/);
+        // Clean regex with escaped newlines
+        const m = s.match(/^([^-–]+?)\s*[-–]\s*([^\[\r\n]+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/);
         if (!m) return null;
 
         const homeTeam = m[1].trim();
@@ -574,8 +575,7 @@
           `Ranks: Home #${leg.homeRank || "N/A"} | Away #${leg.awayRank || "N/A"} | Pts: ${leg.homePts || "N/A"} vs ${leg.awayPts || "N/A"} | ${gdBadgeText}`,
           `Rule Basis: ${marketChoice.ruleReason}`,
           `Notes / Rejections: ${passed ? (leg.formNote || notes.join(" ") || "Admitted") : hardRejects.join(" ")}`
-        ].join("
-");
+        ].join("\n");
 
         return {
           rawLeg: { ...leg },
@@ -614,9 +614,7 @@
       }
 
       function parseFlashscoreSlate(rawText, cfg) {
-        const lines = rawText.split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let currentLeague = "Unverified League";
         const items = [];
 
@@ -751,7 +749,7 @@
 
         const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
         document.getElementById("summaryBar").textContent =
-          `Engine v2.5.7 | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Spotlight: ${spotlights.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
+          `Engine v2.5.8 | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Spotlight: ${spotlights.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
 
         const qEl = document.getElementById("qualifiedList");
         const rEl = document.getElementById("rejectedList");
@@ -799,9 +797,7 @@
       document.getElementById("loadRankedBoardBtn").addEventListener("click", () => {
         const cfg = getConfig();
         const audited = KNOWN_FIXTURE_PROFILES.map(leg => evaluateLeg({ ...leg, isPostponed: false, fromSlate: false }, cfg));
-        document.getElementById("auditReport").textContent = audited.filter(a => a.isPopOut).map(a => a.reportText).join("
----
-");
+        document.getElementById("auditReport").textContent = audited.filter(a => a.isPopOut).map(a => a.reportText).join("\n---\n");
         renderResults(audited, audited.length);
       });
 
@@ -858,8 +854,7 @@
           "12:00Ararat-Armenia - Ararat Yerevan  - ",
           "ITALY: Serie A Standings",
           "20:45Juventus - Monza  - "
-        ].join("
-");
+        ].join("\n");
       });
 
       document.getElementById("clearBtn").addEventListener("click", () => {
