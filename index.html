@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Core Anchor & Market Rule Scanner (v2.6.4 — 50+ Leagues Live Table Sync)</title>
+  <title>Core Anchor & Market Rule Scanner (v2.6.5 — Multi-Feed +GD vs -GD)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -16,9 +16,6 @@
       --pop: #10b981;
       --pop-bg: rgba(16, 185, 129, 0.16);
       --pop-border: rgba(16, 185, 129, 0.65);
-      --gold: #f59e0b;
-      --gold-bg: rgba(245, 158, 11, 0.16);
-      --gold-border: rgba(245, 158, 11, 0.55);
       --reject: #ef4444;
       --reject-bg: rgba(239, 68, 68, 0.14);
     }
@@ -188,11 +185,12 @@
   <div class="container">
     <div class="top-banner">
       <div>
-        <h1>Core Anchor &amp; Market Rule Scanner (v2.6.4)</h1>
-        <div class="sub">55+ Leagues Live Table Sync + Autonomous +GD vs -GD Scanner • Zero Hardcoded Fixture Profiles</div>
+        <h1>Core Anchor &amp; Market Rule Scanner (v2.6.5)</h1>
+        <div class="sub">Multi-Feed Live Table Sync + Strict +GD (&gt;0) vs -GD (&lt;0) Scanner</div>
       </div>
       <div class="btn-bar" style="margin-top:0;">
-        <button type="button" class="pop-btn" id="syncLiveTablesBtn">Sync All 55+ Leagues &amp; Scan</button>
+        <button type="button" class="pop-btn" id="syncLiveTablesBtn">Sync Live Tables &amp; Scan</button>
+        <button type="button" class="secondary" id="copyPopOutsBtn">Copy Pop-Outs Only</button>
         <button type="button" class="secondary" id="flipMarketsBtn">Flip Pop-Out 1 / 1X</button>
         <button type="button" class="danger" id="resetLearnedBtn">Clear Live/Learned GD (0)</button>
       </div>
@@ -200,15 +198,15 @@
 
     <div class="grid grid-2">
       <div class="card">
-        <h2>1. Paste Fixtures (Broad Multi-League Table Sync)</h2>
-        <label for="rawInput">Paste fixture lines from any league/country. Click "Sync All 55+ Leagues &amp; Scan" to pull live table GD across divisions.</label>
+        <h2>1. Paste Fixtures (Strict +GD &gt; 0 vs -GD &lt; 0)</h2>
+        <label for="rawInput">Paste fixture lines from any league/country. Click "Sync Live Tables &amp; Scan" to fetch live standings and isolate strictly positive vs negative GD matchups.</label>
         <textarea id="rawInput" placeholder="21:00 Hull - Tottenham -&#10;18:00 Atalanta - Genoa -&#10;15:00 Juventus - Monza -&#10;16:00 Inter Lagos - Rivers United -"></textarea>
 
         <div class="row" style="margin-top:8px;">
           <div>
             <label for="anchorMode">Anchor Rule Evaluation Mode</label>
             <select id="anchorMode">
-              <option value="strict_anchor" selected>Exact +GD vs -GD Only (Require Home &gt; 0 &amp; Away &lt; 0)</option>
+              <option value="strict_anchor" selected>Strict +GD (&gt;0) vs -GD (&lt;0) Only</option>
               <option value="anchor_rules">Show All Parsed (Highlight +GD vs -GD Pop-Outs)</option>
             </select>
           </div>
@@ -240,7 +238,7 @@
         <div class="row" style="margin-top:4px;">
           <label class="check-inline">
             <input type="checkbox" id="requireHomePlusAwayMinusGD" checked />
-            Require Home +GD (&gt;0) vs Away -GD (&lt;0)
+            Require Strict Home +GD (&gt;0) vs Away -GD (&lt;0)
           </label>
           <label class="check-inline">
             <input type="checkbox" id="useLearnedMemory" checked />
@@ -326,15 +324,15 @@
           <button type="button" id="auditSingleBtn">Evaluate Match</button>
           <button type="button" class="secondary" id="copyReportBtn">Copy Report</button>
         </div>
-        <pre class="report" id="auditReport">Ready — click "Sync All 55+ Leagues & Scan" to pull live table GD across global divisions.</pre>
+        <pre class="report" id="auditReport">Ready — click "Sync Live Tables & Scan" to pull live table GD across leagues.</pre>
       </div>
     </div>
 
     <div class="grid grid-2" style="margin-top:14px;">
       <div class="card">
-        <h2>3. Pop-Out Standouts (+GD vs -GD)</h2>
-        <div class="summary-bar" id="summaryBar">Engine v2.6.4 Ready | Live/Learned Teams: 0 | Parsed: 0 | Pop-Out Anchors: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
-        <div id="qualifiedList"><div class="reason">Click <strong>Sync All 55+ Leagues &amp; Scan</strong> or paste table rows + fixtures.</div></div>
+        <h2>3. Pop-Out Standouts (+GD &gt; 0 vs -GD &lt; 0)</h2>
+        <div class="summary-bar" id="summaryBar">Engine v2.6.5 Ready | Live/Learned Teams: 0 | Parsed: 0 | Pop-Out Anchors: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
+        <div id="qualifiedList"><div class="reason">Click <strong>Sync Live Tables &amp; Scan</strong> or paste table rows + fixtures.</div></div>
       </div>
       <div class="card">
         <h2>4. Filtered Out / Non-Matching Fixtures</h2>
@@ -345,9 +343,8 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "scanner_v264_live_table_gd_v1";
+      const STORAGE_KEY = "scanner_v265_live_table_gd_v1";
 
-      // Expanded 55+ global & regional football league standings endpoints
       const LIVE_STANDINGS_FEEDS = [
         { code: "eng.1", label: "ENGLAND: Premier League" },
         { code: "eng.2", label: "ENGLAND: Championship" },
@@ -404,6 +401,23 @@
         { code: "aus.1", label: "AUSTRALIA: A-League" },
         { code: "chn.1", label: "CHINA: Super League" },
         { code: "ind.1", label: "INDIA: ISL" }
+      ];
+
+      // Secondary public standings endpoints (TheSportsDB open lookup tables)
+      const SPORTSDB_TABLE_FEEDS = [
+        { id: "4328", label: "ENGLAND: Premier League" },
+        { id: "4335", label: "SPAIN: LaLiga" },
+        { id: "4332", label: "ITALY: Serie A" },
+        { id: "4331", label: "GERMANY: Bundesliga" },
+        { id: "4334", label: "FRANCE: Ligue 1" },
+        { id: "4337", label: "NETHERLANDS: Eredivisie" },
+        { id: "4344", label: "PORTUGAL: Liga Portugal" },
+        { id: "4339", label: "TURKEY: Super Lig" },
+        { id: "4350", label: "MEXICO: Liga MX" },
+        { id: "4351", label: "BRAZIL: Serie A" },
+        { id: "4406", label: "ARGENTINA: Liga Profesional" },
+        { id: "4621", label: "EGYPT: Premier League" },
+        { id: "4625", label: "SOUTH AFRICA: Premiership" }
       ];
 
       const EXCLUDED_TOKENS = [
@@ -502,7 +516,9 @@
       }
 
       function fmtSigned(n) {
-        return n >= 0 ? `+${n}` : `${n}`;
+        if (n > 0) return `+${n}`;
+        if (n < 0) return `${n}`;
+        return "0";
       }
 
       function isNoiseLine(line) {
@@ -636,12 +652,40 @@
         return count;
       }
 
+      function ingestSportsDbPayload(json, leagueLabel) {
+        let count = 0;
+        const table = Array.isArray(json?.table) ? json.table : [];
+        for (const row of table) {
+          const teamName = row?.strTeam || "";
+          if (!teamName) continue;
+          const rank = row?.intRank !== undefined ? Number(row.intRank) : null;
+          const pts = row?.intPoints !== undefined ? Number(row.intPoints) : null;
+          const gdRaw = row?.intGoalDifference !== undefined ? Number(row.intGoalDifference) : null;
+          const gf = row?.intGoalsFor !== undefined ? Number(row.intGoalsFor) : null;
+          const ga = row?.intGoalsAgainst !== undefined ? Number(row.intGoalsAgainst) : null;
+          const gd = (gdRaw !== null && Number.isFinite(gdRaw))
+            ? gdRaw
+            : ((gf !== null && ga !== null && Number.isFinite(gf) && Number.isFinite(ga)) ? (gf - ga) : null);
+
+          if (gd !== null) {
+            learnTeamGD(teamName, gd, {
+              pos: Number.isFinite(rank) ? rank : null,
+              pts: Number.isFinite(pts) ? pts : null,
+              league: leagueLabel,
+              source: "sportsdb_table"
+            });
+            count += 1;
+          }
+        }
+        return count;
+      }
+
       async function fetchLiveStandingsFromFeeds() {
         let totalTeamsSynced = 0;
         let leaguesOk = 0;
         const errors = [];
 
-        const requests = LIVE_STANDINGS_FEEDS.map(async (feed) => {
+        const espnRequests = LIVE_STANDINGS_FEEDS.map(async (feed) => {
           const url = `https://site.api.espn.com/apis/v2/sports/soccer/${feed.code}/standings`;
           try {
             const res = await fetch(url, { cache: "no-store" });
@@ -653,12 +697,33 @@
               leaguesOk += 1;
             }
           } catch (err) {
-            errors.push(`${feed.code}: ${err.message}`);
+            errors.push(`ESPN ${feed.code}: ${err.message}`);
           }
         });
 
-        await Promise.all(requests);
-        return { totalTeamsSynced, leaguesOk, totalFeeds: LIVE_STANDINGS_FEEDS.length, errors };
+        const sdbRequests = SPORTSDB_TABLE_FEEDS.map(async (feed) => {
+          const url = `https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${feed.id}`;
+          try {
+            const res = await fetch(url, { cache: "no-store" });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const added = ingestSportsDbPayload(data, feed.label);
+            if (added > 0) {
+              totalTeamsSynced += added;
+              leaguesOk += 1;
+            }
+          } catch (err) {
+            errors.push(`SDB ${feed.id}: ${err.message}`);
+          }
+        });
+
+        await Promise.all([...espnRequests, ...sdbRequests]);
+        return {
+          totalTeamsSynced,
+          leaguesOk,
+          totalFeeds: LIVE_STANDINGS_FEEDS.length + SPORTSDB_TABLE_FEEDS.length,
+          errors
+        };
       }
 
       function selectMarketRule({
@@ -667,7 +732,7 @@
       }) {
         const pref = (preferredMarket || "").trim().toUpperCase();
         const ptsGap = (homePts > 0 && awayPts > 0) ? (homePts - awayPts) : null;
-        const hasGDContrast = (homeGD !== null && awayGD !== null && homeGD > 0 && awayGD < 0);
+        const hasStrictGDContrast = (homeGD !== null && awayGD !== null && homeGD > 0 && awayGD < 0);
         const gdSpread = (homeGD !== null && awayGD !== null) ? (homeGD - awayGD) : null;
 
         if (pref === "1" || pref === "1X") {
@@ -675,7 +740,7 @@
         }
 
         const hasClearEdge =
-          hasGDContrast &&
+          hasStrictGDContrast &&
           gdSpread >= 10 &&
           (ptsGap === null || ptsGap >= minPtsGapForOne) &&
           !(homeRank >= oneXRankCutoff);
@@ -683,14 +748,14 @@
         if (hasClearEdge && (!oddsVal || oddsVal <= maxShortOdds + 0.05)) {
           return {
             market: "1",
-            ruleReason: `Live +GD (${fmtSigned(homeGD)}) vs -GD (${fmtSigned(awayGD)}) [Δ ${fmtSigned(gdSpread)}] -> 1`
+            ruleReason: `Strict +GD (${fmtSigned(homeGD)}) vs -GD (${fmtSigned(awayGD)}) [Δ ${fmtSigned(gdSpread)}] -> 1`
           };
         }
 
         return {
           market: "1X",
-          ruleReason: hasGDContrast
-            ? `Live +GD (${fmtSigned(homeGD)}) vs -GD (${fmtSigned(awayGD)}) [Δ ${fmtSigned(gdSpread)}] -> 1X`
+          ruleReason: hasStrictGDContrast
+            ? `Strict +GD (${fmtSigned(homeGD)}) vs -GD (${fmtSigned(awayGD)}) [Δ ${fmtSigned(gdSpread)}] -> 1X`
             : "Default 1X"
         };
       }
@@ -711,16 +776,17 @@
         const homeGD = parseOptionalInt(leg.homeGD);
         const awayGD = parseOptionalInt(leg.awayGD);
         const hasGD = (homeGD !== null && awayGD !== null);
-        const passesGDContrast = hasGD && (homeGD > 0 && awayGD < 0);
+        // Strictly Home GD > 0 and Away GD < 0 (zero is neither +GD nor -GD)
+        const passesStrictGDContrast = hasGD && (homeGD > 0 && awayGD < 0);
         const gdSpread = hasGD ? (homeGD - awayGD) : null;
 
         if (cfg.requireHomePlusAwayMinusGD) {
           if (!hasGD) {
             hardRejects.push("Live table GD unavailable for both teams.");
-          } else if (!passesGDContrast) {
-            hardRejects.push(`Live GD is ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)} (not Home +GD vs Away -GD).`);
+          } else if (!passesStrictGDContrast) {
+            hardRejects.push(`GD is ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)} (requires strictly +GD > 0 vs -GD < 0).`);
           }
-        } else if (hasGD && !passesGDContrast) {
+        } else if (hasGD && !passesStrictGDContrast) {
           notes.push(`GD ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)}`);
         }
 
@@ -734,7 +800,7 @@
         });
 
         const passed = hardRejects.length === 0;
-        const isPopOut = passed && passesGDContrast;
+        const isPopOut = passed && passesStrictGDContrast;
         const tier = !passed ? "REJECT" : (isPopOut ? "POP-OUT +GD/-GD" : "ADMITTED");
         const oddsNum = Number(leg.oddsVal) > 0 ? Number(leg.oddsVal) : 1.0;
         const gdBadgeText = hasGD
@@ -759,7 +825,7 @@
           hasOdds: Number(leg.oddsVal) > 0,
           passed,
           isPopOut,
-          passesGDContrast,
+          passesStrictGDContrast,
           gdSpread,
           gdBadgeText,
           tier,
@@ -855,7 +921,7 @@
             awayGD: a.gd,
             oddsVal: 0,
             preferredMarket: "",
-            formNote: srcList.length ? `GD Source: ${[...new Set(srcList)].join(", ")}` : "Not in synced 55+ league tables"
+            formNote: srcList.length ? `GD Source: ${[...new Set(srcList)].join(", ")}` : "Not in synced live tables"
           };
         });
 
@@ -952,17 +1018,17 @@
 
         const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
         document.getElementById("summaryBar").textContent =
-          `Engine v2.6.4 | Live/Learned Teams: ${learnedCount} | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
+          `Engine v2.6.5 | Live/Learned Teams: ${learnedCount} | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
 
         const qEl = document.getElementById("qualifiedList");
         const rEl = document.getElementById("rejectedList");
 
         if (!shown.length) {
-          qEl.innerHTML = `<div class="item rejected-item"><span class="badge badge-reject">NO SELECTIONS</span><div class="reason">0 fixtures match +GD vs -GD under current settings.</div></div>`;
+          qEl.innerHTML = `<div class="item rejected-item"><span class="badge badge-reject">NO SELECTIONS</span><div class="reason">0 fixtures match strict +GD (&gt;0) vs -GD (&lt;0) under current settings.</div></div>`;
         } else {
           let html = "";
           if (popOuts.length) {
-            html += `<div class="section-tag pop-tag">★ Live Table Pop-Out Anchors (+GD vs -GD, Sorted by Δ)</div>`;
+            html += `<div class="section-tag pop-tag">★ Strict Pop-Out Anchors (+GD &gt; 0 vs -GD &lt; 0, Sorted by Δ)</div>`;
             html += popOuts.map(q => renderItemCard(q, results.indexOf(q))).join("");
           }
           if (others.length) {
@@ -993,18 +1059,24 @@
         }
       }
 
+      document.getElementById("copyPopOutsBtn").addEventListener("click", () => {
+        const pops = currentRenderedResults.filter(r => r.isPopOut).sort((a, b) => (b.gdSpread ?? -999) - (a.gdSpread ?? -999));
+        const txt = pops.length ? pops.map(p => p.reportText).join("\n---\n") : "No strict +GD vs -GD pop-outs.";
+        navigator.clipboard?.writeText(txt);
+      });
+
       document.getElementById("syncLiveTablesBtn").addEventListener("click", async () => {
         const btn = document.getElementById("syncLiveTablesBtn");
         const prevText = btn.textContent;
         btn.disabled = true;
-        btn.textContent = "Syncing 55+ Leagues...";
+        btn.textContent = "Syncing Live Tables...";
         const syncStat = await fetchLiveStandingsFromFeeds();
         btn.disabled = false;
         btn.textContent = prevText;
 
         const cfg = getConfig();
         const audited = parseAndScan(document.getElementById("rawInput").value, cfg);
-        const syncHeader = `Live Standings Sync: ${syncStat.totalTeamsSynced} teams across ${syncStat.leaguesOk}/${syncStat.totalFeeds} leagues${syncStat.errors.length ? ` (${syncStat.errors.length} unreachable/CORS)` : ""}`;
+        const syncHeader = `Multi-Feed Sync: ${syncStat.totalTeamsSynced} teams across ${syncStat.leaguesOk}/${syncStat.totalFeeds} endpoints (${syncStat.errors.length} feed notices)`;
         document.getElementById("auditReport").textContent = [
           syncHeader,
           "---",
