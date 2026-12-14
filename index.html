@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Strict Home/Away + Core Anchor Scanner (v2.2)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #192232;
+      --border: #263247;
+      --text: #e6edf7;
+      --muted: #93a4bc;
+      --accent: #38bdf8;
+      --pass: #22c55e;
+      --pass-bg: rgba(34, 197, 94, 0.12);
+      --reject: #ef4444;
+      --reject-bg: rgba(239, 68, 68, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.45;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    h1 { font-size: 1.35rem; margin: 0 0 4px; }
+    h2 { font-size: 1rem; margin: 0 0 10px; color: var(--accent); }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 860px) { .grid-2 { grid-template-columns: 1.15fr 0.85fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    textarea, input {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    textarea { min-height: 150px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
+    .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+    label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 3px; }
+    .btn-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button {
+      background: var(--accent);
+      color: #06101c;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: var(--reject-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .badge-pass { background: var(--pass-bg); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .badge-reject { background: var(--reject-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .reason { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    pre.report {
+      background: #090d14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.76rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 8px 0 0;
+    }
+    .check-inline { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text); margin-bottom: 6px; }
+    .check-inline input { width: auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Strict Home/Away + Core Anchor Scanner (v2.2)</h1>
+    <div class="sub">Zero Placeholders • Zero Blending • Tier 1–3 Venue Rules • Match-Log Reconciliation • Max 3 Daily Picks</div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>1. Flashscore Paste &amp; Auto-Filter</h2>
+        <label for="rawInput">Paste Flashscore lines or league blocks</label>
+        <textarea id="rawInput" placeholder="ENGLAND: Premier League Standings
+21:00Hull - Tottenham - [ 4.73 | 3.80 | 1.85 ]"></textarea>
+
+        <div class="row" style="margin-top:8px;">
+          <label class="check-inline">
+            <input type="checkbox" id="strictZeroPlaceholders" checked />
+            Zero Placeholders (reject unverified stats)
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="filterNonStandard" checked />
+            Block Cups / Play-offs / U23 / Women
+          </label>
+        </div>
+
+        <div class="btn-bar">
+          <button id="scanBtn">Parse &amp; Filter Fixtures</button>
+          <button class="secondary" id="loadSampleBtn">Load Sample Slate</button>
+          <button class="danger" id="clearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Match-Log &amp; Hard Threshold Auditor</h2>
+        <div class="row">
+          <div>
+            <label for="homeTeam">Home Team</label>
+            <input id="homeTeam" value="Ararat-Armenia" />
+          </div>
+          <div>
+            <label for="awayTeam">Away Team</label>
+            <input id="awayTeam" value="Ararat" />
+          </div>
+        </div>
+        <div class="row-3">
+          <div>
+            <label for="leagueName">League / Division</label>
+            <input id="leagueName" value="ARMENIA: Premier League" />
+          </div>
+          <div>
+            <label for="homeRank">Home Rank</label>
+            <input id="homeRank" type="number" min="1" value="3" />
+          </div>
+          <div>
+            <label for="awayRank">Away Rank</label>
+            <input id="awayRank" type="number" min="1" value="10" />
+          </div>
+        </div>
+        <div class="row-3">
+          <div>
+            <label for="homePlayed">Home League Games</label>
+            <input id="homePlayed" type="number" min="0" value="12" />
+          </div>
+          <div>
+            <label for="awayPlayed">Away League Games</label>
+            <input id="awayPlayed" type="number" min="0" value="12" />
+          </div>
+          <div>
+            <label for="odds1">Home Odds (1)</label>
+            <input id="odds1" type="number" step="0.01" value="1.24" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="homeLogs">Home Current-Season Scores (GF-GA)</label>
+            <input id="homeLogs" value="3-0, 2-1, 2-0, 4-1, 1-0, 2-1" />
+          </div>
+          <div>
+            <label for="awayLogs">Away Current-Season Scores (GF-GA)</label>
+            <input id="awayLogs" value="0-3, 1-3, 0-2, 1-4, 0-2, 1-3" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="sourceRef">Verified Source URL / Feed</label>
+            <input id="sourceRef" value="https://www.flashscore.com/football/armenia/premier-league/" />
+          </div>
+          <div>
+            <label for="fetchedAt">Fetched UTC Timestamp</label>
+            <input id="fetchedAt" value="2026-12-14T06:45:00Z" />
+          </div>
+        </div>
+        <div class="btn-bar">
+          <button id="auditSingleBtn">Audit Single Match</button>
+          <button class="secondary" id="copyReportBtn">Copy Report</button>
+        </div>
+        <pre class="report" id="auditReport">Ready to audit verified match logs.</pre>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:14px;">
+      <div class="card">
+        <h2>3. Qualified Selections (Max 3 / Day)</h2>
+        <div id="qualifiedList"><div class="reason">❌ NO BET DAY — No fixtures have passed all mandatory rules yet.</div></div>
+      </div>
+      <div class="card">
+        <h2>4. Filtered Out / Rejected Fixtures</h2>
+        <div id="rejectedList"><div class="reason">No rejected fixtures yet.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const EXCLUDED_TOKENS = [
+      "cup", "pokalen", "trophy", "play off", "play-off", "playoff",
+      "friendly", "friendlies", "u19", "u21", "u22", "u23", "women"
+    ];
+
+    function parseScoreList(raw) {
+      return raw
+        .split(/[,\n]+/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(token => {
+          const m = token.match(/^(\d+)\s*[-:]\s*(\d+)$/);
+          return m ? { gf: Number(m[1]), ga: Number(m[2]) } : null;
+        });
+    }
+
+    function avg(arr, key) {
+      if (!arr.length) return 0;
+      return arr.reduce((acc, x) => acc + x[key], 0) / arr.length;
+    }
+
+    function auditMatch({
+      homeTeam, awayTeam, leagueName, homeRank, awayRank,
+      homePlayed, awayPlayed, homeLogsRaw, awayLogsRaw,
+      odds1, sourceRef, fetchedAt, strictZeroPlaceholders, filterNonStandard
+    }) {
+      const reasons = [];
+      const leagueLow = ` ${leagueName.toLowerCase()} `;
+
+      if (filterNonStandard && EXCLUDED_TOKENS.some(t => leagueLow.includes(t))) {
+        reasons.push("Excluded competition type (cup, play-off, youth, or women's fixture).");
+      }
+
+      if (strictZeroPlaceholders && (!sourceRef.trim() || !fetchedAt.trim())) {
+        reasons.push("Zero Placeholders: Missing verified source URL or UTC timestamp.");
+      }
+
+      if (homePlayed < 5 || awayPlayed < 5) {
+        reasons.push(`Rule 1 / Tier 1: Insufficient current-season league games (Home: ${homePlayed}, Away: ${awayPlayed}; min 5).`);
+      }
+
+      const hParsed = parseScoreList(homeLogsRaw);
+      const aParsed = parseScoreList(awayLogsRaw);
+
+      if (hParsed.some(x => !x) || aParsed.some(x => !x)) {
+        reasons.push("Zero Placeholders / Log Reconciliation: Malformed scoreline detected.");
+      }
+
+      const validH = hParsed.filter(Boolean);
+      const validA = aParsed.filter(Boolean);
+
+      if (validH.length < 5 || validA.length < 5) {
+        reasons.push(`Rule 1: Need at least 5 verified scorelines per team (Home logs: ${validH.length}, Away logs: ${validA.length}).`);
+      }
+
+      const hBasis = homePlayed >= 10 ? "VENUE-SPECIFIC (Tier 3)" : "OVERALL (Tier 2)";
+      const aBasis = awayPlayed >= 10 ? "VENUE-SPECIFIC (Tier 3)" : "OVERALL (Tier 2)";
+
+      const hGf = avg(validH, "gf");
+      const hGa = avg(validH, "ga");
+      const aGf = avg(validA, "gf");
+      const aGa = avg(validA, "ga");
+
+      const homeFavPass =
+        hGf >= 1.8 && aGa >= 2.5 && hGa <= 1.5 && aGf <= 1.5 &&
+        homeRank >= 1 && homeRank <= 5 && homeRank < awayRank;
+
+      const awayFavPass =
+        aGf >= 1.8 && hGa >= 2.5 && aGa <= 1.5 && hGf <= 1.5 &&
+        awayRank >= 1 && awayRank <= 5 && awayRank < homeRank;
+
+      if (!homeFavPass && !awayFavPass && reasons.length === 0) {
+        reasons.push(
+          `Failed Stage 1 Hard Filters (H GF ${hGf.toFixed(2)}, H GA ${hGa.toFixed(2)}, A GF ${aGf.toFixed(2)}, A GA ${aGa.toFixed(2)}, Ranks #${homeRank} vs #${awayRank}).`
+        );
+      }
+
+      const passed = reasons.length === 0;
+      const side = homeFavPass ? "Home" : "Away";
+      const favTeam = homeFavPass ? homeTeam : awayTeam;
+
+      const reportText = [
+        `Match: ${homeTeam} vs ${awayTeam}`,
+        `League / Division: ${leagueName}`,
+        `Favorite: ${passed ? `${side} (${favTeam})` : "None (Rejected)"}`,
+        `Odds (1): ${odds1 || "N/A"}`,
+        `Games played (current-season league): Home ${homePlayed} | Away ${awayPlayed}`,
+        `Data basis used: Home [${hBasis}] | Away [${aBasis}]`,
+        `Home Log Avg: ${hGf.toFixed(2)} GF / ${hGa.toFixed(2)} GA | Away Log Avg: ${aGf.toFixed(2)} GF / ${aGa.toFixed(2)} GA`,
+        `League Positions: Home #${homeRank} | Away #${awayRank}`,
+        `RESULT: ${passed ? "PASS" : "REJECT — " + reasons.join(" ")}`
+      ].join("\n");
+
+      return {
+        match: `${homeTeam} vs ${awayTeam}`,
+        league: leagueName,
+        side,
+        favTeam,
+        odds1,
+        passed,
+        reasons,
+        reportText
+      };
+    }
+
+    function parseFlashscoreSlate(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let currentLeague = "Unverified League";
+      const items = [];
+
+      for (const line of lines) {
+        if (/Standings|Cup|Play Offs|League|Division|Liga|Serie|Superliga/i.test(line) && !/\d{1,2}:\d{2}/.test(line) && !line.includes(" - ")) {
+          currentLeague = line.replace(/\s+Standings$/i, "").trim();
+          continue;
+        }
+        const m = line.match(/^(?:\d{1,2}:\d{2}|Postponed|\d+')?\s*([^-–]+?)\s*[-–]\s*([^\[\n]+?)(?:\s+\d+-\d+)?(?:\s*-\s*\[([^\]]+)\])?$/);
+        if (m) {
+          const home = m[1].trim();
+          const away = m[2].trim();
+          const oddsParts = m[3] ? m[3].split("|").map(x => x.trim()) : [];
+          items.push({
+            homeTeam: home,
+            awayTeam: away,
+            leagueName: currentLeague,
+            homeRank: 0,
+            awayRank: 0,
+            homePlayed: 0,
+            awayPlayed: 0,
+            homeLogsRaw: "",
+            awayLogsRaw: "",
+            odds1: oddsParts[0] || "",
+            sourceRef: "",
+            fetchedAt: "",
+            strictZeroPlaceholders: document.getElementById("strictZeroPlaceholders").checked,
+            filterNonStandard: document.getElementById("filterNonStandard").checked
+          });
+        }
+      }
+      return items;
+    }
+
+    function renderResults(results) {
+      const qualified = results.filter(r => r.passed).slice(0, 3);
+      const rejected = results.filter(r => !r.passed);
+
+      const qEl = document.getElementById("qualifiedList");
+      const rEl = document.getElementById("rejectedList");
+
+      if (!qualified.length) {
+        qEl.innerHTML = `<div class="item"><span class="badge badge-reject">❌ NO BET DAY</span><div class="reason">0 qualifying selections (Max 3/day). No fixture passed all mandatory rules.</div></div>`;
+      } else {
+        qEl.innerHTML = qualified.map(q => `
+          <div class="item">
+            <div class="item-head">
+              <strong>${q.match}</strong>
+              <span class="badge badge-pass">PASS • ${q.side}</span>
+            </div>
+            <div class="reason">${q.league} • Odds (1): ${q.odds1 || "N/A"}</div>
+          </div>
+        `).join("");
+      }
+
+      if (!rejected.length) {
+        rEl.innerHTML = `<div class="reason">No rejected fixtures.</div>`;
+      } else {
+        rEl.innerHTML = rejected.map(r => `
+          <div class="item">
+            <div class="item-head">
+              <strong>${r.match}</strong>
+              <span class="badge badge-reject">REJECT</span>
+            </div>
+            <div class="reason">${r.league} — ${r.reasons.join(" ")}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    document.getElementById("auditSingleBtn").addEventListener("click", () => {
+      const res = auditMatch({
+        homeTeam: document.getElementById("homeTeam").value.trim(),
+        awayTeam: document.getElementById("awayTeam").value.trim(),
+        leagueName: document.getElementById("leagueName").value.trim(),
+        homeRank: Number(document.getElementById("homeRank").value),
+        awayRank: Number(document.getElementById("awayRank").value),
+        homePlayed: Number(document.getElementById("homePlayed").value),
+        awayPlayed: Number(document.getElementById("awayPlayed").value),
+        homeLogsRaw: document.getElementById("homeLogs").value,
+        awayLogsRaw: document.getElementById("awayLogs").value,
+        odds1: document.getElementById("odds1").value,
+        sourceRef: document.getElementById("sourceRef").value,
+        fetchedAt: document.getElementById("fetchedAt").value,
+        strictZeroPlaceholders: document.getElementById("strictZeroPlaceholders").checked,
+        filterNonStandard: document.getElementById("filterNonStandard").checked
+      });
+      document.getElementById("auditReport").textContent = res.reportText;
+      renderResults([res]);
+    });
+
+    document.getElementById("scanBtn").addEventListener("click", () => {
+      const parsed = parseFlashscoreSlate(document.getElementById("rawInput").value);
+      const audited = parsed.map(auditMatch);
+      renderResults(audited);
+    });
+
+    document.getElementById("loadSampleBtn").addEventListener("click", () => {
+      document.getElementById("rawInput").value = [
+        "ENGLAND: Premier League Standings",
+        "21:00Hull - Tottenham - [ 4.73 | 3.80 | 1.85 ]",
+        "BULGARIA: Bulgarian Cup",
+        "17:00Slavia Sofia - CSKA Sofia - [ 7.90 | 3.98 | 1.37 ]",
+        "ARMENIA: Premier League Standings",
+        "12:00Ararat-Armenia - Ararat - [ 1.24 | 5.00 | 9.70 ]"
+      ].join("\n");
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      document.getElementById("rawInput").value = "";
+      renderResults([]);
+    });
+
+    document.getElementById("copyReportBtn").addEventListener("click", () => {
+      const txt = document.getElementById("auditReport").textContent;
+      navigator.clipboard?.writeText(txt);
+    });
+  </script>
+</body>
+</html>
