@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Strict Home/Away + Core Anchor Scanner (v2.2)</title>
+  <title>Strict Home/Away + Core Anchor Scanner (v2.3)</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -101,7 +101,7 @@
 </head>
 <body>
   <div class="container">
-    <h1>Strict Home/Away + Core Anchor Scanner (v2.2)</h1>
+    <h1>Strict Home/Away + Core Anchor Scanner (v2.3)</h1>
     <div class="sub">Zero Placeholders • Zero Blending • Tier 1–3 Venue Rules • Match-Log Reconciliation • Max 3 Daily Picks</div>
 
     <div class="grid grid-2">
@@ -215,9 +215,37 @@
       "friendly", "friendlies", "u19", "u21", "u22", "u23", "women"
     ];
 
+    const NOISE_PATTERNS = [
+      /m\.flashscore/i,
+      /flashscore\.com/i,
+      /gamble responsibly/i,
+      /gambling therapy/i,
+      /copyright\s*©/i,
+      /bet on football/i,
+      /bet on from your mobile/i,
+      /odds provided by/i,
+      /refresh now/i,
+      /more sports/i,
+      /more days/i,
+      /all games\s*\|\s*live/i,
+      /^football\s*\|/i,
+      /^today\s*\|\s*yesterday/i,
+      /^football\s*»/i,
+      /^advertisement$/i,
+      /^top$/i,
+      /^\d+\+$/
+    ];
+
+    function isNoiseLine(line) {
+      const cleaned = line.trim();
+      if (!cleaned || cleaned.length < 4) return true;
+      return NOISE_PATTERNS.some(rx => rx.test(cleaned));
+    }
+
     function parseScoreList(raw) {
       return raw
-        .split(/[,\n]+/)
+        .split(/[,
+]+/)
         .map(s => s.trim())
         .filter(Boolean)
         .map(token => {
@@ -301,7 +329,8 @@
         `Home Log Avg: ${hGf.toFixed(2)} GF / ${hGa.toFixed(2)} GA | Away Log Avg: ${aGf.toFixed(2)} GF / ${aGa.toFixed(2)} GA`,
         `League Positions: Home #${homeRank} | Away #${awayRank}`,
         `RESULT: ${passed ? "PASS" : "REJECT — " + reasons.join(" ")}`
-      ].join("\n");
+      ].join("
+");
 
       return {
         match: `${homeTeam} vs ${awayTeam}`,
@@ -316,19 +345,26 @@
     }
 
     function parseFlashscoreSlate(rawText) {
-      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = rawText.split(/
+?
+/).map(l => l.trim()).filter(Boolean);
       let currentLeague = "Unverified League";
       const items = [];
 
       for (const line of lines) {
+        if (isNoiseLine(line)) continue;
+
         if (/Standings|Cup|Play Offs|League|Division|Liga|Serie|Superliga/i.test(line) && !/\d{1,2}:\d{2}/.test(line) && !line.includes(" - ")) {
           currentLeague = line.replace(/\s+Standings$/i, "").trim();
           continue;
         }
-        const m = line.match(/^(?:\d{1,2}:\d{2}|Postponed|\d+')?\s*([^-–]+?)\s*[-–]\s*([^\[\n]+?)(?:\s+\d+-\d+)?(?:\s*-\s*\[([^\]]+)\])?$/);
+
+        const m = line.match(/^(?:\d{1,2}:\d{2}|Postponed|\d+')?\s*([^-–]+?)\s*[-–]\s*([^\[
+]+?)(?:\s+\d+-\d+(?:\s*\([^)]+\))?)?(?:\s*-\s*\[([^\]]+)\])?$/);
         if (m) {
           const home = m[1].trim();
           const away = m[2].trim();
+          if (!home || !away || home.length < 2 || away.length < 2) continue;
           const oddsParts = m[3] ? m[3].split("|").map(x => x.trim()) : [];
           items.push({
             homeTeam: home,
@@ -418,11 +454,12 @@
       document.getElementById("rawInput").value = [
         "ENGLAND: Premier League Standings",
         "21:00Hull - Tottenham - [ 4.73 | 3.80 | 1.85 ]",
-        "BULGARIA: Bulgarian Cup",
-        "17:00Slavia Sofia - CSKA Sofia - [ 7.90 | 3.98 | 1.37 ]",
-        "ARMENIA: Premier League Standings",
-        "12:00Ararat-Armenia - Ararat - [ 1.24 | 5.00 | 9.70 ]"
-      ].join("\n");
+        "UNITED ARAB EMIRATES: Pro League U23 Standings",
+        "13:45Al Nasr U23 - Al Dhafra U23 - [ 2.08 | 3.85 | 2.71 ]",
+        "m.Flashscore.com.ng provides live football scores - mobile livescore.",
+        "Copyright © 2006-26 m.Flashscore.com.ng"
+      ].join("
+");
     });
 
     document.getElementById("clearBtn").addEventListener("click", () => {
