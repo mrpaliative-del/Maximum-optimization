@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Strict Home/Away + Core Anchor Scanner (v2.5 — Core Anchor Rules)</title>
+  <title>Core Anchor & Market Rule Scanner (v2.5.2)</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -112,17 +112,14 @@
 </head>
 <body>
   <div class="container">
-    <h1>Core Anchor &amp; Market Rule Scanner (v2.5)</h1>
+    <h1>Core Anchor &amp; Market Rule Scanner (v2.5.2)</h1>
     <div class="sub">1 vs 1X Market Selector • Table &amp; Form Alignment • Slate Candidate Triage • Configurable Daily Cap</div>
 
     <div class="grid grid-2">
       <div class="card">
         <h2>1. Flashscore Slate Paste &amp; Auto-Filter</h2>
         <label for="rawInput">Paste Flashscore lines or league blocks</label>
-        <textarea id="rawInput" placeholder="ENGLAND: Premier League Standings
-21:00Hull - Tottenham  - 
-PORTUGAL: Liga Portugal Standings
-21:15Benfica - Braga  - "></textarea>
+        <textarea id="rawInput" placeholder="ENGLAND: Premier League Standings&#10;21:00Hull - Tottenham  - &#10;PORTUGAL: Liga Portugal Standings&#10;21:15Benfica - Braga  - "></textarea>
 
         <div class="row" style="margin-top:8px;">
           <div>
@@ -170,10 +167,10 @@ PORTUGAL: Liga Portugal Standings
         </div>
 
         <div class="btn-bar">
-          <button id="scanBtn">Parse &amp; Apply Anchor Rules</button>
-          <button class="secondary" id="loadCore12Btn">Load 12 Core Anchor Legs</button>
-          <button class="secondary" id="loadSlateSampleBtn">Load Slate Sample</button>
-          <button class="danger" id="clearBtn">Clear</button>
+          <button type="button" id="scanBtn">Parse &amp; Apply Anchor Rules</button>
+          <button type="button" class="secondary" id="loadCore12Btn">Load 12 Core Anchor Legs</button>
+          <button type="button" class="secondary" id="loadSlateSampleBtn">Load Slate Sample</button>
+          <button type="button" class="danger" id="clearBtn">Clear</button>
         </div>
       </div>
 
@@ -228,8 +225,8 @@ PORTUGAL: Liga Portugal Standings
           </div>
         </div>
         <div class="btn-bar">
-          <button id="auditSingleBtn">Evaluate Anchor Rule</button>
-          <button class="secondary" id="copyReportBtn">Copy Report</button>
+          <button type="button" id="auditSingleBtn">Evaluate Anchor Rule</button>
+          <button type="button" class="secondary" id="copyReportBtn">Copy Report</button>
         </div>
         <pre class="report" id="auditReport">Ready to evaluate Core Anchor market rules (1 vs 1X).</pre>
       </div>
@@ -249,306 +246,320 @@ PORTUGAL: Liga Portugal Standings
   </div>
 
   <script>
-    const EXCLUDED_TOKENS = [
-      "cup", "pokalen", "trophy", "play off", "play-off", "playoff",
-      "friendly", "friendlies", "u19", "u21", "u22", "u23", "women"
-    ];
+    (function () {
+      const EXCLUDED_TOKENS = [
+        "cup", "pokalen", "trophy", "play off", "play-off", "playoff",
+        "friendly", "friendlies", "u19", "u21", "u22", "u23", "women"
+      ];
 
-    const NOISE_PATTERNS = [
-      /m\.flashscore/i, r"flashscore\.com", r"gamble responsibly", r"gambling therapy",
-      r"copyright\s*©", r"bet on football", r"bet on from your mobile", r"odds provided by",
-      r"refresh now", r"more sports", r"more days", r"all games\s*\|\s*live",
-      r"^football\s*\|", r"^today\s*\|\s*yesterday", r"^football\s*»",
-      r"^advertisement$", r"^top$", r"^\d+\+$"
-    ].map(p => (p instanceof RegExp ? p : new RegExp(p, "i")));
+      const NOISE_PATTERNS = [
+        /m\.flashscore/i,
+        /flashscore\.com/i,
+        /gamble responsibly/i,
+        /gambling therapy/i,
+        /copyright\s*©/i,
+        /bet on football/i,
+        /bet on from your mobile/i,
+        /odds provided by/i,
+        /refresh now/i,
+        /more sports/i,
+        /more days/i,
+        /all games\s*\|\s*live/i,
+        /^football\s*\|/i,
+        /^today\s*\|\s*yesterday/i,
+        /^football\s*»/i,
+        /^advertisement$/i,
+        /^top$/i,
+        /^\d+\+$/
+      ];
 
-    const CORE_ANCHOR_LEGS = [
-      { homeTeam: "Benfica", awayTeam: "Braga", leagueName: "PORTUGAL: Liga Portugal", homeRank: 2, awayRank: 6, homePts: 34, awayPts: 21, oddsVal: 1.13, preferredMarket: "1X", formNote: "2nd (34 pts, +28 GD), 5-game win streak vs 6th Braga (21 pts)" },
-      { homeTeam: "Juventus", awayTeam: "Monza", leagueName: "ITALY: Serie A", homeRank: 7, awayRank: 0, homePts: 24, awayPts: 0, oddsVal: 1.35, preferredMarket: "1", formNote: "7th (24 pts), last 3 home league games 10-0 combined vs Monza (0-4 away at Roma)" },
-      { homeTeam: "Atalanta", awayTeam: "Genoa", leagueName: "ITALY: Serie A", homeRank: 10, awayRank: 0, homePts: 19, awayPts: 0, oddsVal: 1.20, preferredMarket: "1X", formNote: "10th (19 pts), unbeaten in last 10 H2H vs Genoa (7W, 3D)" },
-      { homeTeam: "Pafos", awayTeam: "Karmiotissa", leagueName: "CYPRUS: Cyprus League", homeRank: 6, awayRank: 13, homePts: 23, awayPts: 6, oddsVal: 1.13, preferredMarket: "1", formNote: "6th (23 pts) vs 13th Karmiotissa (6 pts, 5 straight losses), 3-0 away reverse" },
-      { homeTeam: "Al Ahly", awayTeam: "Asyut Petroleum", leagueName: "EGYPT: Premier League", homeRank: 2, awayRank: 19, homePts: 23, awayPts: 6, oddsVal: 1.21, preferredMarket: "1", formNote: "2nd (23 pts) vs 19th Asyut Petroleum (6 pts, 1W in 10)" },
-      { homeTeam: "Ararat-Armenia", awayTeam: "Ararat Yerevan", leagueName: "ARMENIA: Premier League", homeRank: 3, awayRank: 10, homePts: 36, awayPts: 12, oddsVal: 1.19, preferredMarket: "1", formNote: "3rd (36 pts, 1L in 15) vs 10th Ararat Yerevan (12 pts, 10 losses)" },
-      { homeTeam: "Azam", awayTeam: "Dodoma Jiji", leagueName: "TANZANIA: Ligi Kuu Bara", homeRank: 3, awayRank: 0, homePts: 0, awayPts: 0, oddsVal: 1.27, preferredMarket: "1", formNote: "3rd, unbeaten at home outside Simba/Singida, last home match 4-0" },
-      { homeTeam: "Al Kuwait", awayTeam: "Al Fahaheel", leagueName: "KUWAIT: Premier League", homeRank: 0, awayRank: 0, homePts: 0, awayPts: 0, oddsVal: 1.20, preferredMarket: "1", formNote: "Strong home favorite edge in Kuwait Premier League" },
-      { homeTeam: "Al Ansar", awayTeam: "Al Ghazieh", leagueName: "LEBANON: Premier League", homeRank: 3, awayRank: 10, homePts: 0, awayPts: 0, oddsVal: 1.17, preferredMarket: "1", formNote: "3rd unbeaten (6W, 2D) vs 10th Al Ghazieh (7 losses in 10)" },
-      { homeTeam: "Kampala City", awayTeam: "Entebbe UPPC", leagueName: "UGANDA: Premier League", homeRank: 4, awayRank: 0, homePts: 25, awayPts: 0, oddsVal: 1.15, preferredMarket: "1X", formNote: "4th (25 pts, 7 goals conceded in 13 games)" },
-      { homeTeam: "FC Volendam", awayTeam: "FC Eindhoven", leagueName: "NETHERLANDS: Eerste Divisie", homeRank: 8, awayRank: 0, homePts: 25, awayPts: 0, oddsVal: 1.18, preferredMarket: "1X", formNote: "8th (25 pts, 36 goals scored) home scoring output" },
-      { homeTeam: "Turan Tovuz", awayTeam: "Araz-Naxçıvan", leagueName: "AZERBAIJAN: Premier League", homeRank: 0, awayRank: 0, homePts: 0, awayPts: 0, oddsVal: 1.18, preferredMarket: "1X", formNote: "Araz-Naxçıvan lost 4 of last 5 league matches" }
-    ];
+      const CORE_ANCHOR_LEGS = [
+        { homeTeam: "Benfica", awayTeam: "Braga", leagueName: "PORTUGAL: Liga Portugal", homeRank: 2, awayRank: 6, homePts: 34, awayPts: 21, oddsVal: 1.13, preferredMarket: "1X", formNote: "2nd (34 pts, +28 GD), 5-game win streak vs 6th Braga (21 pts)" },
+        { homeTeam: "Juventus", awayTeam: "Monza", leagueName: "ITALY: Serie A", homeRank: 7, awayRank: 0, homePts: 24, awayPts: 0, oddsVal: 1.35, preferredMarket: "1", formNote: "7th (24 pts), last 3 home league games 10-0 combined vs Monza (0-4 away at Roma)" },
+        { homeTeam: "Atalanta", awayTeam: "Genoa", leagueName: "ITALY: Serie A", homeRank: 10, awayRank: 0, homePts: 19, awayPts: 0, oddsVal: 1.20, preferredMarket: "1X", formNote: "10th (19 pts), unbeaten in last 10 H2H vs Genoa (7W, 3D)" },
+        { homeTeam: "Pafos", awayTeam: "Karmiotissa", leagueName: "CYPRUS: Cyprus League", homeRank: 6, awayRank: 13, homePts: 23, awayPts: 6, oddsVal: 1.13, preferredMarket: "1", formNote: "6th (23 pts) vs 13th Karmiotissa (6 pts, 5 straight losses), 3-0 away reverse" },
+        { homeTeam: "Al Ahly", awayTeam: "Asyut Petroleum", leagueName: "EGYPT: Premier League", homeRank: 2, awayRank: 19, homePts: 23, awayPts: 6, oddsVal: 1.21, preferredMarket: "1", formNote: "2nd (23 pts) vs 19th Asyut Petroleum (6 pts, 1W in 10)" },
+        { homeTeam: "Ararat-Armenia", awayTeam: "Ararat Yerevan", leagueName: "ARMENIA: Premier League", homeRank: 3, awayRank: 10, homePts: 36, awayPts: 12, oddsVal: 1.19, preferredMarket: "1", formNote: "3rd (36 pts, 1L in 15) vs 10th Ararat Yerevan (12 pts, 10 losses)" },
+        { homeTeam: "Azam", awayTeam: "Dodoma Jiji", leagueName: "TANZANIA: Ligi Kuu Bara", homeRank: 3, awayRank: 0, homePts: 0, awayPts: 0, oddsVal: 1.27, preferredMarket: "1", formNote: "3rd, unbeaten at home outside Simba/Singida, last home match 4-0" },
+        { homeTeam: "Al Kuwait", awayTeam: "Al Fahaheel", leagueName: "KUWAIT: Premier League", homeRank: 0, awayRank: 0, homePts: 0, awayPts: 0, oddsVal: 1.20, preferredMarket: "1", formNote: "Strong home favorite edge in Kuwait Premier League" },
+        { homeTeam: "Al Ansar", awayTeam: "Al Ghazieh", leagueName: "LEBANON: Premier League", homeRank: 3, awayRank: 10, homePts: 0, awayPts: 0, oddsVal: 1.17, preferredMarket: "1", formNote: "3rd unbeaten (6W, 2D) vs 10th Al Ghazieh (7 losses in 10)" },
+        { homeTeam: "Kampala City", awayTeam: "Entebbe UPPC", leagueName: "UGANDA: Premier League", homeRank: 4, awayRank: 0, homePts: 25, awayPts: 0, oddsVal: 1.15, preferredMarket: "1X", formNote: "4th (25 pts, 7 goals conceded in 13 games)" },
+        { homeTeam: "FC Volendam", awayTeam: "FC Eindhoven", leagueName: "NETHERLANDS: Eerste Divisie", homeRank: 8, awayRank: 0, homePts: 25, awayPts: 0, oddsVal: 1.18, preferredMarket: "1X", formNote: "8th (25 pts, 36 goals scored) home scoring output" },
+        { homeTeam: "Turan Tovuz", awayTeam: "Araz-Naxçıvan", leagueName: "AZERBAIJAN: Premier League", homeRank: 0, awayRank: 0, homePts: 0, awayPts: 0, oddsVal: 1.18, preferredMarket: "1X", formNote: "Araz-Naxçıvan lost 4 of last 5 league matches" }
+      ];
 
-    function isNoiseLine(line) {
-      const cleaned = line.trim();
-      if (!cleaned || cleaned.length < 4) return true;
-      return NOISE_PATTERNS.some(rx => rx.test(cleaned));
-    }
+      function isNoiseLine(line) {
+        const cleaned = line.trim();
+        if (!cleaned || cleaned.length < 4) return true;
+        return NOISE_PATTERNS.some(rx => rx.test(cleaned));
+      }
 
-    function selectMarketRule({
-      homeRank, awayRank, homePts, awayPts, oddsVal, formNote, preferredMarket,
-      oneXRankCutoff, minPtsGapForOne, maxShortOdds
-    }) {
-      const pref = (preferredMarket || "").trim().toUpperCase();
-      const noteLow = (formNote || "").toLowerCase();
-      const ptsGap = (homePts > 0 && awayPts > 0) ? (homePts - awayPts) : null;
-      const rankAdvantage = (homeRank > 0 && awayRank > 0) ? (awayRank - homeRank) : null;
-      const strongFormHint = /win streak|unbeaten|straight losses|10 losses|7 losses|4 of their last 5|lost 4/i.test(noteLow);
+      function selectMarketRule({
+        homeRank, awayRank, homePts, awayPts, oddsVal, formNote, preferredMarket,
+        oneXRankCutoff, minPtsGapForOne, maxShortOdds
+      }) {
+        const pref = (preferredMarket || "").trim().toUpperCase();
+        const noteLow = (formNote || "").toLowerCase();
+        const ptsGap = (homePts > 0 && awayPts > 0) ? (homePts - awayPts) : null;
+        const rankAdvantage = (homeRank > 0 && awayRank > 0) ? (awayRank - homeRank) : null;
+        const strongFormHint = /win streak|unbeaten|straight losses|10 losses|7 losses|4 of their last 5|lost 4/i.test(noteLow);
 
-      if (pref === "1" || pref === "1X") {
-        const rationale = [];
-        if (pref === "1X") {
-          if (homeRank >= oneXRankCutoff) rationale.push(`home rank #${homeRank} >= ${oneXRankCutoff} draw-cushion rule`);
-          if (/h2h|draw|scoring output|lost 4/i.test(noteLow)) rationale.push("draw protection / opponent profile");
-          if (oddsVal > 0 && oddsVal <= 1.22) rationale.push(`short odds (${oddsVal.toFixed(2)}) cushioned via 1X`);
-        } else {
-          if (homeRank > 0 && homeRank < oneXRankCutoff) rationale.push(`home rank #${homeRank}`);
-          if (ptsGap !== null && ptsGap >= minPtsGapForOne) rationale.push(`+${ptsGap} pts gap`);
-          if (rankAdvantage !== null && rankAdvantage >= 4) rationale.push(`+${rankAdvantage} rank gap`);
-          if (strongFormHint) rationale.push("strong table/form separation");
+        if (pref === "1" || pref === "1X") {
+          const rationale = [];
+          if (pref === "1X") {
+            if (homeRank >= oneXRankCutoff) rationale.push(`home rank #${homeRank} >= ${oneXRankCutoff} draw-cushion rule`);
+            if (/h2h|draw|scoring output|lost 4/i.test(noteLow)) rationale.push("draw protection / opponent profile");
+            if (oddsVal > 0 && oddsVal <= 1.22) rationale.push(`short odds (${oddsVal.toFixed(2)}) cushioned via 1X`);
+          } else {
+            if (homeRank > 0 && homeRank < oneXRankCutoff) rationale.push(`home rank #${homeRank}`);
+            if (ptsGap !== null && ptsGap >= minPtsGapForOne) rationale.push(`+${ptsGap} pts gap`);
+            if (rankAdvantage !== null && rankAdvantage >= 4) rationale.push(`+${rankAdvantage} rank gap`);
+            if (strongFormHint) rationale.push("strong table/form separation");
+          }
+          return {
+            market: pref,
+            ruleReason: rationale.length ? `Kept ${pref} (${rationale.join("; ")})` : `Kept explicit ${pref} selection`
+          };
+        }
+
+        const hasClearEdge =
+          ((homeRank > 0 && homeRank <= 6 && (rankAdvantage === null || rankAdvantage >= 3)) ||
+           (ptsGap !== null && ptsGap >= minPtsGapForOne) ||
+           strongFormHint) &&
+          !(homeRank >= oneXRankCutoff);
+
+        if (hasClearEdge && (!oddsVal || oddsVal <= maxShortOdds + 0.05)) {
+          return {
+            market: "1",
+            ruleReason: "Selected 1 (home table/form edge with draw risk acceptable)"
+          };
         }
         return {
-          market: pref,
-          ruleReason: rationale.length ? `Kept ${pref} (${rationale.join("; ")})` : `Kept explicit ${pref} selection`
+          market: "1X",
+          ruleReason: "Selected 1X (draw cushion for mid/lower rank, tight gap, or short price)"
         };
       }
 
-      // Automatic 1 vs 1X selector when preferredMarket is blank
-      const hasClearEdge =
-        ((homeRank > 0 && homeRank <= 6 && (rankAdvantage === null || rankAdvantage >= 3)) ||
-         (ptsGap !== null && ptsGap >= minPtsGapForOne) ||
-         strongFormHint) &&
-        !(homeRank >= oneXRankCutoff);
+      function evaluateLeg(leg, cfg) {
+        const hardRejects = [];
+        const notes = [];
+        const leagueLow = ` ${(leg.leagueName || "").toLowerCase()} `;
 
-      if (hasClearEdge && (!oddsVal || oddsVal <= maxShortOdds + 0.05)) {
-        return {
-          market: "1",
-          ruleReason: "Selected 1 (home table/form edge with draw risk acceptable)"
-        };
-      }
-      return {
-        market: "1X",
-        ruleReason: "Selected 1X (draw cushion for mid/lower rank, tight gap, or short price)"
-      };
-    }
+        if (cfg.filterNonStandard && EXCLUDED_TOKENS.some(t => leagueLow.includes(t))) {
+          hardRejects.push("Excluded competition type (cup, play-off, youth, or women's fixture).");
+        }
+        if (!cfg.allowPostponed && leg.isPostponed) {
+          hardRejects.push("Postponed fixture excluded.");
+        }
 
-    function evaluateLeg(leg, cfg) {
-      const hardRejects = [];
-      const notes = [];
-      const leagueLow = ` ${(leg.leagueName || "").toLowerCase()} `;
+        const marketChoice = selectMarketRule({
+          ...leg,
+          oneXRankCutoff: cfg.oneXRankCutoff,
+          minPtsGapForOne: cfg.minPtsGapForOne,
+          maxShortOdds: cfg.maxShortOdds
+        });
 
-      if (cfg.filterNonStandard && EXCLUDED_TOKENS.some(t => leagueLow.includes(t))) {
-        hardRejects.push("Excluded competition type (cup, play-off, youth, or women's fixture).");
-      }
-      if (!cfg.allowPostponed && leg.isPostponed) {
-        hardRejects.push("Postponed fixture excluded.");
-      }
+        const hasAnyData =
+          (leg.homeRank > 0) || (leg.awayRank > 0) ||
+          (leg.homePts > 0) || (leg.awayPts > 0) ||
+          Boolean((leg.formNote || "").trim()) || (leg.oddsVal > 0);
 
-      const marketChoice = selectMarketRule({
-        ...leg,
-        oneXRankCutoff: cfg.oneXRankCutoff,
-        minPtsGapForOne: cfg.minPtsGapForOne,
-        maxShortOdds: cfg.maxShortOdds
-      });
+        if (cfg.anchorMode === "strict_anchor" && !hasAnyData) {
+          hardRejects.push("Strict Anchor: Missing rank, points, form/split note, or odds.");
+        } else if (leg.fromSlate && !hasAnyData) {
+          notes.push("Slate candidate: Add rank/points/form/odds in Section 2 to score 1 vs 1X alignment.");
+        }
 
-      const hasAnyData =
-        (leg.homeRank > 0) || (leg.awayRank > 0) ||
-        (leg.homePts > 0) || (leg.awayPts > 0) ||
-        Boolean((leg.formNote || "").trim()) || (leg.oddsVal > 0);
+        if (leg.oddsVal > 0 && leg.oddsVal > cfg.maxShortOdds && marketChoice.market === "1") {
+          notes.push(`Odds ${leg.oddsVal.toFixed(2)} above short-odds ceiling ${cfg.maxShortOdds.toFixed(2)}.`);
+        }
 
-      if (cfg.anchorMode === "strict_anchor" && !hasAnyData) {
-        hardRejects.push("Strict Anchor: Missing rank, points, form/split note, or odds.");
-      } else if (leg.fromSlate && !hasAnyData) {
-        notes.push("Slate candidate: Add rank/points/form/odds in Section 2 to score 1 vs 1X alignment.");
-      }
+        const passed = hardRejects.length === 0;
+        const tier = !passed ? "REJECT" : (hasAnyData ? "CORE ANCHOR" : "CANDIDATE");
+        const oddsNum = Number(leg.oddsVal) > 0 ? Number(leg.oddsVal) : 1.0;
 
-      if (leg.oddsVal > 0 && leg.oddsVal > cfg.maxShortOdds && marketChoice.market === "1") {
-        notes.push(`Odds ${leg.oddsVal.toFixed(2)} above short-odds ceiling ${cfg.maxShortOdds.toFixed(2)}.`);
-      }
-
-      const passed = hardRejects.length === 0;
-      const tier = !passed ? "REJECT" : (hasAnyData ? "CORE ANCHOR" : "CANDIDATE");
-      const oddsNum = Number(leg.oddsVal) > 0 ? Number(leg.oddsVal) : 1.0;
-
-      const reportText = [
-        `Match: ${leg.homeTeam} vs ${leg.awayTeam}`,
-        `League: ${leg.leagueName}`,
-        `Status: ${tier} | Market: ${marketChoice.market}${Number(leg.oddsVal) > 0 ? ` (${Number(leg.oddsVal).toFixed(2)})` : ""}`,
-        `Ranks: Home #${leg.homeRank || "N/A"} | Away #${leg.awayRank || "N/A"} | Pts: ${leg.homePts || "N/A"} vs ${leg.awayPts || "N/A"}`,
-        `Rule Basis: ${marketChoice.ruleReason}`,
-        `Notes / Rejections: ${passed ? (leg.formNote || notes.join(" ") || "Admitted") : hardRejects.join(" ")}`
-      ].join("
+        const reportText = [
+          `Match: ${leg.homeTeam} vs ${leg.awayTeam}`,
+          `League: ${leg.leagueName}`,
+          `Status: ${tier} | Market: ${marketChoice.market}${Number(leg.oddsVal) > 0 ? ` (${Number(leg.oddsVal).toFixed(2)})` : ""}`,
+          `Ranks: Home #${leg.homeRank || "N/A"} | Away #${leg.awayRank || "N/A"} | Pts: ${leg.homePts || "N/A"} vs ${leg.awayPts || "N/A"}`,
+          `Rule Basis: ${marketChoice.ruleReason}`,
+          `Notes / Rejections: ${passed ? (leg.formNote || notes.join(" ") || "Admitted") : hardRejects.join(" ")}`
+        ].join("
 ");
 
-      return {
-        match: `${leg.homeTeam} vs ${leg.awayTeam}`,
-        league: leg.leagueName,
-        market: marketChoice.market,
-        oddsVal: oddsNum,
-        hasOdds: Number(leg.oddsVal) > 0,
-        passed,
-        tier,
-        ruleReason: marketChoice.ruleReason,
-        formNote: leg.formNote || "",
-        reasons: passed ? notes : hardRejects,
-        reportText
-      };
-    }
+        return {
+          match: `${leg.homeTeam} vs ${leg.awayTeam}`,
+          league: leg.leagueName,
+          market: marketChoice.market,
+          oddsVal: oddsNum,
+          hasOdds: Number(leg.oddsVal) > 0,
+          passed,
+          tier,
+          ruleReason: marketChoice.ruleReason,
+          formNote: leg.formNote || "",
+          reasons: passed ? notes : hardRejects,
+          reportText
+        };
+      }
 
-    function getConfig() {
-      return {
-        anchorMode: document.getElementById("anchorMode").value,
-        maxPicks: Number(document.getElementById("maxPicks").value || 12),
-        oneXRankCutoff: Number(document.getElementById("oneXRankCutoff").value || 7),
-        minPtsGapForOne: Number(document.getElementById("minPtsGapForOne").value || 8),
-        maxShortOdds: Number(document.getElementById("maxShortOdds").value || 1.35),
-        filterNonStandard: document.getElementById("filterNonStandard").checked,
-        allowPostponed: document.getElementById("allowPostponed").checked
-      };
-    }
+      function getConfig() {
+        return {
+          anchorMode: document.getElementById("anchorMode").value,
+          maxPicks: Number(document.getElementById("maxPicks").value || 12),
+          oneXRankCutoff: Number(document.getElementById("oneXRankCutoff").value || 7),
+          minPtsGapForOne: Number(document.getElementById("minPtsGapForOne").value || 8),
+          maxShortOdds: Number(document.getElementById("maxShortOdds").value || 1.35),
+          filterNonStandard: document.getElementById("filterNonStandard").checked,
+          allowPostponed: document.getElementById("allowPostponed").checked
+        };
+      }
 
-    function parseFlashscoreSlate(rawText, cfg) {
-      const lines = rawText.split(/
+      function parseFlashscoreSlate(rawText, cfg) {
+        const lines = rawText.split(/
 ?
 /).map(l => l.trim()).filter(Boolean);
-      let currentLeague = "Unverified League";
-      const items = [];
+        let currentLeague = "Unverified League";
+        const items = [];
 
-      for (const line of lines) {
-        if (isNoiseLine(line)) continue;
-        if (/Standings|Cup|Play Offs|Play-Offs|Pokalen|Promotion Group|Baller League/i.test(line) && !/^\d{1,2}:\d{2}/.test(line)) {
-          currentLeague = line.replace(/\s+Standings$/i, "").trim();
-          continue;
-        }
-        const isPostponed = /^Postponed/i.test(line);
-        const m = line.match(/^(?:(\d{1,2}:\d{2}|Postponed|\d+'))?\s*([^-–]+?)\s*[-–]\s*([^\[
+        for (const line of lines) {
+          if (isNoiseLine(line)) continue;
+          if (/Standings|Cup|Play Offs|Play-Offs|Pokalen|Promotion Group|Baller League/i.test(line) && !/^\d{1,2}:\d{2}/.test(line)) {
+            currentLeague = line.replace(/\s+Standings$/i, "").trim();
+            continue;
+          }
+          const isPostponed = /^Postponed/i.test(line);
+          const m = line.match(/^(?:(\d{1,2}:\d{2}|Postponed|\d+'))?\s*([^-–]+?)\s*[-–]\s*([^\[
 ]+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/);
-        if (m) {
-          const home = m[2].trim();
-          const away = m[3].trim();
-          if (!home || !away || home.length < 2 || away.length < 2) continue;
-          items.push({
-            homeTeam: home,
-            awayTeam: away,
-            leagueName: currentLeague,
-            homeRank: 0,
-            awayRank: 0,
-            homePts: 0,
-            awayPts: 0,
-            oddsVal: 0,
-            preferredMarket: "",
-            formNote: "",
-            isPostponed,
-            fromSlate: true
-          });
+          if (m) {
+            const home = m[2].trim();
+            const away = m[3].trim();
+            if (!home || !away || home.length < 2 || away.length < 2) continue;
+            items.push({
+              homeTeam: home,
+              awayTeam: away,
+              leagueName: currentLeague,
+              homeRank: 0,
+              awayRank: 0,
+              homePts: 0,
+              awayPts: 0,
+              oddsVal: 0,
+              preferredMarket: "",
+              formNote: "",
+              isPostponed,
+              fromSlate: true
+            });
+          }
         }
+        return items.map(it => evaluateLeg(it, cfg));
       }
-      return items.map(it => evaluateLeg(it, cfg));
-    }
 
-    function renderResults(results, totalParsed = results.length) {
-      const cfg = getConfig();
-      const admittedAll = results.filter(r => r.passed);
-      const shown = admittedAll.slice(0, cfg.maxPicks);
-      const rejected = results.filter(r => !r.passed);
+      function renderResults(results, totalParsed = results.length) {
+        const cfg = getConfig();
+        const admittedAll = results.filter(r => r.passed);
+        const shown = admittedAll.slice(0, cfg.maxPicks);
+        const rejected = results.filter(r => !r.passed);
 
-      const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
-      document.getElementById("summaryBar").textContent =
-        `Parsed: ${totalParsed} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
+        const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
+        document.getElementById("summaryBar").textContent =
+          `Parsed: ${totalParsed} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
 
-      const qEl = document.getElementById("qualifiedList");
-      const rEl = document.getElementById("rejectedList");
+        const qEl = document.getElementById("qualifiedList");
+        const rEl = document.getElementById("rejectedList");
 
-      if (!shown.length) {
-        qEl.innerHTML = `<div class="item"><span class="badge badge-reject">NO SELECTIONS</span><div class="reason">0 fixtures admitted under current settings.</div></div>`;
-      } else {
-        qEl.innerHTML = shown.map(q => {
-          const badgeClass = q.tier === "CORE ANCHOR" ? "badge-pass" : "badge-warn";
-          const oddsTxt = q.hasOdds ? ` @ ${q.oddsVal.toFixed(2)}` : "";
-          const detail = [q.league, q.ruleReason, q.formNote, ...q.reasons].filter(Boolean).join(" • ");
-          return `
+        if (!shown.length) {
+          qEl.innerHTML = `<div class="item"><span class="badge badge-reject">NO SELECTIONS</span><div class="reason">0 fixtures admitted under current settings.</div></div>`;
+        } else {
+          qEl.innerHTML = shown.map(q => {
+            const badgeClass = q.tier === "CORE ANCHOR" ? "badge-pass" : "badge-warn";
+            const oddsTxt = q.hasOdds ? ` @ ${q.oddsVal.toFixed(2)}` : "";
+            const detail = [q.league, q.ruleReason, q.formNote, ...q.reasons].filter(Boolean).join(" • ");
+            return `
+              <div class="item">
+                <div class="item-head">
+                  <strong>${q.match} — ${q.market}${oddsTxt}</strong>
+                  <span class="badge ${badgeClass}">${q.tier}</span>
+                </div>
+                <div class="reason">${detail}</div>
+              </div>
+            `;
+          }).join("");
+        }
+
+        if (!rejected.length) {
+          rEl.innerHTML = `<div class="reason">No rejected fixtures under current settings.</div>`;
+        } else {
+          rEl.innerHTML = rejected.map(r => `
             <div class="item">
               <div class="item-head">
-                <strong>${q.match} — ${q.market}${oddsTxt}</strong>
-                <span class="badge ${badgeClass}">${q.tier}</span>
+                <strong>${r.match}</strong>
+                <span class="badge badge-reject">REJECT</span>
               </div>
-              <div class="reason">${detail}</div>
+              <div class="reason">${r.league} — ${r.reasons.join(" ")}</div>
             </div>
-          `;
-        }).join("");
+          `).join("");
+        }
       }
 
-      if (!rejected.length) {
-        rEl.innerHTML = `<div class="reason">No rejected fixtures under current settings.</div>`;
-      } else {
-        rEl.innerHTML = rejected.map(r => `
-          <div class="item">
-            <div class="item-head">
-              <strong>${r.match}</strong>
-              <span class="badge badge-reject">REJECT</span>
-            </div>
-            <div class="reason">${r.league} — ${r.reasons.join(" ")}</div>
-          </div>
-        `).join("");
-      }
-    }
+      document.getElementById("auditSingleBtn").addEventListener("click", () => {
+        const cfg = getConfig();
+        const res = evaluateLeg({
+          homeTeam: document.getElementById("homeTeam").value.trim(),
+          awayTeam: document.getElementById("awayTeam").value.trim(),
+          leagueName: document.getElementById("leagueName").value.trim(),
+          homeRank: Number(document.getElementById("homeRank").value || 0),
+          awayRank: Number(document.getElementById("awayRank").value || 0),
+          homePts: Number(document.getElementById("homePts").value || 0),
+          awayPts: Number(document.getElementById("awayPts").value || 0),
+          oddsVal: Number(document.getElementById("oddsVal").value || 0),
+          preferredMarket: document.getElementById("preferredMarket").value.trim(),
+          formNote: document.getElementById("formNote").value.trim(),
+          isPostponed: false,
+          fromSlate: false
+        }, cfg);
+        document.getElementById("auditReport").textContent = res.reportText;
+        renderResults([res], 1);
+      });
 
-    document.getElementById("auditSingleBtn").addEventListener("click", () => {
-      const cfg = getConfig();
-      const res = evaluateLeg({
-        homeTeam: document.getElementById("homeTeam").value.trim(),
-        awayTeam: document.getElementById("awayTeam").value.trim(),
-        leagueName: document.getElementById("leagueName").value.trim(),
-        homeRank: Number(document.getElementById("homeRank").value || 0),
-        awayRank: Number(document.getElementById("awayRank").value || 0),
-        homePts: Number(document.getElementById("homePts").value || 0),
-        awayPts: Number(document.getElementById("awayPts").value || 0),
-        oddsVal: Number(document.getElementById("oddsVal").value || 0),
-        preferredMarket: document.getElementById("preferredMarket").value.trim(),
-        formNote: document.getElementById("formNote").value.trim(),
-        isPostponed: false,
-        fromSlate: false
-      }, cfg);
-      document.getElementById("auditReport").textContent = res.reportText;
-      renderResults([res], 1);
-    });
+      document.getElementById("scanBtn").addEventListener("click", () => {
+        const cfg = getConfig();
+        const audited = parseFlashscoreSlate(document.getElementById("rawInput").value, cfg);
+        renderResults(audited, audited.length);
+      });
 
-    document.getElementById("scanBtn").addEventListener("click", () => {
-      const cfg = getConfig();
-      const audited = parseFlashscoreSlate(document.getElementById("rawInput").value, cfg);
-      renderResults(audited, audited.length);
-    });
-
-    document.getElementById("loadCore12Btn").addEventListener("click", () => {
-      const cfg = getConfig();
-      const audited = CORE_ANCHOR_LEGS.map(leg => evaluateLeg({ ...leg, isPostponed: false, fromSlate: false }, cfg));
-      document.getElementById("auditReport").textContent = audited.map(a => a.reportText).join("
+      document.getElementById("loadCore12Btn").addEventListener("click", () => {
+        const cfg = getConfig();
+        const audited = CORE_ANCHOR_LEGS.map(leg => evaluateLeg({ ...leg, isPostponed: false, fromSlate: false }, cfg));
+        document.getElementById("auditReport").textContent = audited.map(a => a.reportText).join("
 ---
 ");
-      renderResults(audited, audited.length);
-    });
+        renderResults(audited, audited.length);
+      });
 
-    document.getElementById("loadSlateSampleBtn").addEventListener("click", () => {
-      document.getElementById("rawInput").value = [
-        "ENGLAND: Premier League Standings",
-        "21:00Hull - Tottenham  - ",
-        "PORTUGAL: Liga Portugal Standings",
-        "21:15Benfica - Braga  - ",
-        "ITALY: Serie A Standings",
-        "20:45Juventus - Monza  - ",
-        "UNITED ARAB EMIRATES: Pro League U23 Standings",
-        "13:45Al Nasr U23 - Al Dhafra U23  - "
-      ].join("
+      document.getElementById("loadSlateSampleBtn").addEventListener("click", () => {
+        document.getElementById("rawInput").value = [
+          "ENGLAND: Premier League Standings",
+          "21:00Hull - Tottenham  - ",
+          "PORTUGAL: Liga Portugal Standings",
+          "21:15Benfica - Braga  - ",
+          "ITALY: Serie A Standings",
+          "20:45Juventus - Monza  - ",
+          "UNITED ARAB EMIRATES: Pro League U23 Standings",
+          "13:45Al Nasr U23 - Al Dhafra U23  - "
+        ].join("
 ");
-    });
+      });
 
-    document.getElementById("clearBtn").addEventListener("click", () => {
-      document.getElementById("rawInput").value = "";
-      renderResults([], 0);
-    });
+      document.getElementById("clearBtn").addEventListener("click", () => {
+        document.getElementById("rawInput").value = "";
+        renderResults([], 0);
+      });
 
-    document.getElementById("copyReportBtn").addEventListener("click", () => {
-      const txt = document.getElementById("auditReport").textContent;
-      navigator.clipboard?.writeText(txt);
-    });
+      document.getElementById("copyReportBtn").addEventListener("click", () => {
+        const txt = document.getElementById("auditReport").textContent;
+        navigator.clipboard?.writeText(txt);
+      });
+    })();
   </script>
 </body>
 </html>
