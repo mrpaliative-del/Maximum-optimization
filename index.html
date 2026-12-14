@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simple Match Scanner (v3.2 — Qualified & Probability %)</title>
+  <title>Simple Match Scanner (v3.8 — Qualified & Probability %)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -153,7 +153,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1>Simple Match Scanner (v3.2)</h1>
+        <h1>Simple Match Scanner (v3.8)</h1>
         <div class="sub">Qualified +GD vs -GD Matches &amp; Probability Rating %</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -181,7 +181,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "simple_scanner_v32_gd_cache";
+      const STORAGE_KEY = "simple_scanner_v38_gd_cache";
 
       const ESPN_FEEDS = [
         { code: "eng.1", label: "ENGLAND: Premier League" },
@@ -379,19 +379,35 @@
         return false;
       }
 
+      function formToPoints(formStr) {
+        const s = String(formStr || "").toUpperCase().replace(/[^WDL]/g, "");
+        if (!s) return null;
+        let pts = 0;
+        for (const ch of s) {
+          if (ch === "W") pts += 3;
+          else if (ch === "D") pts += 1;
+        }
+        return pts / s.length;
+      }
+
       function saveTeam(team, gd, meta = {}) {
         const clean = String(team || "").trim();
         if (!clean || isBlocked(clean) || isBlocked(meta.league || "")) return;
         const key = normalizeKey(clean);
-        if (!key || key.length < 2 || !Number.isFinite(Number(gd))) return;
+        const numGd = Number(gd);
+        if (!key || key.length < 2 || !Number.isFinite(numGd) || Math.abs(numGd) > 120) return;
         const prev = gdCache[key] || {};
+        const cleanForm = String(meta.form || prev.form || "").toUpperCase().replace(/[^WDL]/g, "").slice(-5);
         gdCache[key] = {
           team: clean,
-          gd: Number(gd),
-          pos: meta.pos ?? prev.pos ?? null,
-          pts: meta.pts ?? prev.pts ?? null,
-          gp: meta.gp ?? prev.gp ?? null,
-          league: meta.league || prev.league || null
+          gd: numGd,
+          pos: Number.isFinite(Number(meta.pos)) ? Number(meta.pos) : (prev.pos ?? null),
+          pts: Number.isFinite(Number(meta.pts)) ? Number(meta.pts) : (prev.pts ?? null),
+          gp: Number.isFinite(Number(meta.gp)) ? Number(meta.gp) : (prev.gp ?? null),
+          form: cleanForm || null,
+          season: "2026-27",
+          league: meta.league || prev.league || null,
+          updatedAt: Date.now()
         };
       }
 
@@ -477,6 +493,43 @@
         saveCache();
       }
 
+      const CACHE_TTL_MS = 30 * 60 * 1000;
+
+      function getCachedLeagueStats() {
+        const byLeague = new Map();
+        for (const entry of Object.values(gdCache)) {
+          if (!entry || !Number.isFinite(Number(entry.gd))) continue;
+          const lg = entry.league || "Uncategorized Senior League";
+          if (isBlocked(lg) || isBlocked(entry.team || "")) continue;
+          if (!byLeague.has(lg)) byLeague.set(lg, { league: lg, teams: 0, lastUpdated: 0 });
+          const st = byLeague.get(lg);
+          st.teams += 1;
+          if ((entry.updatedAt || 0) > st.lastUpdated) st.lastUpdated = entry.updatedAt || 0;
+        }
+        return Array.from(byLeague.values()).sort((a, b) => b.teams - a.teams || a.league.localeCompare(b.league));
+      }
+
+      function isCacheFresh() {
+        const entries = Object.values(gdCache);
+        if (!entries.length) return false;
+        const latest = Math.max(...entries.map(e => Number(e.updatedAt) || 0));
+        return latest > 0 && (Date.now() - latest) < CACHE_TTL_MS;
+      }
+
+      function getNowMinutes() {
+        const now = new Date();
+        return now.getHours() * 60 + now.getMinutes();
+      }
+
+      function parseKickoffMinutes(ko) {
+        const m = String(ko || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!m) return null;
+        const hh = Number(m[1]);
+        const mm = Number(m[2]);
+        if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+        return hh * 60 + mm;
+      }
+
       const MIN_SPREAD = 6;
       const MIN_PROBABILITY = 75;
 
@@ -486,7 +539,11 @@
         const aPPG = (a.pts && a.gp) ? (a.pts / a.gp) : null;
         const ppgEdge = (hPPG !== null && aPPG !== null) ? (hPPG - aPPG) : (spread * 0.04);
 
-        const z = 0.72 + (spread * 0.072) + (ppgEdge * 0.45);
+        const hForm = formToPoints(h.form);
+        const aForm = formToPoints(a.form);
+        const formEdge = (hForm !== null && aForm !== null) ? (hForm - aForm) : 0;
+
+        const z = 0.72 + (spread * 0.068) + (ppgEdge * 0.40) + (formEdge * 0.24);
         const rawProb = 1 / (1 + Math.exp(-z));
         const pct = Math.max(62, Math.min(95, Math.round(rawProb * 100)));
 
@@ -517,6 +574,7 @@
           }
 
           if (/postponed/i.test(line)) continue;
+          if (/(?:\s+\d{1,2}\s*-\s*\d{1,2}(?:\s*\([^)]+\))?|\b(?:ft|ht|live|finished|aet|pen)\b)/i.test(line)) continue;
 
           let s = line;
           let kickoff = "";
@@ -552,8 +610,13 @@
 
           const rating = calculateProbabilityRating(h, a);
           if (rating.spread < MIN_SPREAD || rating.pct < MIN_PROBABILITY) continue;
+          const koMins = parseKickoffMinutes(fx.kickoff);
+          const isUpcoming = koMins === null ? true : koMins >= getNowMinutes();
+          if (!isUpcoming) continue;
           qualified.push({
             kickoff: fx.kickoff,
+            koMins,
+            isUpcoming,
             match: `${fx.homeTeam} vs ${fx.awayTeam}`,
             league: leagueLabel,
             homeGD: h.gd,
@@ -564,7 +627,12 @@
           });
         }
 
-        qualified.sort((a, b) => b.probability - a.probability || b.spread - a.spread);
+        qualified.sort((a, b) => {
+          if (a.isUpcoming !== b.isUpcoming) return a.isUpcoming ? -1 : 1;
+          if (b.probability !== a.probability) return b.probability - a.probability;
+          if (a.koMins !== null && b.koMins !== null && a.koMins !== b.koMins) return a.koMins - b.koMins;
+          return b.spread - a.spread;
+        });
         return qualified;
       }
 
@@ -579,7 +647,8 @@
         }
 
         listEl.innerHTML = items.map(item => {
-          const timeTag = item.kickoff ? `${item.kickoff} • ` : "";
+          const statusLabel = item.kickoff ? (item.isUpcoming ? "Upcoming" : "Started") : "No Time";
+          const timeTag = item.kickoff ? `${item.kickoff} (${statusLabel}) • ` : "";
           const hSign = item.homeGD > 0 ? `+${item.homeGD}` : `${item.homeGD}`;
           const aSign = item.awayGD > 0 ? `+${item.awayGD}` : `${item.awayGD}`;
           return `
@@ -606,7 +675,8 @@
         await syncAllTables();
         const qualified = parseFixtures(document.getElementById("rawInput").value);
         render(qualified);
-        status.textContent = `Synced (${Object.keys(gdCache).length} teams cached) — showing qualified matches only.`;
+        const leagueCount = getCachedLeagueStats().length;
+        status.textContent = `Synced (${Object.keys(gdCache).length} teams across ${leagueCount} senior leagues cached) — showing qualified matches only.`;
         btn.disabled = false;
         btn.textContent = "Sync & Scan Qualified";
       });
@@ -631,6 +701,13 @@
         navigator.clipboard?.writeText(txt);
         document.getElementById("statusText").textContent = "Copied qualified matches to clipboard.";
       });
+      (async () => {
+        if (!isCacheFresh()) {
+          await syncAllTables();
+          const leagueCount = getCachedLeagueStats().length;
+          document.getElementById("statusText").textContent = `Auto-synced (${Object.keys(gdCache).length} teams across ${leagueCount} senior leagues cached).`;
+        }
+      })();
     })();
   </script>
 </body>
