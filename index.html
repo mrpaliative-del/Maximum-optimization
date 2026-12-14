@@ -244,14 +244,14 @@
 
     function parseScoreList(raw) {
       return raw
-  .split(/[,\n]+/)
-  .map(s => s.trim())
-  .filter(Boolean)
-  .map(token => {
-    const m = token.match(/^(\d+)\s*[-:]\s*(\d+)$/);
-    return m ? { gf: Number(m[1]), ga: Number(m[2]) } : null;
-  });
-
+        .split(/[,
+]+/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(token => {
+          const m = token.match(/^(\d+)\s*[-:]\s*(\d+)$/);
+          return m ? { gf: Number(m[1]), ga: Number(m[2]) } : null;
+        });
     }
 
     function avg(arr, key) {
