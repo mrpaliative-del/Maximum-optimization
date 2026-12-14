@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Core Anchor & Market Rule Scanner (v2.5.8)</title>
+  <title>Core Anchor & Market Rule Scanner (v2.6.2 — Autonomous +GD vs -GD)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -65,7 +65,7 @@
       font-size: 0.85rem;
       font-family: inherit;
     }
-    textarea { min-height: 155px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.79rem; }
+    textarea { min-height: 170px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.79rem; }
     .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
     label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
@@ -81,7 +81,6 @@
       cursor: pointer;
     }
     button.pop-btn { background: #10b981; color: #04130d; }
-    button.gold-btn { background: #f59e0b; color: #1a1002; }
     button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
     button.danger { background: var(--reject-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
     button.mini-btn { padding: 4px 8px; font-size: 0.72rem; border-radius: 6px; }
@@ -196,28 +195,28 @@
   <div class="container">
     <div class="top-banner">
       <div>
-        <h1>Core Anchor &amp; Market Rule Scanner (v2.5.8)</h1>
-        <div class="sub">Fixed Mobile Regex Syntax • Auto-Match Enrichment on Slate Scan • Pop-Out +GD/-GD Anchors</div>
+        <h1>Core Anchor &amp; Market Rule Scanner (v2.6.2)</h1>
+        <div class="sub">Self-Learning +GD vs -GD Extractor • Parses Standings, GF:GA &amp; Inline GD • Remembers Team GD</div>
       </div>
       <div class="btn-bar" style="margin-top:0;">
-        <button type="button" class="pop-btn" id="loadRankedBoardBtn">Load Ranked GD Board</button>
-        <button type="button" class="gold-btn" id="popOutTopLeaguesBtn">Highlight Top-Tier Leagues</button>
+        <button type="button" class="pop-btn" id="loadMixedSampleBtn">Load Mixed Table + Inline GD Sample</button>
+        <button type="button" class="secondary" id="flipMarketsBtn">Flip Pop-Out 1 / 1X</button>
+        <button type="button" class="danger" id="resetLearnedBtn">Reset Learned GD (0)</button>
       </div>
     </div>
 
     <div class="grid grid-2">
       <div class="card">
-        <h2>1. Flashscore Slate Paste &amp; Filter Rules</h2>
-        <label for="rawInput">Paste Flashscore lines or league blocks</label>
-        <textarea id="rawInput" placeholder="ENGLAND: Premier League Standings&#10;21:00Hull - Tottenham  - &#10;PORTUGAL: Liga Portugal Standings&#10;21:15Benfica - Braga  - "></textarea>
+        <h2>1. Paste Any Table / Slate / Inline GD Text</h2>
+        <label for="rawInput">Auto-learns team GD from standings rows, GF:GA ratios, or inline tags like Team (+5)</label>
+        <textarea id="rawInput" placeholder="1 Arsenal 15 10 4 1 25:12 13 34&#10;13 Everton 15 4 6 5 17:21 -4 18&#10;18:00 Arsenal - Everton - &#10;19:30 Brighton (+17) vs Coventry (-17)"></textarea>
 
         <div class="row" style="margin-top:8px;">
           <div>
             <label for="anchorMode">Anchor Rule Evaluation Mode</label>
             <select id="anchorMode">
-              <option value="anchor_rules" selected>Core Anchor Rules (Auto-enrich +GD/-GD + slate candidates)</option>
-              <option value="strict_anchor">Strict Core Anchor (Only fixtures with verified GD/rank/pts)</option>
-              <option value="practical_slate">Practical Slate Triage (Admits clean league fixtures)</option>
+              <option value="strict_anchor" selected>Exact +GD vs -GD Only (Require Home &gt; 0 &amp; Away &lt; 0)</option>
+              <option value="anchor_rules">Show All Parsed (Highlight +GD vs -GD Pop-Outs)</option>
             </select>
           </div>
           <div>
@@ -248,105 +247,104 @@
         <div class="row" style="margin-top:4px;">
           <label class="check-inline">
             <input type="checkbox" id="requireHomePlusAwayMinusGD" checked />
-            Enforce Home +GD vs Away -GD Rule
+            Require Home +GD (&gt;0) vs Away -GD (&lt;0)
           </label>
           <label class="check-inline">
-            <input type="checkbox" id="filterNonStandard" checked />
-            Block Cups / Play-offs / U23 / Women
+            <input type="checkbox" id="useLearnedMemory" checked />
+            Use Learned Team GD Memory
           </label>
         </div>
         <div class="row">
           <label class="check-inline">
-            <input type="checkbox" id="allowPostponed" />
-            Include Postponed Fixtures
+            <input type="checkbox" id="filterNonStandard" checked />
+            Block Cups / Play-offs / U23 / Women
           </label>
           <label class="check-inline">
-            <input type="checkbox" id="autoEnrichKnown" checked />
-            Auto-Attach Known Table/GD Data on Scan
+            <input type="checkbox" id="allowPostponed" />
+            Include Postponed Fixtures
           </label>
         </div>
 
         <div class="btn-bar">
-          <button type="button" id="scanBtn">Parse &amp; Apply Anchor Rules</button>
-          <button type="button" class="secondary" id="loadSlateSampleBtn">Load Slate Sample</button>
+          <button type="button" id="scanBtn">Learn &amp; Scan +GD vs -GD</button>
           <button type="button" class="danger" id="clearBtn">Clear</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>2. Single Match Auditor (1 vs 1X &amp; GD Contrast)</h2>
+        <h2>2. Single Match Auditor &amp; Learned GD Inspector</h2>
         <div class="row">
           <div>
             <label for="homeTeam">Home Team</label>
-            <input id="homeTeam" value="Ararat-Armenia" />
+            <input id="homeTeam" value="" placeholder="Enter Home Team" />
           </div>
           <div>
             <label for="awayTeam">Away Team</label>
-            <input id="awayTeam" value="Ararat Yerevan" />
+            <input id="awayTeam" value="" placeholder="Enter Away Team" />
           </div>
         </div>
         <div class="row-3">
           <div>
             <label for="leagueName">League / Division</label>
-            <input id="leagueName" value="ARMENIA: Premier League" />
+            <input id="leagueName" value="ENGLAND: Premier League" />
           </div>
           <div>
             <label for="homeRank">Home Rank (0 = N/A)</label>
-            <input id="homeRank" type="number" min="0" value="3" />
+            <input id="homeRank" type="number" min="0" value="0" />
           </div>
           <div>
             <label for="awayRank">Away Rank (0 = N/A)</label>
-            <input id="awayRank" type="number" min="0" value="10" />
+            <input id="awayRank" type="number" min="0" value="0" />
           </div>
         </div>
         <div class="row-3">
           <div>
             <label for="homePts">Home Points (0 = N/A)</label>
-            <input id="homePts" type="number" min="0" value="36" />
+            <input id="homePts" type="number" min="0" value="0" />
           </div>
           <div>
             <label for="awayPts">Away Points (0 = N/A)</label>
-            <input id="awayPts" type="number" min="0" value="12" />
+            <input id="awayPts" type="number" min="0" value="0" />
           </div>
           <div>
             <label for="oddsVal">Market Odds (Decimal)</label>
-            <input id="oddsVal" type="number" step="0.01" value="1.19" />
+            <input id="oddsVal" type="number" step="0.01" value="0" />
           </div>
         </div>
         <div class="row-3">
           <div>
-            <label for="homeGD">Home GD (blank = N/A)</label>
-            <input id="homeGD" type="number" value="18" placeholder="e.g. 18" />
+            <label for="homeGD">Home GD</label>
+            <input id="homeGD" type="number" value="" placeholder="e.g. +13" />
           </div>
           <div>
-            <label for="awayGD">Away GD (blank = N/A)</label>
-            <input id="awayGD" type="number" value="-16" placeholder="e.g. -16" />
+            <label for="awayGD">Away GD</label>
+            <input id="awayGD" type="number" value="" placeholder="e.g. -4" />
           </div>
           <div>
             <label for="preferredMarket">Market Override (1 or 1X)</label>
-            <input id="preferredMarket" value="1" />
+            <input id="preferredMarket" value="" placeholder="Auto" />
           </div>
         </div>
         <div style="margin-bottom:8px;">
-          <label for="formNote">Form / Split / H2H Note</label>
-          <input id="formNote" value="Home +18 GD vs Away -16 GD (+34 spread), +24 pts gap" />
+          <label for="formNote">Note</label>
+          <input id="formNote" value="" placeholder="Optional note" />
         </div>
         <div class="btn-bar">
-          <button type="button" id="auditSingleBtn">Evaluate Anchor Rule</button>
+          <button type="button" id="auditSingleBtn">Evaluate &amp; Learn Match</button>
           <button type="button" class="secondary" id="copyReportBtn">Copy Report</button>
         </div>
-        <pre class="report" id="auditReport">Ready — click "Parse & Apply Anchor Rules" or "Load Ranked GD Board".</pre>
+        <pre class="report" id="auditReport">Ready — paste table rows, GF:GA stats, or inline GD tags and click "Learn & Scan +GD vs -GD".</pre>
       </div>
     </div>
 
     <div class="grid grid-2" style="margin-top:14px;">
       <div class="card">
-        <h2>3. Pop-Out Standouts &amp; Admitted Selections</h2>
-        <div class="summary-bar" id="summaryBar">Engine v2.5.8 Ready | Parsed: 0 | Pop-Out Anchors: 0 | Spotlight: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
-        <div id="qualifiedList"><div class="reason">Paste a slate and click <strong>Parse &amp; Apply Anchor Rules</strong>, or click <strong>Load Ranked GD Board</strong>.</div></div>
+        <h2>3. Pop-Out Standouts (+GD vs -GD)</h2>
+        <div class="summary-bar" id="summaryBar">Engine v2.6.2 Ready | Learned Teams: 0 | Parsed: 0 | Pop-Out Anchors: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
+        <div id="qualifiedList"><div class="reason">Paste text and click <strong>Learn &amp; Scan +GD vs -GD</strong>.</div></div>
       </div>
       <div class="card">
-        <h2>4. Filtered Out / Rejected Fixtures</h2>
+        <h2>4. Filtered Out / Non-Matching Fixtures</h2>
         <div id="rejectedList"><div class="reason">No rejected fixtures yet.</div></div>
       </div>
     </div>
@@ -354,6 +352,7 @@
 
   <script>
     (function () {
+      const STORAGE_KEY = "scanner_v262_learned_gd_v1";
       const EXCLUDED_TOKENS = [
         "cup", "pokalen", "trophy", "play off", "play-off", "playoff",
         "friendly", "friendlies", "u19", "u21", "u22", "u23", "women", "baller league"
@@ -377,30 +376,65 @@
         /^football\s*»/i,
         /^advertisement$/i,
         /^top$/i,
-        /^\d+\+$/
+        /^\d+\+$/,
+        /^(overall|home|away|details|bet builder|markets|stats|codes|h2h|h2h\(new\)|comparison|lineups|table)$/i,
+        /^premier league\s*\|\s*matchday/i,
+        /^pos\s+team\s+p\s+w/i
       ];
 
-      const TOP_LEAGUES_RX = /(premier league|laliga|serie a|bundesliga|ligue 1|liga portugal|npfl|eredivisie)/i;
-
-      const KNOWN_FIXTURE_PROFILES = [
-        { matchKey: "ararat-armenia", kickoff: "12:00", homeTeam: "Ararat-Armenia", awayTeam: "Ararat Yerevan", leagueName: "ARMENIA: Premier League", homeRank: 3, awayRank: 10, homePts: 36, awayPts: 12, homeGD: 18, awayGD: -16, oddsVal: 1.19, preferredMarket: "1", formNote: "GD Spread +34 (+18 vs -16); +24 pts gap" },
-        { matchKey: "pafos", kickoff: "18:00", homeTeam: "Pafos", awayTeam: "Karmiotissa", leagueName: "CYPRUS: Cyprus League", homeRank: 6, awayRank: 13, homePts: 23, awayPts: 6, homeGD: 8, awayGD: -21, oddsVal: 1.13, preferredMarket: "1", formNote: "GD Spread +29 (+8 vs -21); +17 pts gap" },
-        { matchKey: "al kuwait", kickoff: "15:20", homeTeam: "Al Kuwait", awayTeam: "Al Fahaheel", leagueName: "KUWAIT: Premier League", homeRank: 1, awayRank: 7, homePts: 25, awayPts: 10, homeGD: 26, awayGD: -1, oddsVal: 1.20, preferredMarket: "1", formNote: "GD Spread +27 (+26 vs -1); 1st vs 7th" },
-        { matchKey: "al ahly", kickoff: "19:00", homeTeam: "Al Ahly", awayTeam: "Asyut Petroleum", leagueName: "EGYPT: Premier League", homeRank: 2, awayRank: 19, homePts: 23, awayPts: 6, homeGD: 8, awayGD: -8, oddsVal: 1.21, preferredMarket: "1", formNote: "GD Spread +16 (+8 vs -8); +17 pts gap" },
-        { matchKey: "juventus", kickoff: "20:45", homeTeam: "Juventus", awayTeam: "Monza", leagueName: "ITALY: Serie A", homeRank: 7, awayRank: 14, homePts: 24, awayPts: 13, homeGD: 8, awayGD: -7, oddsVal: 1.35, preferredMarket: "1", formNote: "GD Spread +15 (+8 vs -7); +11 pts gap" },
-        { matchKey: "turan tovuz", kickoff: "14:00", homeTeam: "Turan Tovuz", awayTeam: "Araz-Naxçıvan", leagueName: "AZERBAIJAN: Premier League", homeRank: 3, awayRank: 9, homePts: 27, awayPts: 14, homeGD: 7, awayGD: -6, oddsVal: 1.18, preferredMarket: "1", formNote: "GD Spread +13 (+7 vs -6); top-3 home edge" },
-        { matchKey: "atalanta", kickoff: "18:30", homeTeam: "Atalanta", awayTeam: "Genoa", leagueName: "ITALY: Serie A", homeRank: 10, awayRank: 11, homePts: 19, awayPts: 17, homeGD: 3, awayGD: -2, oddsVal: 1.20, preferredMarket: "1X", formNote: "GD Spread +5 (+3 vs -2); tight +2 pts gap -> 1X" },
-        { matchKey: "hull", kickoff: "21:00", homeTeam: "Hull", awayTeam: "Tottenham", leagueName: "ENGLAND: Premier League", homeRank: 9, awayRank: 10, homePts: 21, awayPts: 20, homeGD: 1, awayGD: -1, oddsVal: 1.25, preferredMarket: "1X", formNote: "GD Spread +2 (+1 vs -1); tight +1 pt gap -> 1X" },
-        { matchKey: "benfica", kickoff: "21:15", homeTeam: "Benfica", awayTeam: "Braga", leagueName: "PORTUGAL: Liga Portugal", homeRank: 2, awayRank: 6, homePts: 34, awayPts: 21, homeGD: 28, awayGD: 6, oddsVal: 1.13, preferredMarket: "1X", formNote: "Away Braga has +6 GD (fails Home +GD vs Away -GD)" },
-        { matchKey: "kampala city", kickoff: "14:00", homeTeam: "Kampala City", awayTeam: "Entebbe UPPC", leagueName: "UGANDA: Premier League", homeRank: 4, awayRank: 5, homePts: 21, awayPts: 20, homeGD: 6, awayGD: 6, oddsVal: 1.15, preferredMarket: "1X", formNote: "Away Entebbe UPPC has +6 GD (fails Home +GD vs Away -GD)" },
-        { matchKey: "espanyol", kickoff: "21:00", homeTeam: "Espanyol", awayTeam: "Celta Vigo", leagueName: "SPAIN: LaLiga", homeRank: 14, awayRank: 16, homePts: 17, awayPts: 13, homeGD: -3, awayGD: -5, oddsVal: 1.22, preferredMarket: "1X", formNote: "Home has -3 GD (fails Home +GD vs Away -GD)" },
-        { matchKey: "shooting", kickoff: "16:00", homeTeam: "Shooting Stars", awayTeam: "Niger Tornadoes", leagueName: "NIGERIA: NPFL", homeRank: 12, awayRank: 10, homePts: 20, awayPts: 21, homeGD: -1, awayGD: -5, oddsVal: 1.25, preferredMarket: "1X", formNote: "Home has -1 GD (fails Home +GD vs Away -GD)" },
-        { matchKey: "ben aknoun", kickoff: "15:00", homeTeam: "Ben Aknoun", awayTeam: "MC Alger", leagueName: "ALGERIA: Ligue 1", homeRank: 11, awayRank: 6, homePts: 11, awayPts: 18, homeGD: -2, awayGD: 6, oddsVal: 1.30, preferredMarket: "1X", formNote: "Inverted GD (-2 vs +6) & negative pts gap" },
-        { matchKey: "inter lagos", kickoff: "16:00", homeTeam: "Inter Lagos", awayTeam: "Rivers United", leagueName: "NIGERIA: NPFL", homeRank: 20, awayRank: 2, homePts: 7, awayPts: 29, homeGD: -21, awayGD: 18, oddsVal: 1.20, preferredMarket: "1X", formNote: "Inverted GD (-21 vs +18) & -22 pts gap" }
-      ];
-
+      let learnedGDStore = loadLearnedStore();
       let currentRenderedResults = [];
       let currentTotalParsed = 0;
+
+      function loadLearnedStore() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (_) {
+          return {};
+        }
+      }
+
+      function saveLearnedStore() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(learnedGDStore));
+        } catch (_) {}
+      }
+
+      function normalizeTeamKey(name) {
+        return String(name || "")
+          .toLowerCase()
+          .replace(/[\[\]()]/g, " ")
+          .replace(/\b(gd|diff|pts|pos)\b/gi, " ")
+          .replace(/[^a-z0-9 ]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function learnTeamGD(teamName, gd, meta = {}) {
+        const key = normalizeTeamKey(teamName);
+        if (!key || key.length < 2 || gd === null || gd === undefined || Number.isNaN(Number(gd))) return;
+        const prev = learnedGDStore[key] || {};
+        learnedGDStore[key] = {
+          team: teamName.trim(),
+          gd: Number(gd),
+          pos: meta.pos ?? prev.pos ?? null,
+          pts: meta.pts ?? prev.pts ?? null,
+          source: meta.source || prev.source || "extracted",
+          updatedAt: Date.now()
+        };
+        saveLearnedStore();
+      }
+
+      function lookupLearnedGD(teamName) {
+        const key = normalizeTeamKey(teamName);
+        if (!key) return null;
+        if (learnedGDStore[key]) return learnedGDStore[key];
+        for (const [k, entry] of Object.entries(learnedGDStore)) {
+          if (key.includes(k) || k.includes(key)) return entry;
+        }
+        return null;
+      }
 
       function parseOptionalInt(val) {
         if (val === null || val === undefined) return null;
@@ -416,8 +450,70 @@
 
       function isNoiseLine(line) {
         const cleaned = line.trim();
-        if (!cleaned || cleaned.length < 4) return true;
+        if (!cleaned || cleaned.length < 2) return true;
         return NOISE_PATTERNS.some(rx => rx.test(cleaned));
+      }
+
+      // Autonomous table row extractor: supports standard standings + GF:GA fallback calculation
+      function extractTableRowKnowledge(line) {
+        const clean = line.trim();
+        // Format A: "11 Hull 14 5 6 3 19:14 5 21" or "13 Everton 15 4 6 5 17:21 -4 18"
+        const std = clean.match(/^(\d{1,2})\s+([A-Za-z0-9 .'\-&]+?)\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d+):(\d+)\s+(-?\d+)\s+(\d{1,3})/);
+        if (std) {
+          const gf = Number(std[7]);
+          const ga = Number(std[8]);
+          const explicitDiff = Number(std[9]);
+          const gd = Number.isFinite(explicitDiff) ? explicitDiff : (gf - ga);
+          return {
+            pos: Number(std[1]),
+            team: std[2].trim(),
+            gd,
+            pts: Number(std[10]),
+            source: "table_row"
+          };
+        }
+
+        // Format B: Team followed by GF:GA and optional GD token, e.g. "Arsenal 25:12 +13" or "Everton 17:21 (-4)"
+        const gfgaMatch = clean.match(/^([A-Za-z][A-Za-z0-9 .'\-&]{1,35}?)\s+(\d{1,3}):(\d{1,3})(?:\s*\(?([+-]\d+)\)?|\s+(-?\d+))?/);
+        if (gfgaMatch && !/\s+-\s+/.test(clean)) {
+          const gf = Number(gfgaMatch[2]);
+          const ga = Number(gfgaMatch[3]);
+          const explicitGd = gfgaMatch[4] ?? gfgaMatch[5];
+          const gd = explicitGd !== undefined ? Number(explicitGd) : (gf - ga);
+          return {
+            pos: null,
+            team: gfgaMatch[1].trim(),
+            gd,
+            pts: null,
+            source: "gf_ga_ratio"
+          };
+        }
+
+        // Format C: Standalone team GD note, e.g. "Hull GD +5" or "Everton: -4 GD"
+        const gdNote = clean.match(/^([A-Za-z][A-Za-z0-9 .'\-&]{1,35}?)\s*(?::|-|\s+)?\b(?:gd|diff)\s*[:=]?\s*([+-]\d+)\b/i);
+        if (gdNote) {
+          return {
+            pos: null,
+            team: gdNote[1].trim(),
+            gd: Number(gdNote[2]),
+            pts: null,
+            source: "gd_note"
+          };
+        }
+
+        return null;
+      }
+
+      function stripInlineGD(sideText) {
+        let s = String(sideText || "").trim();
+        let inlineGD = null;
+        // Matches patterns like "Brighton (+17)", "Brighton [GD +17]", "Coventry -17 GD", "Everton (-4)"
+        const m1 = s.match(/^(.*?)\s*[\[(]?\b(?:gd|diff)?\s*([+-]\d+)\b(?:\s*(?:gd|diff))?[\])]?\s*$/i);
+        if (m1 && m1[1].trim().length >= 2) {
+          inlineGD = Number(m1[2]);
+          s = m1[1].trim();
+        }
+        return { team: s, inlineGD };
       }
 
       function normalizeFixtureLine(line) {
@@ -441,73 +537,55 @@
           }
         }
 
-        // Clean regex with escaped newlines
-        const m = s.match(/^([^-–]+?)\s*[-–]\s*([^\[\r\n]+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/);
+        // Supports "Home - Away", "Home vs Away", "Home v Away"
+        const m = s.match(/^(.+?)\s+(?:-|–|vs\.?|v)\s+(.+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/i);
         if (!m) return null;
 
-        const homeTeam = m[1].trim();
-        const awayTeam = m[2].trim();
-        if (!homeTeam || !awayTeam || homeTeam.length < 2 || awayTeam.length < 2) return null;
+        const left = stripInlineGD(m[1]);
+        const right = stripInlineGD(m[2]);
+        if (!left.team || !right.team || left.team.length < 2 || right.team.length < 2) return null;
 
-        return { kickoff, homeTeam, awayTeam, isPostponed };
-      }
-
-      function findKnownProfile(homeTeam, awayTeam) {
-        const h = (homeTeam || "").toLowerCase();
-        const a = (awayTeam || "").toLowerCase();
-        return KNOWN_FIXTURE_PROFILES.find(p => h.includes(p.matchKey) || a.includes(p.matchKey)) || null;
+        return {
+          kickoff,
+          homeTeam: left.team,
+          awayTeam: right.team,
+          homeInlineGD: left.inlineGD,
+          awayInlineGD: right.inlineGD,
+          isPostponed
+        };
       }
 
       function selectMarketRule({
-        homeRank, awayRank, homePts, awayPts, homeGD, awayGD, oddsVal, formNote, preferredMarket,
+        homeRank, awayRank, homePts, awayPts, homeGD, awayGD, oddsVal, preferredMarket,
         oneXRankCutoff, minPtsGapForOne, maxShortOdds
       }) {
         const pref = (preferredMarket || "").trim().toUpperCase();
-        const noteLow = (formNote || "").toLowerCase();
         const ptsGap = (homePts > 0 && awayPts > 0) ? (homePts - awayPts) : null;
-        const rankAdvantage = (homeRank > 0 && awayRank > 0) ? (awayRank - homeRank) : null;
         const hasGDContrast = (homeGD !== null && awayGD !== null && homeGD > 0 && awayGD < 0);
         const gdSpread = (homeGD !== null && awayGD !== null) ? (homeGD - awayGD) : null;
-        const strongFormHint = /win streak|unbeaten|straight losses|10 losses|7 losses|4 of their last 5|lost 4|leader/i.test(noteLow);
 
         if (pref === "1" || pref === "1X") {
-          const rationale = [];
-          if (hasGDContrast) rationale.push(`GD ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)} (spread ${fmtSigned(gdSpread)})`);
-          if (pref === "1X") {
-            if (homeRank >= oneXRankCutoff) rationale.push(`home rank #${homeRank} >= ${oneXRankCutoff}`);
-            if (ptsGap !== null && ptsGap <= 4) rationale.push(`tight ${fmtSigned(ptsGap)} pts gap`);
-            if (oddsVal > 0 && oddsVal <= 1.22) rationale.push(`short odds ${oddsVal.toFixed(2)}`);
-          } else {
-            if (homeRank > 0 && homeRank < oneXRankCutoff) rationale.push(`home rank #${homeRank}`);
-            if (ptsGap !== null && ptsGap >= minPtsGapForOne) rationale.push(`${fmtSigned(ptsGap)} pts gap`);
-            if (strongFormHint) rationale.push("strong form edge");
-          }
-          return {
-            market: pref,
-            ruleReason: rationale.length ? `Kept ${pref} (${rationale.join("; ")})` : `Kept ${pref}`
-          };
+          return { market: pref, ruleReason: `Manual/Rule market: ${pref}` };
         }
 
         const hasClearEdge =
-          ((homeRank > 0 && homeRank <= 6 && (rankAdvantage === null || rankAdvantage >= 3)) ||
-           (ptsGap !== null && ptsGap >= minPtsGapForOne) ||
-           (hasGDContrast && gdSpread >= 10) ||
-           strongFormHint) &&
-          !(homeRank >= oneXRankCutoff && !(ptsGap !== null && ptsGap >= minPtsGapForOne && hasGDContrast));
+          hasGDContrast &&
+          gdSpread >= 10 &&
+          (ptsGap === null || ptsGap >= minPtsGapForOne) &&
+          !(homeRank >= oneXRankCutoff);
 
         if (hasClearEdge && (!oddsVal || oddsVal <= maxShortOdds + 0.05)) {
           return {
             market: "1",
-            ruleReason: hasGDContrast
-              ? `Selected 1 (GD ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)} + edge)`
-              : "Selected 1 (table/form edge)"
+            ruleReason: `Auto +GD (${fmtSigned(homeGD)}) vs -GD (${fmtSigned(awayGD)}) [Δ ${fmtSigned(gdSpread)}] -> 1`
           };
         }
+
         return {
           market: "1X",
           ruleReason: hasGDContrast
-            ? `Selected 1X (GD ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)} with draw cushion)`
-            : "Selected 1X (draw cushion)"
+            ? `Auto +GD (${fmtSigned(homeGD)}) vs -GD (${fmtSigned(awayGD)}) [Δ ${fmtSigned(gdSpread)}] -> 1X`
+            : "Default 1X"
         };
       }
 
@@ -518,7 +596,7 @@
         const matchLow = ` ${(leg.homeTeam || "").toLowerCase()} ${(leg.awayTeam || "").toLowerCase()} `;
 
         if (cfg.filterNonStandard && EXCLUDED_TOKENS.some(t => leagueLow.includes(t) || matchLow.includes(` ${t} `))) {
-          hardRejects.push("Excluded competition type (cup, play-off, youth, women's, or non-standard league).");
+          hardRejects.push("Excluded competition type.");
         }
         if (!cfg.allowPostponed && leg.isPostponed) {
           hardRejects.push("Postponed fixture excluded.");
@@ -526,12 +604,18 @@
 
         const homeGD = parseOptionalInt(leg.homeGD);
         const awayGD = parseOptionalInt(leg.awayGD);
-        const hasGDInputs = (homeGD !== null && awayGD !== null);
-        const passesGDContrast = hasGDInputs && (homeGD > 0 && awayGD < 0);
-        const gdSpread = hasGDInputs ? (homeGD - awayGD) : null;
+        const hasGD = (homeGD !== null && awayGD !== null);
+        const passesGDContrast = hasGD && (homeGD > 0 && awayGD < 0);
+        const gdSpread = hasGD ? (homeGD - awayGD) : null;
 
-        if (cfg.requireHomePlusAwayMinusGD && hasGDInputs && !passesGDContrast) {
-          hardRejects.push(`Failed Home +GD vs Away -GD (Home ${fmtSigned(homeGD)} vs Away ${fmtSigned(awayGD)}).`);
+        if (cfg.requireHomePlusAwayMinusGD) {
+          if (!hasGD) {
+            hardRejects.push("GD not yet learned/stated for both sides.");
+          } else if (!passesGDContrast) {
+            hardRejects.push(`GD is ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)} (not Home +GD vs Away -GD).`);
+          }
+        } else if (hasGD && !passesGDContrast) {
+          notes.push(`GD ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)}`);
         }
 
         const marketChoice = selectMarketRule({
@@ -543,28 +627,11 @@
           maxShortOdds: cfg.maxShortOdds
         });
 
-        const hasAnyData =
-          (leg.homeRank > 0) || (leg.awayRank > 0) ||
-          (leg.homePts > 0) || (leg.awayPts > 0) ||
-          hasGDInputs ||
-          Boolean((leg.formNote || "").trim()) || (leg.oddsVal > 0);
-
-        if (cfg.anchorMode === "strict_anchor" && (!hasAnyData || (cfg.requireHomePlusAwayMinusGD && !hasGDInputs))) {
-          hardRejects.push("Strict Anchor: Missing rank, points, or Home +GD vs Away -GD data.");
-        } else if (leg.fromSlate && !hasAnyData) {
-          notes.push("Click 'Tag GD/Market' below to assign Home +GD & Away -GD.");
-        }
-
         const passed = hardRejects.length === 0;
         const isPopOut = passed && passesGDContrast;
-        const isSpotlight = passed && !isPopOut && TOP_LEAGUES_RX.test(leg.leagueName || "");
-
-        const tier = !passed
-          ? "REJECT"
-          : (isPopOut ? "POP-OUT +GD/-GD" : (isSpotlight ? "TOP LEAGUE SPOTLIGHT" : (hasAnyData ? "ADMITTED" : "CANDIDATE")));
-
+        const tier = !passed ? "REJECT" : (isPopOut ? "POP-OUT +GD/-GD" : "ADMITTED");
         const oddsNum = Number(leg.oddsVal) > 0 ? Number(leg.oddsVal) : 1.0;
-        const gdBadgeText = hasGDInputs
+        const gdBadgeText = hasGD
           ? `GD ${fmtSigned(homeGD)} / ${fmtSigned(awayGD)} (Δ ${fmtSigned(gdSpread)})`
           : "GD N/A";
 
@@ -572,9 +639,8 @@
           `Match: ${leg.homeTeam} vs ${leg.awayTeam}`,
           `League: ${leg.leagueName}`,
           `Status: ${tier} | Market: ${marketChoice.market}${Number(leg.oddsVal) > 0 ? ` @ ${Number(leg.oddsVal).toFixed(2)}` : ""}`,
-          `Ranks: Home #${leg.homeRank || "N/A"} | Away #${leg.awayRank || "N/A"} | Pts: ${leg.homePts || "N/A"} vs ${leg.awayPts || "N/A"} | ${gdBadgeText}`,
-          `Rule Basis: ${marketChoice.ruleReason}`,
-          `Notes / Rejections: ${passed ? (leg.formNote || notes.join(" ") || "Admitted") : hardRejects.join(" ")}`
+          `GD Profile: ${gdBadgeText}`,
+          `Detail: ${passed ? (leg.formNote || marketChoice.ruleReason) : hardRejects.join(" ")}`
         ].join("\n");
 
         return {
@@ -587,7 +653,6 @@
           hasOdds: Number(leg.oddsVal) > 0,
           passed,
           isPopOut,
-          isSpotlight,
           passesGDContrast,
           gdSpread,
           gdBadgeText,
@@ -607,55 +672,89 @@
           minPtsGapForOne: Number(document.getElementById("minPtsGapForOne").value || 8),
           maxShortOdds: Number(document.getElementById("maxShortOdds").value || 1.35),
           requireHomePlusAwayMinusGD: document.getElementById("requireHomePlusAwayMinusGD").checked,
+          useLearnedMemory: document.getElementById("useLearnedMemory").checked,
           filterNonStandard: document.getElementById("filterNonStandard").checked,
-          allowPostponed: document.getElementById("allowPostponed").checked,
-          autoEnrichKnown: document.getElementById("autoEnrichKnown").checked
+          allowPostponed: document.getElementById("allowPostponed").checked
         };
       }
 
-      function parseFlashscoreSlate(rawText, cfg) {
+      function parseAndLearn(rawText, cfg) {
         const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let currentLeague = "Unverified League";
-        const items = [];
+        const currentBatchGD = new Map();
+        const fixtureLines = [];
 
+        // Pass 1: Extract & learn GD from any table rows, GF:GA ratios, or GD notes in the paste
         for (const line of lines) {
           if (isNoiseLine(line)) continue;
-          if (/Standings|Cup|Play Offs|Play-Offs|Pokalen|Promotion Group|Baller League/i.test(line) && !/^\d{1,2}:\d{2}/.test(line)) {
+          if (/Standings|Cup|Play Offs|Play-Offs|Pokalen|Promotion Group|Baller League/i.test(line) && !/^\d{1,2}:\d{2}/.test(line) && !/\s+-\s+/.test(line)) {
             currentLeague = line.replace(/\s+Standings$/i, "").trim();
             continue;
           }
-          const parsedLine = normalizeFixtureLine(line);
-          if (parsedLine) {
-            const known = cfg.autoEnrichKnown ? findKnownProfile(parsedLine.homeTeam, parsedLine.awayTeam) : null;
-            if (known) {
-              items.push({
-                ...known,
-                kickoff: parsedLine.kickoff !== "N/A" ? parsedLine.kickoff : known.kickoff,
-                leagueName: currentLeague !== "Unverified League" ? currentLeague : known.leagueName,
-                isPostponed: parsedLine.isPostponed,
-                fromSlate: false
-              });
-            } else {
-              items.push({
-                homeTeam: parsedLine.homeTeam,
-                awayTeam: parsedLine.awayTeam,
-                kickoff: parsedLine.kickoff,
-                leagueName: currentLeague,
-                homeRank: 0,
-                awayRank: 0,
-                homePts: 0,
-                awayPts: 0,
-                homeGD: null,
-                awayGD: null,
-                oddsVal: 0,
-                preferredMarket: "",
-                formNote: "",
-                isPostponed: parsedLine.isPostponed,
-                fromSlate: true
-              });
+          const tKnow = extractTableRowKnowledge(line);
+          if (tKnow) {
+            currentBatchGD.set(normalizeTeamKey(tKnow.team), tKnow);
+            learnTeamGD(tKnow.team, tKnow.gd, tKnow);
+            continue;
+          }
+          const fLine = normalizeFixtureLine(line);
+          if (fLine) {
+            if (fLine.homeInlineGD !== null) {
+              currentBatchGD.set(normalizeTeamKey(fLine.homeTeam), { team: fLine.homeTeam, gd: fLine.homeInlineGD, source: "inline" });
+              learnTeamGD(fLine.homeTeam, fLine.homeInlineGD, { source: "inline" });
             }
+            if (fLine.awayInlineGD !== null) {
+              currentBatchGD.set(normalizeTeamKey(fLine.awayTeam), { team: fLine.awayTeam, gd: fLine.awayInlineGD, source: "inline" });
+              learnTeamGD(fLine.awayTeam, fLine.awayInlineGD, { source: "inline" });
+            }
+            fixtureLines.push({ ...fLine, leagueName: currentLeague });
           }
         }
+
+        function resolveSide(teamName, inlineGD) {
+          if (inlineGD !== null && inlineGD !== undefined) {
+            return { gd: inlineGD, pos: 0, pts: 0, src: "inline" };
+          }
+          const k = normalizeTeamKey(teamName);
+          if (currentBatchGD.has(k)) {
+            const b = currentBatchGD.get(k);
+            return { gd: b.gd, pos: b.pos || 0, pts: b.pts || 0, src: b.source || "batch" };
+          }
+          for (const [bk, bv] of currentBatchGD.entries()) {
+            if (k.includes(bk) || bk.includes(k)) {
+              return { gd: bv.gd, pos: bv.pos || 0, pts: bv.pts || 0, src: bv.source || "batch" };
+            }
+          }
+          if (cfg.useLearnedMemory) {
+            const mem = lookupLearnedGD(teamName);
+            if (mem) {
+              return { gd: mem.gd, pos: mem.pos || 0, pts: mem.pts || 0, src: "learned" };
+            }
+          }
+          return { gd: null, pos: 0, pts: 0, src: "none" };
+        }
+
+        const items = fixtureLines.map(fl => {
+          const h = resolveSide(fl.homeTeam, fl.homeInlineGD);
+          const a = resolveSide(fl.awayTeam, fl.awayInlineGD);
+          const srcList = [h.src, a.src].filter(s => s !== "none");
+          return {
+            homeTeam: fl.homeTeam,
+            awayTeam: fl.awayTeam,
+            kickoff: fl.kickoff,
+            leagueName: fl.leagueName,
+            homeRank: h.pos,
+            awayRank: a.pos,
+            homePts: h.pts,
+            awayPts: a.pts,
+            homeGD: h.gd,
+            awayGD: a.gd,
+            oddsVal: 0,
+            preferredMarket: "",
+            formNote: srcList.length ? `Auto-GD (${[...new Set(srcList)].join(", ")})` : "Awaiting GD"
+          };
+        });
+
         return items.map(it => evaluateLeg(it, cfg));
       }
 
@@ -667,18 +766,19 @@
       window.__applyInlineTag = function (idx) {
         const item = currentRenderedResults[idx];
         if (!item) return;
-        const hgd = document.getElementById(`ihgd-${idx}`).value;
-        const agd = document.getElementById(`iagd-${idx}`).value;
+        const hgd = parseOptionalInt(document.getElementById(`ihgd-${idx}`).value);
+        const agd = parseOptionalInt(document.getElementById(`iagd-${idx}`).value);
         const mkt = document.getElementById(`imkt-${idx}`).value;
         const odds = Number(document.getElementById(`iodds-${idx}`).value || 0);
+        if (hgd !== null) learnTeamGD(item.rawLeg.homeTeam, hgd, { source: "manual" });
+        if (agd !== null) learnTeamGD(item.rawLeg.awayTeam, agd, { source: "manual" });
         const cfg = getConfig();
         const updated = evaluateLeg({
           ...item.rawLeg,
           homeGD: hgd,
           awayGD: agd,
           preferredMarket: mkt,
-          oddsVal: odds,
-          fromSlate: false
+          oddsVal: odds
         }, cfg);
         currentRenderedResults[idx] = updated;
         renderResults(currentRenderedResults, currentTotalParsed);
@@ -687,8 +787,8 @@
       function renderItemCard(q, idx) {
         const koTxt = q.kickoff && q.kickoff !== "N/A" ? `[${q.kickoff} WAT] ` : "";
         const oddsTxt = q.hasOdds ? ` @ ${q.oddsVal.toFixed(2)}` : "";
-        const cardClass = q.isPopOut ? "item popout" : (q.isSpotlight ? "item spotlight" : "item");
-        const badgeClass = q.isPopOut ? "badge-pop" : (q.isSpotlight ? "badge-spot" : "badge-warn");
+        const cardClass = q.isPopOut ? "item popout" : "item";
+        const badgeClass = q.isPopOut ? "badge-pop" : "badge-warn";
         const gdClass = (q.gdSpread !== null && q.gdSpread >= 10) ? "gd-pill strong" : "gd-pill";
         const detail = [q.league, q.ruleReason, q.formNote, ...q.reasons].filter(Boolean).join(" • ");
         const curHGD = q.rawLeg && q.rawLeg.homeGD !== null && q.rawLeg.homeGD !== undefined ? q.rawLeg.homeGD : "";
@@ -708,8 +808,8 @@
             <div class="reason">${detail}</div>
             <div class="inline-editor" id="editor-${idx}">
               <div class="row-3">
-                <div><label>Home GD</label><input id="ihgd-${idx}" type="number" value="${curHGD}" placeholder="+8" /></div>
-                <div><label>Away GD</label><input id="iagd-${idx}" type="number" value="${curAGD}" placeholder="-7" /></div>
+                <div><label>Home GD</label><input id="ihgd-${idx}" type="number" value="${curHGD}" placeholder="+13" /></div>
+                <div><label>Away GD</label><input id="iagd-${idx}" type="number" value="${curAGD}" placeholder="-4" /></div>
                 <div><label>Odds</label><input id="iodds-${idx}" type="number" step="0.01" value="${curOdds}" placeholder="1.20" /></div>
               </div>
               <div class="row">
@@ -722,7 +822,7 @@
                   </select>
                 </div>
                 <div style="display:flex;align-items:flex-end;">
-                  <button type="button" class="pop-btn mini-btn" style="width:100%;padding:7px;" onclick="window.__applyInlineTag(${idx})">Update &amp; Pop Out</button>
+                  <button type="button" class="pop-btn mini-btn" style="width:100%;padding:7px;" onclick="window.__applyInlineTag(${idx})">Learn &amp; Pop Out</button>
                 </div>
               </div>
             </div>
@@ -734,40 +834,35 @@
         currentRenderedResults = results;
         currentTotalParsed = totalParsed;
         const cfg = getConfig();
+        const learnedCount = Object.keys(learnedGDStore).length;
+        document.getElementById("resetLearnedBtn").textContent = `Reset Learned GD (${learnedCount})`;
 
         const admittedAll = results.filter(r => r.passed);
-        const orderedAdmitted = [
-          ...admittedAll.filter(r => r.isPopOut),
-          ...admittedAll.filter(r => r.isSpotlight),
-          ...admittedAll.filter(r => !r.isPopOut && !r.isSpotlight)
-        ];
+        const popOutsSorted = admittedAll.filter(r => r.isPopOut).sort((a, b) => (b.gdSpread ?? -999) - (a.gdSpread ?? -999));
+        const othersSorted = admittedAll.filter(r => !r.isPopOut);
+        const orderedAdmitted = [...popOutsSorted, ...othersSorted];
         const shown = orderedAdmitted.slice(0, cfg.maxPicks);
         const popOuts = shown.filter(s => s.isPopOut);
-        const spotlights = shown.filter(s => s.isSpotlight);
-        const others = shown.filter(s => !s.isPopOut && !s.isSpotlight);
+        const others = shown.filter(s => !s.isPopOut);
         const rejected = results.filter(r => !r.passed);
 
         const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
         document.getElementById("summaryBar").textContent =
-          `Engine v2.5.8 | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Spotlight: ${spotlights.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
+          `Engine v2.6.2 | Learned Teams: ${learnedCount} | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
 
         const qEl = document.getElementById("qualifiedList");
         const rEl = document.getElementById("rejectedList");
 
         if (!shown.length) {
-          qEl.innerHTML = `<div class="item rejected-item"><span class="badge badge-reject">NO SELECTIONS</span><div class="reason">0 fixtures admitted under current settings.</div></div>`;
+          qEl.innerHTML = `<div class="item rejected-item"><span class="badge badge-reject">NO SELECTIONS</span><div class="reason">0 fixtures match +GD vs -GD under current settings.</div></div>`;
         } else {
           let html = "";
           if (popOuts.length) {
-            html += `<div class="section-tag pop-tag">★ Pop-Out Anchors (Home +GD vs Away -GD)</div>`;
+            html += `<div class="section-tag pop-tag">★ Autonomous Pop-Out Anchors (+GD vs -GD, Sorted by Δ)</div>`;
             html += popOuts.map(q => renderItemCard(q, results.indexOf(q))).join("");
           }
-          if (spotlights.length) {
-            html += `<div class="section-tag spot-tag">◆ Top-Tier League Spotlight</div>`;
-            html += spotlights.map(q => renderItemCard(q, results.indexOf(q))).join("");
-          }
           if (others.length) {
-            html += `<div class="section-tag muted-tag">Admitted Slate Candidates (Click "Tag GD/Market" to Score)</div>`;
+            html += `<div class="section-tag muted-tag">Other Admitted Fixtures</div>`;
             html += others.map(q => renderItemCard(q, results.indexOf(q))).join("");
           }
           qEl.innerHTML = html;
@@ -794,43 +889,44 @@
         }
       }
 
-      document.getElementById("loadRankedBoardBtn").addEventListener("click", () => {
+      document.getElementById("flipMarketsBtn").addEventListener("click", () => {
         const cfg = getConfig();
-        const audited = KNOWN_FIXTURE_PROFILES.map(leg => evaluateLeg({ ...leg, isPostponed: false, fromSlate: false }, cfg));
-        document.getElementById("auditReport").textContent = audited.filter(a => a.isPopOut).map(a => a.reportText).join("\n---\n");
-        renderResults(audited, audited.length);
+        if (!currentRenderedResults.length) return;
+        const flipped = currentRenderedResults.map(r => {
+          const cur = (r.rawLeg.preferredMarket || r.market || "").trim().toUpperCase();
+          return evaluateLeg({ ...r.rawLeg, preferredMarket: cur === "1" ? "1X" : "1" }, cfg);
+        });
+        renderResults(flipped, currentTotalParsed || flipped.length);
       });
 
-      document.getElementById("popOutTopLeaguesBtn").addEventListener("click", () => {
-        const cfg = getConfig();
-        const base = currentRenderedResults.length ? currentRenderedResults.map(r => r.rawLeg) : KNOWN_FIXTURE_PROFILES;
-        const reAudited = base.map(leg => {
-          const isTop = TOP_LEAGUES_RX.test(leg.leagueName || "");
-          return evaluateLeg({
-            ...leg,
-            preferredMarket: isTop && !leg.preferredMarket ? "1X" : leg.preferredMarket
-          }, cfg);
-        });
-        renderResults(reAudited, currentTotalParsed || reAudited.length);
+      document.getElementById("resetLearnedBtn").addEventListener("click", () => {
+        learnedGDStore = {};
+        saveLearnedStore();
+        renderResults(currentRenderedResults, currentTotalParsed);
       });
 
       document.getElementById("auditSingleBtn").addEventListener("click", () => {
         const cfg = getConfig();
+        const hTeam = document.getElementById("homeTeam").value.trim() || "Home";
+        const aTeam = document.getElementById("awayTeam").value.trim() || "Away";
+        const hgd = parseOptionalInt(document.getElementById("homeGD").value);
+        const agd = parseOptionalInt(document.getElementById("awayGD").value);
+        if (hgd !== null) learnTeamGD(hTeam, hgd, { source: "manual" });
+        if (agd !== null) learnTeamGD(aTeam, agd, { source: "manual" });
         const res = evaluateLeg({
-          homeTeam: document.getElementById("homeTeam").value.trim(),
-          awayTeam: document.getElementById("awayTeam").value.trim(),
+          homeTeam: hTeam,
+          awayTeam: aTeam,
           leagueName: document.getElementById("leagueName").value.trim(),
           homeRank: Number(document.getElementById("homeRank").value || 0),
           awayRank: Number(document.getElementById("awayRank").value || 0),
           homePts: Number(document.getElementById("homePts").value || 0),
           awayPts: Number(document.getElementById("awayPts").value || 0),
-          homeGD: document.getElementById("homeGD").value,
-          awayGD: document.getElementById("awayGD").value,
+          homeGD: hgd,
+          awayGD: agd,
           oddsVal: Number(document.getElementById("oddsVal").value || 0),
           preferredMarket: document.getElementById("preferredMarket").value.trim(),
           formNote: document.getElementById("formNote").value.trim(),
-          isPostponed: false,
-          fromSlate: false
+          isPostponed: false
         }, cfg);
         document.getElementById("auditReport").textContent = res.reportText;
         renderResults([res], 1);
@@ -838,22 +934,17 @@
 
       document.getElementById("scanBtn").addEventListener("click", () => {
         const cfg = getConfig();
-        const audited = parseFlashscoreSlate(document.getElementById("rawInput").value, cfg);
+        const audited = parseAndLearn(document.getElementById("rawInput").value, cfg);
+        document.getElementById("auditReport").textContent = audited.map(a => a.reportText).join("\n---\n") || "No fixtures parsed.";
         renderResults(audited, audited.length);
       });
 
-      document.getElementById("loadSlateSampleBtn").addEventListener("click", () => {
+      document.getElementById("loadMixedSampleBtn").addEventListener("click", () => {
         document.getElementById("rawInput").value = [
-          "ENGLAND: Premier League Standings",
-          "21:00Hull - Tottenham  - ",
-          "CZECH REPUBLIC: Chance Liga Standings",
-          "17:00PostponedZlin - Plzen  - ",
-          "PORTUGAL: Liga Portugal Standings",
-          "21:15Benfica - Braga  - ",
-          "ARMENIA: Premier League Standings",
-          "12:00Ararat-Armenia - Ararat Yerevan  - ",
-          "ITALY: Serie A Standings",
-          "20:45Juventus - Monza  - "
+          "1 Arsenal 15 10 4 1 25:12 13 34",
+          "13 Everton 15 4 6 5 17:21 -4 18",
+          "18:00 Arsenal - Everton - ",
+          "19:30 Brighton (+17) vs Coventry (-17)"
         ].join("\n");
       });
 
@@ -863,9 +954,10 @@
       });
 
       document.getElementById("copyReportBtn").addEventListener("click", () => {
-        const txt = document.getElementById("auditReport").textContent;
-        navigator.clipboard?.writeText(txt);
+        navigator.clipboard?.writeText(document.getElementById("auditReport").textContent);
       });
+
+      renderResults([], 0);
     })();
   </script>
 </body>
