@@ -329,8 +329,7 @@
         `Home Log Avg: ${hGf.toFixed(2)} GF / ${hGa.toFixed(2)} GA | Away Log Avg: ${aGf.toFixed(2)} GF / ${aGa.toFixed(2)} GA`,
         `League Positions: Home #${homeRank} | Away #${awayRank}`,
         `RESULT: ${passed ? "PASS" : "REJECT — " + reasons.join(" ")}`
-      ].join("
-");
+      ].join("\n");
 
       return {
         match: `${homeTeam} vs ${awayTeam}`,
@@ -345,9 +344,7 @@
     }
 
     function parseFlashscoreSlate(rawText) {
-      const lines = rawText.split(/
-?
-/).map(l => l.trim()).filter(Boolean);
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       let currentLeague = "Unverified League";
       const items = [];
 
@@ -359,8 +356,7 @@
           continue;
         }
 
-        const m = line.match(/^(?:\d{1,2}:\d{2}|Postponed|\d+')?\s*([^-–]+?)\s*[-–]\s*([^\[
-]+?)(?:\s+\d+-\d+(?:\s*\([^)]+\))?)?(?:\s*-\s*\[([^\]]+)\])?$/);
+        const m = line.match(/^(?:\d{1,2}:\d{2}|Postponed|\d+')?\s*([^-–]+?)\s*[-–]\s*([^\[\n]+?)(?:\s+\d+-\d+(?:\s*\([^)]+\))?)?(?:\s*-\s*\[([^\]]+)\])?$/);
         if (m) {
           const home = m[1].trim();
           const away = m[2].trim();
@@ -458,8 +454,7 @@
         "13:45Al Nasr U23 - Al Dhafra U23 - [ 2.08 | 3.85 | 2.71 ]",
         "m.Flashscore.com.ng provides live football scores - mobile livescore.",
         "Copyright © 2006-26 m.Flashscore.com.ng"
-      ].join("
-");
+      ].join("\n");
     });
 
     document.getElementById("clearBtn").addEventListener("click", () => {
