@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Core Anchor & Market Rule Scanner (v2.5.4)</title>
+  <title>Core Anchor & Market Rule Scanner (v2.5.5)</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -112,8 +112,8 @@
 </head>
 <body>
   <div class="container">
-    <h1>Core Anchor &amp; Market Rule Scanner (v2.5.4)</h1>
-    <div class="sub">1 vs 1X Market Selector • Table &amp; Form Alignment • Slate Candidate Triage • Configurable Daily Cap</div>
+    <h1>Core Anchor &amp; Market Rule Scanner (v2.5.5)</h1>
+    <div class="sub">1 vs 1X Market Selector • Home +GD vs Away -GD Filter • Table &amp; Form Alignment • Configurable Daily Cap</div>
 
     <div class="grid grid-2">
       <div class="card">
@@ -125,8 +125,8 @@
           <div>
             <label for="anchorMode">Anchor Rule Evaluation Mode</label>
             <select id="anchorMode">
-              <option value="anchor_rules" selected>Core Anchor Rules (1 vs 1X by rank/gap/odds + slate candidates)</option>
-              <option value="strict_anchor">Strict Core Anchor (Requires rank/points/form/odds check to qualify)</option>
+              <option value="anchor_rules" selected>Core Anchor Rules (1 vs 1X + GD rule + slate candidates)</option>
+              <option value="strict_anchor">Strict Core Anchor (Requires rank/pts/GD/form check)</option>
               <option value="practical_slate">Practical Slate Triage (Admits clean league fixtures as Candidates)</option>
             </select>
           </div>
@@ -157,9 +157,15 @@
 
         <div class="row" style="margin-top:4px;">
           <label class="check-inline">
+            <input type="checkbox" id="requireHomePlusAwayMinusGD" checked />
+            Enforce Home +GD vs Away -GD Rule
+          </label>
+          <label class="check-inline">
             <input type="checkbox" id="filterNonStandard" checked />
             Block Cups / Play-offs / U23 / Women
           </label>
+        </div>
+        <div class="row">
           <label class="check-inline">
             <input type="checkbox" id="allowPostponed" />
             Include Postponed Fixtures
@@ -168,75 +174,83 @@
 
         <div class="btn-bar">
           <button type="button" id="scanBtn">Parse &amp; Apply Anchor Rules</button>
-          <button type="button" class="secondary" id="loadCore12Btn">Load 12 Core Anchor Legs</button>
+          <button type="button" class="secondary" id="loadCore12Btn">Load Core Anchor Legs</button>
           <button type="button" class="secondary" id="loadSlateSampleBtn">Load Slate Sample</button>
           <button type="button" class="danger" id="clearBtn">Clear</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>2. Core Anchor Leg Auditor (1 vs 1X Selector)</h2>
+        <h2>2. Core Anchor Leg Auditor (1 vs 1X &amp; GD Rule)</h2>
         <div class="row">
           <div>
             <label for="homeTeam">Home Team</label>
-            <input id="homeTeam" value="Benfica" />
+            <input id="homeTeam" value="Juventus" />
           </div>
           <div>
             <label for="awayTeam">Away Team</label>
-            <input id="awayTeam" value="Braga" />
+            <input id="awayTeam" value="Monza" />
           </div>
         </div>
         <div class="row-3">
           <div>
             <label for="leagueName">League / Division</label>
-            <input id="leagueName" value="PORTUGAL: Liga Portugal" />
+            <input id="leagueName" value="ITALY: Serie A" />
           </div>
           <div>
             <label for="homeRank">Home Rank (0 = N/A)</label>
-            <input id="homeRank" type="number" min="0" value="2" />
+            <input id="homeRank" type="number" min="0" value="7" />
           </div>
           <div>
             <label for="awayRank">Away Rank (0 = N/A)</label>
-            <input id="awayRank" type="number" min="0" value="6" />
+            <input id="awayRank" type="number" min="0" value="14" />
           </div>
         </div>
         <div class="row-3">
           <div>
             <label for="homePts">Home Points (0 = N/A)</label>
-            <input id="homePts" type="number" min="0" value="34" />
+            <input id="homePts" type="number" min="0" value="24" />
           </div>
           <div>
             <label for="awayPts">Away Points (0 = N/A)</label>
-            <input id="awayPts" type="number" min="0" value="21" />
+            <input id="awayPts" type="number" min="0" value="13" />
           </div>
           <div>
             <label for="oddsVal">Market Odds (Decimal)</label>
-            <input id="oddsVal" type="number" step="0.01" value="1.13" />
+            <input id="oddsVal" type="number" step="0.01" value="1.35" />
           </div>
         </div>
-        <div class="row">
+        <div class="row-3">
           <div>
-            <label for="formNote">Form / Split / H2H Note</label>
-            <input id="formNote" value="5-game winning streak, +28 GD" />
+            <label for="homeGD">Home GD (blank = N/A)</label>
+            <input id="homeGD" type="number" value="8" placeholder="e.g. 8" />
           </div>
           <div>
-            <label for="preferredMarket">Preferred Market Override (1 or 1X)</label>
-            <input id="preferredMarket" value="1X" />
+            <label for="awayGD">Away GD (blank = N/A)</label>
+            <input id="awayGD" type="number" value="-7" placeholder="e.g. -7" />
           </div>
+          <div>
+            <label for="preferredMarket">Market Override (1 or 1X)</label>
+            <input id="preferredMarket" value="1" />
+          </div>
+        </div>
+        <div style="margin-bottom:8px;">
+          <label for="formNote">Form / Split / H2H Note</label>
+          <input id="formNote" value="+8 GD vs -7 GD, +11 pts separation" />
         </div>
         <div class="btn-bar">
           <button type="button" id="auditSingleBtn">Evaluate Anchor Rule</button>
           <button type="button" class="secondary" id="copyReportBtn">Copy Report</button>
         </div>
-        <pre class="report" id="auditReport">Ready to evaluate Core Anchor market rules (1 vs 1X).</pre>
+        <pre class="report" id="auditReport">Ready to evaluate Core Anchor rules (1 vs 1X + Home +GD vs Away -GD).</pre>
       </div>
     </div>
 
     <div class="grid grid-2" style="margin-top:14px;">
       <div class="card">
         <h2>3. Admitted / Anchor Selections</h2>
-        <div class="summary-bar" id="summaryBar">Engine v2.5.4 Ready | Parsed: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
-        <div id="qualifiedList"><div class="reason">Load the 12 Core Anchor legs, paste a slate, or evaluate a single match.</div></div>
+        <div class="summary-bar" id="summaryBar">Engine v2.5.5 Ready | Parsed: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
+        <div id="qualifiedList"><div class="reason">Load the Core Anchor legs, paste a slate, or evaluate a single match.</div></div>
       </div>
       <div class="card">
         <h2>4. Filtered Out / Rejected Fixtures</h2>
@@ -274,19 +288,24 @@
       ];
 
       const CORE_ANCHOR_LEGS = [
-        { homeTeam: "Benfica", awayTeam: "Braga", leagueName: "PORTUGAL: Liga Portugal", homeRank: 2, awayRank: 6, homePts: 34, awayPts: 21, oddsVal: 1.13, preferredMarket: "1X", formNote: "2nd (34 pts, +28 GD), 5-game win streak vs 6th Braga (21 pts)" },
-        { homeTeam: "Juventus", awayTeam: "Monza", leagueName: "ITALY: Serie A", homeRank: 7, awayRank: 0, homePts: 24, awayPts: 0, oddsVal: 1.35, preferredMarket: "1", formNote: "7th (24 pts), last 3 home league games 10-0 combined vs Monza (0-4 away at Roma)" },
-        { homeTeam: "Atalanta", awayTeam: "Genoa", leagueName: "ITALY: Serie A", homeRank: 10, awayRank: 0, homePts: 19, awayPts: 0, oddsVal: 1.20, preferredMarket: "1X", formNote: "10th (19 pts), unbeaten in last 10 H2H vs Genoa (7W, 3D)" },
-        { homeTeam: "Pafos", awayTeam: "Karmiotissa", leagueName: "CYPRUS: Cyprus League", homeRank: 6, awayRank: 13, homePts: 23, awayPts: 6, oddsVal: 1.13, preferredMarket: "1", formNote: "6th (23 pts) vs 13th Karmiotissa (6 pts, 5 straight losses), 3-0 away reverse" },
-        { homeTeam: "Al Ahly", awayTeam: "Asyut Petroleum", leagueName: "EGYPT: Premier League", homeRank: 2, awayRank: 19, homePts: 23, awayPts: 6, oddsVal: 1.21, preferredMarket: "1", formNote: "2nd (23 pts) vs 19th Asyut Petroleum (6 pts, 1W in 10)" },
-        { homeTeam: "Ararat-Armenia", awayTeam: "Ararat Yerevan", leagueName: "ARMENIA: Premier League", homeRank: 3, awayRank: 10, homePts: 36, awayPts: 12, oddsVal: 1.19, preferredMarket: "1", formNote: "3rd (36 pts, 1L in 15) vs 10th Ararat Yerevan (12 pts, 10 losses)" },
-        { homeTeam: "Azam", awayTeam: "Dodoma Jiji", leagueName: "TANZANIA: Ligi Kuu Bara", homeRank: 3, awayRank: 0, homePts: 0, awayPts: 0, oddsVal: 1.27, preferredMarket: "1", formNote: "3rd, unbeaten at home outside Simba/Singida, last home match 4-0" },
-        { homeTeam: "Al Kuwait", awayTeam: "Al Fahaheel", leagueName: "KUWAIT: Premier League", homeRank: 0, awayRank: 0, homePts: 0, awayPts: 0, oddsVal: 1.20, preferredMarket: "1", formNote: "Strong home favorite edge in Kuwait Premier League" },
-        { homeTeam: "Al Ansar", awayTeam: "Al Ghazieh", leagueName: "LEBANON: Premier League", homeRank: 3, awayRank: 10, homePts: 0, awayPts: 0, oddsVal: 1.17, preferredMarket: "1", formNote: "3rd unbeaten (6W, 2D) vs 10th Al Ghazieh (7 losses in 10)" },
-        { homeTeam: "Kampala City", awayTeam: "Entebbe UPPC", leagueName: "UGANDA: Premier League", homeRank: 4, awayRank: 0, homePts: 25, awayPts: 0, oddsVal: 1.15, preferredMarket: "1X", formNote: "4th (25 pts, 7 goals conceded in 13 games)" },
-        { homeTeam: "FC Volendam", awayTeam: "FC Eindhoven", leagueName: "NETHERLANDS: Eerste Divisie", homeRank: 8, awayRank: 0, homePts: 25, awayPts: 0, oddsVal: 1.18, preferredMarket: "1X", formNote: "8th (25 pts, 36 goals scored) home scoring output" },
-        { homeTeam: "Turan Tovuz", awayTeam: "Araz-Naxçıvan", leagueName: "AZERBAIJAN: Premier League", homeRank: 0, awayRank: 0, homePts: 0, awayPts: 0, oddsVal: 1.18, preferredMarket: "1X", formNote: "Araz-Naxçıvan lost 4 of last 5 league matches" }
+        { homeTeam: "Pafos", awayTeam: "Karmiotissa", leagueName: "CYPRUS: Cyprus League", homeRank: 6, awayRank: 13, homePts: 23, awayPts: 6, homeGD: 8, awayGD: -21, oddsVal: 1.13, preferredMarket: "1", formNote: "Home +8 GD vs Away -21 GD; 6th (23 pts) vs 13th (6 pts)" },
+        { homeTeam: "Al Ahly", awayTeam: "Asyut Petroleum", leagueName: "EGYPT: Premier League", homeRank: 2, awayRank: 19, homePts: 23, awayPts: 6, homeGD: 8, awayGD: -8, oddsVal: 1.21, preferredMarket: "1", formNote: "Home +8 GD vs Away -8 GD; 2nd (23 pts) vs 19th (6 pts)" },
+        { homeTeam: "Al Kuwait", awayTeam: "Al Fahaheel", leagueName: "KUWAIT: Premier League", homeRank: 1, awayRank: 7, homePts: 25, awayPts: 10, homeGD: 26, awayGD: -1, oddsVal: 1.20, preferredMarket: "1", formNote: "Home +26 GD vs Away -1 GD; 1st (25 pts) vs 7th (10 pts)" },
+        { homeTeam: "Juventus", awayTeam: "Monza", leagueName: "ITALY: Serie A", homeRank: 7, awayRank: 14, homePts: 24, awayPts: 13, homeGD: 8, awayGD: -7, oddsVal: 1.35, preferredMarket: "1", formNote: "Home +8 GD vs Away -7 GD; 7th (24 pts) vs 14th (13 pts)" },
+        { homeTeam: "Ararat-Armenia", awayTeam: "Ararat Yerevan", leagueName: "ARMENIA: Premier League", homeRank: 3, awayRank: 10, homePts: 36, awayPts: 12, homeGD: 18, awayGD: -16, oddsVal: 1.19, preferredMarket: "1", formNote: "Home +18 GD vs Away -16 GD; 3rd (36 pts) vs 10th (12 pts)" },
+        { homeTeam: "Turan Tovuz", awayTeam: "Araz-Naxçıvan", leagueName: "AZERBAIJAN: Premier League", homeRank: 3, awayRank: 9, homePts: 27, awayPts: 14, homeGD: 7, awayGD: -6, oddsVal: 1.18, preferredMarket: "1", formNote: "Home +7 GD vs Away -6 GD; 3rd (27 pts) vs lower-table Araz" },
+        { homeTeam: "Benfica", awayTeam: "Braga", leagueName: "PORTUGAL: Liga Portugal", homeRank: 2, awayRank: 6, homePts: 34, awayPts: 21, homeGD: 28, awayGD: 6, oddsVal: 1.13, preferredMarket: "1X", formNote: "Braga has +6 GD (fails Home +GD vs Away -GD strict filter)" },
+        { homeTeam: "Kampala City", awayTeam: "Entebbe UPPC", leagueName: "UGANDA: Premier League", homeRank: 4, awayRank: 5, homePts: 21, awayPts: 20, homeGD: 6, awayGD: 6, oddsVal: 1.15, preferredMarket: "1X", formNote: "Entebbe UPPC has +6 GD (fails Home +GD vs Away -GD strict filter)" },
+        { homeTeam: "Atalanta", awayTeam: "Genoa", leagueName: "ITALY: Serie A", homeRank: 10, awayRank: 11, homePts: 19, awayPts: 17, homeGD: 3, awayGD: -2, oddsVal: 1.20, preferredMarket: "1X", formNote: "Home +3 GD vs Away -2 GD; tight +2 pts gap -> 1X" }
       ];
+
+      function parseOptionalInt(val) {
+        if (val === null || val === undefined) return null;
+        const s = String(val).trim();
+        if (s === "") return null;
+        const n = Number(s);
+        return Number.isFinite(n) ? n : null;
+      }
 
       function isNoiseLine(line) {
         const cleaned = line.trim();
@@ -304,7 +323,7 @@
           kickoff = gluedTimePost[1];
           isPostponed = true;
           s = gluedTimePost[2].trim();
-        } else if (/^Postponed\b/i.test(s)) {
+        } else if (/^Postponed /i.test(s)) {
           isPostponed = true;
           s = s.replace(/^Postponed\s*/i, "").trim();
         } else {
@@ -315,7 +334,8 @@
           }
         }
 
-        const m = s.match(/^([^-–]+?)\s*[-–]\s*([^\[\n]+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/);
+        const m = s.match(/^([^-–]+?)\s*[-–]\s*([^\[
+]+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/);
         if (!m) return null;
 
         const homeTeam = m[1].trim();
@@ -326,17 +346,20 @@
       }
 
       function selectMarketRule({
-        homeRank, awayRank, homePts, awayPts, oddsVal, formNote, preferredMarket,
+        homeRank, awayRank, homePts, awayPts, homeGD, awayGD, oddsVal, formNote, preferredMarket,
         oneXRankCutoff, minPtsGapForOne, maxShortOdds
       }) {
         const pref = (preferredMarket || "").trim().toUpperCase();
         const noteLow = (formNote || "").toLowerCase();
         const ptsGap = (homePts > 0 && awayPts > 0) ? (homePts - awayPts) : null;
         const rankAdvantage = (homeRank > 0 && awayRank > 0) ? (awayRank - homeRank) : null;
+        const hasGDContrast = (homeGD !== null && awayGD !== null && homeGD > 0 && awayGD < 0);
+        const gdSpread = (homeGD !== null && awayGD !== null) ? (homeGD - awayGD) : null;
         const strongFormHint = /win streak|unbeaten|straight losses|10 losses|7 losses|4 of their last 5|lost 4/i.test(noteLow);
 
         if (pref === "1" || pref === "1X") {
           const rationale = [];
+          if (hasGDContrast) rationale.push(`GD contrast +${homeGD} vs ${awayGD} (spread +${gdSpread})`);
           if (pref === "1X") {
             if (homeRank >= oneXRankCutoff) rationale.push(`home rank #${homeRank} >= ${oneXRankCutoff} draw-cushion rule`);
             if (/h2h|draw|scoring output|lost 4/i.test(noteLow)) rationale.push("draw protection / opponent profile");
@@ -356,18 +379,23 @@
         const hasClearEdge =
           ((homeRank > 0 && homeRank <= 6 && (rankAdvantage === null || rankAdvantage >= 3)) ||
            (ptsGap !== null && ptsGap >= minPtsGapForOne) ||
+           (hasGDContrast && gdSpread >= 10) ||
            strongFormHint) &&
-          !(homeRank >= oneXRankCutoff);
+          !(homeRank >= oneXRankCutoff && !(ptsGap !== null && ptsGap >= minPtsGapForOne && hasGDContrast));
 
         if (hasClearEdge && (!oddsVal || oddsVal <= maxShortOdds + 0.05)) {
           return {
             market: "1",
-            ruleReason: "Selected 1 (home table/form edge with draw risk acceptable)"
+            ruleReason: hasGDContrast
+              ? `Selected 1 (Home +${homeGD} GD vs Away ${awayGD} GD + table/form edge)`
+              : "Selected 1 (home table/form edge with draw risk acceptable)"
           };
         }
         return {
           market: "1X",
-          ruleReason: "Selected 1X (draw cushion for mid/lower rank, tight gap, or short price)"
+          ruleReason: hasGDContrast
+            ? `Selected 1X (Home +${homeGD} GD vs Away ${awayGD} GD with draw cushion)`
+            : "Selected 1X (draw cushion for mid/lower rank, tight gap, or short price)"
         };
       }
 
@@ -384,8 +412,20 @@
           hardRejects.push("Postponed fixture excluded.");
         }
 
+        const homeGD = parseOptionalInt(leg.homeGD);
+        const awayGD = parseOptionalInt(leg.awayGD);
+        const hasGDInputs = (homeGD !== null && awayGD !== null);
+
+        if (cfg.requireHomePlusAwayMinusGD && hasGDInputs) {
+          if (!(homeGD > 0 && awayGD < 0)) {
+            hardRejects.push(`Failed Home +GD vs Away -GD rule (Home GD: ${homeGD >= 0 ? "+" + homeGD : homeGD}, Away GD: ${awayGD >= 0 ? "+" + awayGD : awayGD}).`);
+          }
+        }
+
         const marketChoice = selectMarketRule({
           ...leg,
+          homeGD,
+          awayGD,
           oneXRankCutoff: cfg.oneXRankCutoff,
           minPtsGapForOne: cfg.minPtsGapForOne,
           maxShortOdds: cfg.maxShortOdds
@@ -394,12 +434,13 @@
         const hasAnyData =
           (leg.homeRank > 0) || (leg.awayRank > 0) ||
           (leg.homePts > 0) || (leg.awayPts > 0) ||
+          hasGDInputs ||
           Boolean((leg.formNote || "").trim()) || (leg.oddsVal > 0);
 
-        if (cfg.anchorMode === "strict_anchor" && !hasAnyData) {
-          hardRejects.push("Strict Anchor: Missing rank, points, form/split note, or odds.");
+        if (cfg.anchorMode === "strict_anchor" && (!hasAnyData || (cfg.requireHomePlusAwayMinusGD && !hasGDInputs))) {
+          hardRejects.push("Strict Anchor: Missing required rank, points, or Home +GD vs Away -GD data.");
         } else if (leg.fromSlate && !hasAnyData) {
-          notes.push("Slate candidate: Add rank/points/form/odds in Section 2 to score 1 vs 1X alignment.");
+          notes.push("Slate candidate: Enter Home +GD, Away -GD, ranks & odds in Section 2 to filter.");
         }
 
         if (leg.oddsVal > 0 && leg.oddsVal > cfg.maxShortOdds && marketChoice.market === "1") {
@@ -409,15 +450,19 @@
         const passed = hardRejects.length === 0;
         const tier = !passed ? "REJECT" : (hasAnyData ? "CORE ANCHOR" : "CANDIDATE");
         const oddsNum = Number(leg.oddsVal) > 0 ? Number(leg.oddsVal) : 1.0;
+        const gdDisplay = hasGDInputs
+          ? `${homeGD >= 0 ? "+" + homeGD : homeGD} vs ${awayGD >= 0 ? "+" + awayGD : awayGD}`
+          : "N/A";
 
         const reportText = [
           `Match: ${leg.homeTeam} vs ${leg.awayTeam}`,
           `League: ${leg.leagueName}`,
           `Status: ${tier} | Market: ${marketChoice.market}${Number(leg.oddsVal) > 0 ? ` (${Number(leg.oddsVal).toFixed(2)})` : ""}`,
-          `Ranks: Home #${leg.homeRank || "N/A"} | Away #${leg.awayRank || "N/A"} | Pts: ${leg.homePts || "N/A"} vs ${leg.awayPts || "N/A"}`,
+          `Ranks: Home #${leg.homeRank || "N/A"} | Away #${leg.awayRank || "N/A"} | Pts: ${leg.homePts || "N/A"} vs ${leg.awayPts || "N/A"} | GD: ${gdDisplay}`,
           `Rule Basis: ${marketChoice.ruleReason}`,
           `Notes / Rejections: ${passed ? (leg.formNote || notes.join(" ") || "Admitted") : hardRejects.join(" ")}`
-        ].join("\n");
+        ].join("
+");
 
         return {
           match: `${leg.homeTeam} vs ${leg.awayTeam}`,
@@ -442,13 +487,16 @@
           oneXRankCutoff: Number(document.getElementById("oneXRankCutoff").value || 7),
           minPtsGapForOne: Number(document.getElementById("minPtsGapForOne").value || 8),
           maxShortOdds: Number(document.getElementById("maxShortOdds").value || 1.35),
+          requireHomePlusAwayMinusGD: document.getElementById("requireHomePlusAwayMinusGD").checked,
           filterNonStandard: document.getElementById("filterNonStandard").checked,
           allowPostponed: document.getElementById("allowPostponed").checked
         };
       }
 
       function parseFlashscoreSlate(rawText, cfg) {
-        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const lines = rawText.split(/
+?
+/).map(l => l.trim()).filter(Boolean);
         let currentLeague = "Unverified League";
         const items = [];
 
@@ -469,6 +517,8 @@
               awayRank: 0,
               homePts: 0,
               awayPts: 0,
+              homeGD: null,
+              awayGD: null,
               oddsVal: 0,
               preferredMarket: "",
               formNote: "",
@@ -488,7 +538,7 @@
 
         const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
         document.getElementById("summaryBar").textContent =
-          `Engine v2.5.4 Active | Parsed: ${totalParsed} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
+          `Engine v2.5.5 Active | Parsed: ${totalParsed} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
 
         const qEl = document.getElementById("qualifiedList");
         const rEl = document.getElementById("rejectedList");
@@ -541,6 +591,8 @@
           awayRank: Number(document.getElementById("awayRank").value || 0),
           homePts: Number(document.getElementById("homePts").value || 0),
           awayPts: Number(document.getElementById("awayPts").value || 0),
+          homeGD: document.getElementById("homeGD").value,
+          awayGD: document.getElementById("awayGD").value,
           oddsVal: Number(document.getElementById("oddsVal").value || 0),
           preferredMarket: document.getElementById("preferredMarket").value.trim(),
           formNote: document.getElementById("formNote").value.trim(),
@@ -560,7 +612,9 @@
       document.getElementById("loadCore12Btn").addEventListener("click", () => {
         const cfg = getConfig();
         const audited = CORE_ANCHOR_LEGS.map(leg => evaluateLeg({ ...leg, isPostponed: false, fromSlate: false }, cfg));
-        document.getElementById("auditReport").textContent = audited.map(a => a.reportText).join("\n---\n");
+        document.getElementById("auditReport").textContent = audited.map(a => a.reportText).join("
+---
+");
         renderResults(audited, audited.length);
       });
 
@@ -574,7 +628,8 @@
           "21:15Benfica - Braga  - ",
           "UNITED ARAB EMIRATES: Pro League U23 Standings",
           "13:45Al Nasr U23 - Al Dhafra U23  - "
-        ].join("\n");
+        ].join("
+");
       });
 
       document.getElementById("clearBtn").addEventListener("click", () => {
