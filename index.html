@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Core Anchor & Market Rule Scanner (v2.6.3 — Live Table +GD vs -GD Engine)</title>
+  <title>Core Anchor & Market Rule Scanner (v2.6.4 — 50+ Leagues Live Table Sync)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -188,11 +188,11 @@
   <div class="container">
     <div class="top-banner">
       <div>
-        <h1>Core Anchor &amp; Market Rule Scanner (v2.6.3)</h1>
-        <div class="sub">Live Standings Fetcher + Autonomous +GD vs -GD Scanner • Zero Hardcoded Fixture Profiles</div>
+        <h1>Core Anchor &amp; Market Rule Scanner (v2.6.4)</h1>
+        <div class="sub">55+ Leagues Live Table Sync + Autonomous +GD vs -GD Scanner • Zero Hardcoded Fixture Profiles</div>
       </div>
       <div class="btn-bar" style="margin-top:0;">
-        <button type="button" class="pop-btn" id="syncLiveTablesBtn">Fetch Live Standings &amp; Scan</button>
+        <button type="button" class="pop-btn" id="syncLiveTablesBtn">Sync All 55+ Leagues &amp; Scan</button>
         <button type="button" class="secondary" id="flipMarketsBtn">Flip Pop-Out 1 / 1X</button>
         <button type="button" class="danger" id="resetLearnedBtn">Clear Live/Learned GD (0)</button>
       </div>
@@ -200,8 +200,8 @@
 
     <div class="grid grid-2">
       <div class="card">
-        <h2>1. Paste Fixtures (Live Table Auto-Fetched or Pasted)</h2>
-        <label for="rawInput">Paste fixture lines (and/or standings rows). Click "Fetch Live Standings &amp; Scan" to pull live table GD automatically.</label>
+        <h2>1. Paste Fixtures (Broad Multi-League Table Sync)</h2>
+        <label for="rawInput">Paste fixture lines from any league/country. Click "Sync All 55+ Leagues &amp; Scan" to pull live table GD across divisions.</label>
         <textarea id="rawInput" placeholder="21:00 Hull - Tottenham -&#10;18:00 Atalanta - Genoa -&#10;15:00 Juventus - Monza -&#10;16:00 Inter Lagos - Rivers United -"></textarea>
 
         <div class="row" style="margin-top:8px;">
@@ -326,15 +326,15 @@
           <button type="button" id="auditSingleBtn">Evaluate Match</button>
           <button type="button" class="secondary" id="copyReportBtn">Copy Report</button>
         </div>
-        <pre class="report" id="auditReport">Ready — click "Fetch Live Standings & Scan" to pull live table GD automatically or paste table rows and scan.</pre>
+        <pre class="report" id="auditReport">Ready — click "Sync All 55+ Leagues & Scan" to pull live table GD across global divisions.</pre>
       </div>
     </div>
 
     <div class="grid grid-2" style="margin-top:14px;">
       <div class="card">
         <h2>3. Pop-Out Standouts (+GD vs -GD)</h2>
-        <div class="summary-bar" id="summaryBar">Engine v2.6.3 Ready | Live/Learned Teams: 0 | Parsed: 0 | Pop-Out Anchors: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
-        <div id="qualifiedList"><div class="reason">Click <strong>Fetch Live Standings &amp; Scan</strong> or paste table rows + fixtures.</div></div>
+        <div class="summary-bar" id="summaryBar">Engine v2.6.4 Ready | Live/Learned Teams: 0 | Parsed: 0 | Pop-Out Anchors: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
+        <div id="qualifiedList"><div class="reason">Click <strong>Sync All 55+ Leagues &amp; Scan</strong> or paste table rows + fixtures.</div></div>
       </div>
       <div class="card">
         <h2>4. Filtered Out / Non-Matching Fixtures</h2>
@@ -345,25 +345,65 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "scanner_v263_live_table_gd_v1";
+      const STORAGE_KEY = "scanner_v264_live_table_gd_v1";
 
-      // Public ESPN soccer standings endpoints for major football competitions
+      // Expanded 55+ global & regional football league standings endpoints
       const LIVE_STANDINGS_FEEDS = [
         { code: "eng.1", label: "ENGLAND: Premier League" },
         { code: "eng.2", label: "ENGLAND: Championship" },
+        { code: "eng.3", label: "ENGLAND: League One" },
+        { code: "eng.4", label: "ENGLAND: League Two" },
+        { code: "eng.5", label: "ENGLAND: National League" },
         { code: "esp.1", label: "SPAIN: LaLiga" },
+        { code: "esp.2", label: "SPAIN: LaLiga2" },
         { code: "ita.1", label: "ITALY: Serie A" },
+        { code: "ita.2", label: "ITALY: Serie B" },
         { code: "ger.1", label: "GERMANY: Bundesliga" },
+        { code: "ger.2", label: "GERMANY: 2. Bundesliga" },
+        { code: "ger.3", label: "GERMANY: 3. Liga" },
         { code: "fra.1", label: "FRANCE: Ligue 1" },
+        { code: "fra.2", label: "FRANCE: Ligue 2" },
         { code: "ned.1", label: "NETHERLANDS: Eredivisie" },
+        { code: "ned.2", label: "NETHERLANDS: Eerste Divisie" },
         { code: "por.1", label: "PORTUGAL: Liga Portugal" },
+        { code: "por.2", label: "PORTUGAL: Liga Portugal 2" },
         { code: "tur.1", label: "TURKEY: Super Lig" },
+        { code: "tur.2", label: "TURKEY: 1. Lig" },
         { code: "bel.1", label: "BELGIUM: Pro League" },
         { code: "sco.1", label: "SCOTLAND: Premiership" },
+        { code: "sco.2", label: "SCOTLAND: Championship" },
+        { code: "sco.3", label: "SCOTLAND: League One" },
+        { code: "sco.4", label: "SCOTLAND: League Two" },
+        { code: "sui.1", label: "SWITZERLAND: Super League" },
+        { code: "aut.1", label: "AUSTRIA: Bundesliga" },
+        { code: "gre.1", label: "GREECE: Super League" },
+        { code: "den.1", label: "DENMARK: Superliga" },
+        { code: "nor.1", label: "NORWAY: Eliteserien" },
+        { code: "swe.1", label: "SWEDEN: Allsvenskan" },
+        { code: "pol.1", label: "POLAND: Ekstraklasa" },
+        { code: "cze.1", label: "CZECHIA: Chance Liga" },
+        { code: "cro.1", label: "CROATIA: HNL" },
+        { code: "rou.1", label: "ROMANIA: Superliga" },
+        { code: "ukr.1", label: "UKRAINE: Premier League" },
+        { code: "rus.1", label: "RUSSIA: Premier League" },
         { code: "arg.1", label: "ARGENTINA: Liga Profesional" },
         { code: "bra.1", label: "BRAZIL: Serie A" },
+        { code: "bra.2", label: "BRAZIL: Serie B" },
+        { code: "col.1", label: "COLOMBIA: Primera A" },
+        { code: "chi.1", label: "CHILE: Liga de Primera" },
         { code: "mex.1", label: "MEXICO: Liga MX" },
-        { code: "usa.1", label: "USA: MLS" }
+        { code: "usa.1", label: "USA: MLS" },
+        { code: "rsa.1", label: "SOUTH AFRICA: Premiership" },
+        { code: "egy.1", label: "EGYPT: Premier League" },
+        { code: "mar.1", label: "MOROCCO: Botola Pro" },
+        { code: "tun.1", label: "TUNISIA: Ligue 1" },
+        { code: "alg.1", label: "ALGERIA: Ligue 1" },
+        { code: "ksa.1", label: "SAUDI ARABIA: Pro League" },
+        { code: "jpn.1", label: "JAPAN: J1 League" },
+        { code: "kor.1", label: "SOUTH KOREA: K League 1" },
+        { code: "aus.1", label: "AUSTRALIA: A-League" },
+        { code: "chn.1", label: "CHINA: Super League" },
+        { code: "ind.1", label: "INDIA: ISL" }
       ];
 
       const EXCLUDED_TOKENS = [
@@ -417,7 +457,7 @@
       function normalizeTeamKey(name) {
         return String(name || "")
           .toLowerCase()
-          .replace(/\b(fc|cf|sc|ac|as|afc|fk|sk|sv|vfb|fsv|rc|cd|ud|sd|rcd|ssc|us|uc|bk|if|ff|1\.|utd|united|city)\b/gi, " ")
+          .replace(/\b(fc|cf|sc|ac|as|afc|fk|sk|sv|vfb|fsv|rc|cd|ud|sd|rcd|ssc|us|uc|bk|if|ff|1\.|utd|united|city|albion|wanderers|athletic|atletico|sporting|real|deportivo|cd|club)\b/gi, " ")
           .replace(/[\[\]()]/g, " ")
           .replace(/[^a-z0-9 ]+/g, " ")
           .replace(/\s+/g, " ")
@@ -555,37 +595,42 @@
         };
       }
 
-      // Extracts team standings & GD from ESPN standings JSON payload
       function ingestEspnStandingsPayload(json, leagueLabel) {
         let count = 0;
-        const entries = json?.children?.[0]?.standings?.entries || json?.standings?.entries || [];
-        for (const row of entries) {
-          const teamName = row?.team?.displayName || row?.team?.shortDisplayName || row?.team?.name || "";
-          if (!teamName) continue;
-          const stats = Array.isArray(row?.stats) ? row.stats : [];
-          let rank = null;
-          let pts = null;
-          let gd = null;
-          let gf = null;
-          let ga = null;
+        const groups = Array.isArray(json?.children) && json.children.length
+          ? json.children
+          : (json?.standings ? [{ standings: json.standings }] : []);
 
-          for (const st of stats) {
-            const name = String(st?.name || st?.abbreviation || "").toLowerCase();
-            const val = Number(st?.value);
-            if (!Number.isFinite(val)) continue;
-            if (name === "rank" || name === "position" || name === "pos") rank = val;
-            else if (name === "points" || name === "pts") pts = val;
-            else if (name === "pointdifferential" || name === "gd" || name === "diff" || name === "goaldifference") gd = val;
-            else if (name === "pointsfor" || name === "gf") gf = val;
-            else if (name === "pointsagainst" || name === "ga") ga = val;
-          }
+        for (const grp of groups) {
+          const entries = grp?.standings?.entries || [];
+          for (const row of entries) {
+            const teamName = row?.team?.displayName || row?.team?.shortDisplayName || row?.team?.name || "";
+            if (!teamName) continue;
+            const stats = Array.isArray(row?.stats) ? row.stats : [];
+            let rank = null;
+            let pts = null;
+            let gd = null;
+            let gf = null;
+            let ga = null;
 
-          if (gd === null && gf !== null && ga !== null) {
-            gd = gf - ga;
-          }
-          if (gd !== null) {
-            learnTeamGD(teamName, gd, { pos: rank, pts, league: leagueLabel, source: "live_table" });
-            count += 1;
+            for (const st of stats) {
+              const name = String(st?.name || st?.abbreviation || "").toLowerCase();
+              const val = Number(st?.value);
+              if (!Number.isFinite(val)) continue;
+              if (name === "rank" || name === "position" || name === "pos") rank = val;
+              else if (name === "points" || name === "pts") pts = val;
+              else if (name === "pointdifferential" || name === "gd" || name === "diff" || name === "goaldifference") gd = val;
+              else if (name === "pointsfor" || name === "gf") gf = val;
+              else if (name === "pointsagainst" || name === "ga") ga = val;
+            }
+
+            if (gd === null && gf !== null && ga !== null) {
+              gd = gf - ga;
+            }
+            if (gd !== null) {
+              learnTeamGD(teamName, gd, { pos: rank, pts, league: leagueLabel, source: "live_table" });
+              count += 1;
+            }
           }
         }
         return count;
@@ -613,7 +658,7 @@
         });
 
         await Promise.all(requests);
-        return { totalTeamsSynced, leaguesOk, errors };
+        return { totalTeamsSynced, leaguesOk, totalFeeds: LIVE_STANDINGS_FEEDS.length, errors };
       }
 
       function selectMarketRule({
@@ -810,7 +855,7 @@
             awayGD: a.gd,
             oddsVal: 0,
             preferredMarket: "",
-            formNote: srcList.length ? `GD Source: ${[...new Set(srcList)].join(", ")}` : "No live/pasted GD found"
+            formNote: srcList.length ? `GD Source: ${[...new Set(srcList)].join(", ")}` : "Not in synced 55+ league tables"
           };
         });
 
@@ -907,7 +952,7 @@
 
         const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
         document.getElementById("summaryBar").textContent =
-          `Engine v2.6.3 | Live/Learned Teams: ${learnedCount} | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
+          `Engine v2.6.4 | Live/Learned Teams: ${learnedCount} | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
 
         const qEl = document.getElementById("qualifiedList");
         const rEl = document.getElementById("rejectedList");
@@ -952,14 +997,14 @@
         const btn = document.getElementById("syncLiveTablesBtn");
         const prevText = btn.textContent;
         btn.disabled = true;
-        btn.textContent = "Syncing Live Tables...";
+        btn.textContent = "Syncing 55+ Leagues...";
         const syncStat = await fetchLiveStandingsFromFeeds();
         btn.disabled = false;
         btn.textContent = prevText;
 
         const cfg = getConfig();
         const audited = parseAndScan(document.getElementById("rawInput").value, cfg);
-        const syncHeader = `Live Standings Sync: ${syncStat.totalTeamsSynced} teams across ${syncStat.leaguesOk} leagues${syncStat.errors.length ? ` (${syncStat.errors.length} feed notices)` : ""}`;
+        const syncHeader = `Live Standings Sync: ${syncStat.totalTeamsSynced} teams across ${syncStat.leaguesOk}/${syncStat.totalFeeds} leagues${syncStat.errors.length ? ` (${syncStat.errors.length} unreachable/CORS)` : ""}`;
         document.getElementById("auditReport").textContent = [
           syncHeader,
           "---",
