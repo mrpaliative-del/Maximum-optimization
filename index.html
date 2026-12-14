@@ -3,21 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Core Anchor & Market Rule Scanner (v2.5.6)</title>
+  <title>Core Anchor & Market Rule Scanner (v2.5.7)</title>
   <style>
     :root {
-      --bg: #080c14;
-      --panel: #111827;
-      --panel-2: #172033;
-      --border: #25334d;
-      --text: #eef4ff;
+      --bg: #070b12;
+      --panel: #101725;
+      --panel-2: #162033;
+      --border: #24324c;
+      --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --pop: #10b981;
       --pop-bg: rgba(16, 185, 129, 0.16);
-      --pop-border: rgba(16, 185, 129, 0.55);
-      --warn: #f59e0b;
-      --warn-bg: rgba(245, 158, 11, 0.15);
+      --pop-border: rgba(16, 185, 129, 0.65);
+      --gold: #f59e0b;
+      --gold-bg: rgba(245, 158, 11, 0.16);
+      --gold-border: rgba(245, 158, 11, 0.55);
       --reject: #ef4444;
       --reject-bg: rgba(239, 68, 68, 0.14);
     }
@@ -30,14 +31,14 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       line-height: 1.45;
     }
-    .container { max-width: 1220px; margin: 0 auto; }
+    .container { max-width: 1240px; margin: 0 auto; }
     .top-banner {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      background: linear-gradient(135deg, #101b2e 0%, #16233b 100%);
+      background: linear-gradient(135deg, #0f1c32 0%, #172744 100%);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
@@ -60,31 +61,30 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 9px 10px;
-      font-size: 0.86rem;
+      padding: 8px 10px;
+      font-size: 0.85rem;
       font-family: inherit;
     }
     textarea { min-height: 145px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.79rem; }
     .row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 8px; }
     .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
-    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
+    label { display: block; font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
     .btn-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     button {
       background: var(--accent);
       color: #05101b;
       border: 0;
       border-radius: 8px;
-      padding: 9px 12px;
+      padding: 8px 12px;
       font-weight: 700;
       font-size: 0.82rem;
       cursor: pointer;
     }
-    button.pop-btn {
-      background: #10b981;
-      color: #04130d;
-    }
+    button.pop-btn { background: #10b981; color: #04130d; }
+    button.gold-btn { background: #f59e0b; color: #1a1002; }
     button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
     button.danger { background: var(--reject-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    button.mini-btn { padding: 4px 8px; font-size: 0.72rem; border-radius: 6px; }
     .item {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -93,13 +93,18 @@
       margin-bottom: 9px;
     }
     .item.popout {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.08) 100%);
-      border: 1.5px solid var(--pop-border);
-      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.15), 0 8px 20px -12px rgba(16, 185, 129, 0.45);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(56, 189, 248, 0.10) 100%);
+      border: 2px solid var(--pop-border);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.14), 0 10px 24px -12px rgba(16, 185, 129, 0.55);
+    }
+    .item.spotlight {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(56, 189, 248, 0.08) 100%);
+      border: 1.5px solid var(--gold-border);
+      box-shadow: 0 8px 20px -14px rgba(245, 158, 11, 0.45);
     }
     .item.rejected-item {
-      border-color: rgba(239, 68, 68, 0.32);
-      background: rgba(239, 68, 68, 0.05);
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.06);
     }
     .item-head {
       display: flex;
@@ -109,15 +114,16 @@
       flex-wrap: wrap;
     }
     .match-title {
-      font-size: 0.92rem;
-      font-weight: 700;
+      font-size: 0.94rem;
+      font-weight: 800;
       color: #ffffff;
     }
+    .pill-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .gd-pill {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 6px;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 700;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       background: rgba(56, 189, 248, 0.14);
@@ -125,31 +131,40 @@
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
     .gd-pill.strong {
-      background: rgba(16, 185, 129, 0.22);
+      background: rgba(16, 185, 129, 0.24);
       color: #6ee7b7;
-      border-color: rgba(16, 185, 129, 0.55);
+      border-color: rgba(16, 185, 129, 0.6);
     }
     .badge {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 800;
       letter-spacing: 0.02em;
     }
     .badge-pop { background: var(--pop-bg); color: #6ee7b7; border: 1px solid var(--pop-border); }
-    .badge-warn { background: var(--warn-bg); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-spot { background: var(--gold-bg); color: #fcd34d; border: 1px solid var(--gold-border); }
+    .badge-warn { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
     .badge-reject { background: var(--reject-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
     .reason { font-size: 0.8rem; color: var(--muted); margin-top: 5px; }
+    .inline-editor {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .inline-editor.open { display: block; }
     .section-tag {
-      font-size: 0.76rem;
-      font-weight: 700;
+      font-size: 0.77rem;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #6ee7b7;
       margin: 4px 0 8px;
     }
-    .section-tag.muted-tag { color: #fcd34d; margin-top: 12px; }
+    .section-tag.pop-tag { color: #6ee7b7; }
+    .section-tag.spot-tag { color: #fcd34d; margin-top: 12px; }
+    .section-tag.muted-tag { color: #94a3b8; margin-top: 12px; }
     .summary-bar {
       display: flex;
       flex-wrap: wrap;
@@ -180,12 +195,12 @@
   <div class="container">
     <div class="top-banner">
       <div>
-        <h1>Core Anchor &amp; Market Rule Scanner (v2.5.6)</h1>
-        <div class="sub">Standout Highlighting • Home +GD vs Away -GD Filter • 1 vs 1X Market Selector • Rank &amp; Points Edge</div>
+        <h1>Core Anchor &amp; Market Rule Scanner (v2.5.7)</h1>
+        <div class="sub">Auto-Match Enrichment on Slate Scan • Pop-Out +GD/-GD Anchors • Inline GD/Market Tagger</div>
       </div>
       <div class="btn-bar" style="margin-top:0;">
         <button type="button" class="pop-btn" id="loadRankedBoardBtn">Load Ranked GD Board</button>
-        <button type="button" class="secondary" id="loadCore12Btn">Load Core Anchor Legs</button>
+        <button type="button" class="gold-btn" id="popOutTopLeaguesBtn">Highlight Top-Tier Leagues</button>
       </div>
     </div>
 
@@ -199,8 +214,8 @@
           <div>
             <label for="anchorMode">Anchor Rule Evaluation Mode</label>
             <select id="anchorMode">
-              <option value="anchor_rules" selected>Core Anchor Rules (Pop-out +GD/-GD + slate candidates)</option>
-              <option value="strict_anchor">Strict Core Anchor (Requires rank/pts/GD/form check)</option>
+              <option value="anchor_rules" selected>Core Anchor Rules (Auto-enrich +GD/-GD + slate candidates)</option>
+              <option value="strict_anchor">Strict Core Anchor (Only fixtures with verified GD/rank/pts)</option>
               <option value="practical_slate">Practical Slate Triage (Admits clean league fixtures)</option>
             </select>
           </div>
@@ -245,8 +260,8 @@
             Include Postponed Fixtures
           </label>
           <label class="check-inline">
-            <input type="checkbox" id="popOutOnlyTopGD" />
-            Highlight Only GD Spread &gt;= +10
+            <input type="checkbox" id="autoEnrichKnown" checked />
+            Auto-Attach Known Table/GD Data on Scan
           </label>
         </div>
 
@@ -319,15 +334,15 @@
           <button type="button" id="auditSingleBtn">Evaluate Anchor Rule</button>
           <button type="button" class="secondary" id="copyReportBtn">Copy Report</button>
         </div>
-        <pre class="report" id="auditReport">Click "Load Ranked GD Board" to see standout +GD vs -GD picks pop out immediately.</pre>
+        <pre class="report" id="auditReport">Scan your slate or click "Load Ranked GD Board" — matching fixtures automatically pop out in green/gold.</pre>
       </div>
     </div>
 
     <div class="grid grid-2" style="margin-top:14px;">
       <div class="card">
         <h2>3. Pop-Out Standouts &amp; Admitted Selections</h2>
-        <div class="summary-bar" id="summaryBar">Engine v2.5.6 Ready | Parsed: 0 | Standouts: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
-        <div id="qualifiedList"><div class="reason">Click <strong>Load Ranked GD Board</strong> above or paste a slate to see standout picks highlighted.</div></div>
+        <div class="summary-bar" id="summaryBar">Engine v2.5.7 Ready | Parsed: 0 | Pop-Out Anchors: 0 | Spotlight: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
+        <div id="qualifiedList"><div class="reason">Paste a slate and click <strong>Parse &amp; Apply Anchor Rules</strong>, or click <strong>Load Ranked GD Board</strong>.</div></div>
       </div>
       <div class="card">
         <h2>4. Filtered Out / Rejected Fixtures</h2>
@@ -364,22 +379,27 @@
         /^\d+\+$/
       ];
 
-      const RANKED_GD_BOARD = [
-        { kickoff: "12:00", homeTeam: "Ararat-Armenia", awayTeam: "Ararat Yerevan", leagueName: "ARMENIA: Premier League", homeRank: 3, awayRank: 10, homePts: 36, awayPts: 12, homeGD: 18, awayGD: -16, oddsVal: 1.19, preferredMarket: "1", formNote: "GD Spread +34 (+18 vs -16); +24 pts gap" },
-        { kickoff: "18:00", homeTeam: "Pafos", awayTeam: "Karmiotissa", leagueName: "CYPRUS: Cyprus League", homeRank: 6, awayRank: 13, homePts: 23, awayPts: 6, homeGD: 8, awayGD: -21, oddsVal: 1.13, preferredMarket: "1", formNote: "GD Spread +29 (+8 vs -21); +17 pts gap, 9 conceded" },
-        { kickoff: "15:20", homeTeam: "Al Kuwait", awayTeam: "Al Fahaheel", leagueName: "KUWAIT: Premier League", homeRank: 1, awayRank: 7, homePts: 25, awayPts: 10, homeGD: 26, awayGD: -1, oddsVal: 1.20, preferredMarket: "1", formNote: "GD Spread +27 (+26 vs -1); league leader 8W-1D-0L" },
-        { kickoff: "19:00", homeTeam: "Al Ahly", awayTeam: "Asyut Petroleum", leagueName: "EGYPT: Premier League", homeRank: 2, awayRank: 19, homePts: 23, awayPts: 6, homeGD: 8, awayGD: -8, oddsVal: 1.21, preferredMarket: "1", formNote: "GD Spread +16 (+8 vs -8); +17 pts gap" },
-        { kickoff: "20:45", homeTeam: "Juventus", awayTeam: "Monza", leagueName: "ITALY: Serie A", homeRank: 7, awayRank: 14, homePts: 24, awayPts: 13, homeGD: 8, awayGD: -7, oddsVal: 1.35, preferredMarket: "1", formNote: "GD Spread +15 (+8 vs -7); +11 pts gap" },
-        { kickoff: "14:00", homeTeam: "Turan Tovuz", awayTeam: "Araz-Naxçıvan", leagueName: "AZERBAIJAN: Premier League", homeRank: 3, awayRank: 9, homePts: 27, awayPts: 14, homeGD: 7, awayGD: -6, oddsVal: 1.18, preferredMarket: "1", formNote: "GD Spread +13 (+7 vs -6); top-3 side" },
-        { kickoff: "18:30", homeTeam: "Atalanta", awayTeam: "Genoa", leagueName: "ITALY: Serie A", homeRank: 10, awayRank: 11, homePts: 19, awayPts: 17, homeGD: 3, awayGD: -2, oddsVal: 1.20, preferredMarket: "1X", formNote: "GD Spread +5 (+3 vs -2); tight +2 pts gap -> 1X" },
-        { kickoff: "21:00", homeTeam: "Hull", awayTeam: "Tottenham", leagueName: "ENGLAND: Premier League", homeRank: 9, awayRank: 10, homePts: 21, awayPts: 20, homeGD: 1, awayGD: -1, oddsVal: 1.25, preferredMarket: "1X", formNote: "GD Spread +2 (+1 vs -1); tight +1 pt gap -> 1X" },
-        { kickoff: "21:15", homeTeam: "Benfica", awayTeam: "Braga", leagueName: "PORTUGAL: Liga Portugal", homeRank: 2, awayRank: 6, homePts: 34, awayPts: 21, homeGD: 28, awayGD: 6, oddsVal: 1.13, preferredMarket: "1X", formNote: "Away Braga has +6 GD (fails Home +GD vs Away -GD)" },
-        { kickoff: "14:00", homeTeam: "Kampala City", awayTeam: "Entebbe UPPC", leagueName: "UGANDA: Premier League", homeRank: 4, awayRank: 5, homePts: 21, awayPts: 20, homeGD: 6, awayGD: 6, oddsVal: 1.15, preferredMarket: "1X", formNote: "Away Entebbe UPPC has +6 GD (fails Home +GD vs Away -GD)" },
-        { kickoff: "21:00", homeTeam: "Espanyol", awayTeam: "Celta Vigo", leagueName: "SPAIN: LaLiga", homeRank: 14, awayRank: 16, homePts: 17, awayPts: 13, homeGD: -3, awayGD: -5, oddsVal: 1.22, preferredMarket: "1X", formNote: "Home has -3 GD (fails Home +GD vs Away -GD)" },
-        { kickoff: "16:00", homeTeam: "Shooting Stars", awayTeam: "Niger Tornadoes", leagueName: "NIGERIA: NPFL", homeRank: 12, awayRank: 10, homePts: 20, awayPts: 21, homeGD: -1, awayGD: -5, oddsVal: 1.25, preferredMarket: "1X", formNote: "Home has -1 GD (fails Home +GD vs Away -GD)" },
-        { kickoff: "15:00", homeTeam: "Ben Aknoun", awayTeam: "MC Alger", leagueName: "ALGERIA: Ligue 1", homeRank: 11, awayRank: 6, homePts: 11, awayPts: 18, homeGD: -2, awayGD: 6, oddsVal: 1.30, preferredMarket: "1X", formNote: "Inverted GD (-2 vs +6) & negative pts gap" },
-        { kickoff: "16:00", homeTeam: "Inter Lagos", awayTeam: "Rivers United", leagueName: "NIGERIA: NPFL", homeRank: 20, awayRank: 2, homePts: 7, awayPts: 29, homeGD: -21, awayGD: 18, oddsVal: 1.20, preferredMarket: "1X", formNote: "Inverted GD (-21 vs +18) & -22 pts gap" }
+      const TOP_LEAGUES_RX = /(premier league|laliga|serie a|bundesliga|ligue 1|liga portugal|npfl|eredivisie)/i;
+
+      const KNOWN_FIXTURE_PROFILES = [
+        { matchKey: "ararat-armenia", kickoff: "12:00", homeTeam: "Ararat-Armenia", awayTeam: "Ararat Yerevan", leagueName: "ARMENIA: Premier League", homeRank: 3, awayRank: 10, homePts: 36, awayPts: 12, homeGD: 18, awayGD: -16, oddsVal: 1.19, preferredMarket: "1", formNote: "GD Spread +34 (+18 vs -16); +24 pts gap" },
+        { matchKey: "pafos", kickoff: "18:00", homeTeam: "Pafos", awayTeam: "Karmiotissa", leagueName: "CYPRUS: Cyprus League", homeRank: 6, awayRank: 13, homePts: 23, awayPts: 6, homeGD: 8, awayGD: -21, oddsVal: 1.13, preferredMarket: "1", formNote: "GD Spread +29 (+8 vs -21); +17 pts gap" },
+        { matchKey: "al kuwait", kickoff: "15:20", homeTeam: "Al Kuwait", awayTeam: "Al Fahaheel", leagueName: "KUWAIT: Premier League", homeRank: 1, awayRank: 7, homePts: 25, awayPts: 10, homeGD: 26, awayGD: -1, oddsVal: 1.20, preferredMarket: "1", formNote: "GD Spread +27 (+26 vs -1); 1st vs 7th" },
+        { matchKey: "al ahly", kickoff: "19:00", homeTeam: "Al Ahly", awayTeam: "Asyut Petroleum", leagueName: "EGYPT: Premier League", homeRank: 2, awayRank: 19, homePts: 23, awayPts: 6, homeGD: 8, awayGD: -8, oddsVal: 1.21, preferredMarket: "1", formNote: "GD Spread +16 (+8 vs -8); +17 pts gap" },
+        { matchKey: "juventus", kickoff: "20:45", homeTeam: "Juventus", awayTeam: "Monza", leagueName: "ITALY: Serie A", homeRank: 7, awayRank: 14, homePts: 24, awayPts: 13, homeGD: 8, awayGD: -7, oddsVal: 1.35, preferredMarket: "1", formNote: "GD Spread +15 (+8 vs -7); +11 pts gap" },
+        { matchKey: "turan tovuz", kickoff: "14:00", homeTeam: "Turan Tovuz", awayTeam: "Araz-Naxçıvan", leagueName: "AZERBAIJAN: Premier League", homeRank: 3, awayRank: 9, homePts: 27, awayPts: 14, homeGD: 7, awayGD: -6, oddsVal: 1.18, preferredMarket: "1", formNote: "GD Spread +13 (+7 vs -6); top-3 home edge" },
+        { matchKey: "atalanta", kickoff: "18:30", homeTeam: "Atalanta", awayTeam: "Genoa", leagueName: "ITALY: Serie A", homeRank: 10, awayRank: 11, homePts: 19, awayPts: 17, homeGD: 3, awayGD: -2, oddsVal: 1.20, preferredMarket: "1X", formNote: "GD Spread +5 (+3 vs -2); tight +2 pts gap -> 1X" },
+        { matchKey: "hull", kickoff: "21:00", homeTeam: "Hull", awayTeam: "Tottenham", leagueName: "ENGLAND: Premier League", homeRank: 9, awayRank: 10, homePts: 21, awayPts: 20, homeGD: 1, awayGD: -1, oddsVal: 1.25, preferredMarket: "1X", formNote: "GD Spread +2 (+1 vs -1); tight +1 pt gap -> 1X" },
+        { matchKey: "benfica", kickoff: "21:15", homeTeam: "Benfica", awayTeam: "Braga", leagueName: "PORTUGAL: Liga Portugal", homeRank: 2, awayRank: 6, homePts: 34, awayPts: 21, homeGD: 28, awayGD: 6, oddsVal: 1.13, preferredMarket: "1X", formNote: "Away Braga has +6 GD (fails Home +GD vs Away -GD)" },
+        { matchKey: "kampala city", kickoff: "14:00", homeTeam: "Kampala City", awayTeam: "Entebbe UPPC", leagueName: "UGANDA: Premier League", homeRank: 4, awayRank: 5, homePts: 21, awayPts: 20, homeGD: 6, awayGD: 6, oddsVal: 1.15, preferredMarket: "1X", formNote: "Away Entebbe UPPC has +6 GD (fails Home +GD vs Away -GD)" },
+        { matchKey: "espanyol", kickoff: "21:00", homeTeam: "Espanyol", awayTeam: "Celta Vigo", leagueName: "SPAIN: LaLiga", homeRank: 14, awayRank: 16, homePts: 17, awayPts: 13, homeGD: -3, awayGD: -5, oddsVal: 1.22, preferredMarket: "1X", formNote: "Home has -3 GD (fails Home +GD vs Away -GD)" },
+        { matchKey: "shooting", kickoff: "16:00", homeTeam: "Shooting Stars", awayTeam: "Niger Tornadoes", leagueName: "NIGERIA: NPFL", homeRank: 12, awayRank: 10, homePts: 20, awayPts: 21, homeGD: -1, awayGD: -5, oddsVal: 1.25, preferredMarket: "1X", formNote: "Home has -1 GD (fails Home +GD vs Away -GD)" },
+        { matchKey: "ben aknoun", kickoff: "15:00", homeTeam: "Ben Aknoun", awayTeam: "MC Alger", leagueName: "ALGERIA: Ligue 1", homeRank: 11, awayRank: 6, homePts: 11, awayPts: 18, homeGD: -2, awayGD: 6, oddsVal: 1.30, preferredMarket: "1X", formNote: "Inverted GD (-2 vs +6) & negative pts gap" },
+        { matchKey: "inter lagos", kickoff: "16:00", homeTeam: "Inter Lagos", awayTeam: "Rivers United", leagueName: "NIGERIA: NPFL", homeRank: 20, awayRank: 2, homePts: 7, awayPts: 29, homeGD: -21, awayGD: 18, oddsVal: 1.20, preferredMarket: "1X", formNote: "Inverted GD (-21 vs +18) & -22 pts gap" }
       ];
+
+      let currentRenderedResults = [];
+      let currentTotalParsed = 0;
 
       function parseOptionalInt(val) {
         if (val === null || val === undefined) return null;
@@ -409,7 +429,7 @@
           kickoff = gluedTimePost[1];
           isPostponed = true;
           s = gluedTimePost[2].trim();
-        } else if (/^Postponed\b/i.test(s)) {
+        } else if (/^Postponed /i.test(s)) {
           isPostponed = true;
           s = s.replace(/^Postponed\s*/i, "").trim();
         } else {
@@ -420,7 +440,8 @@
           }
         }
 
-        const m = s.match(/^([^-–]+?)\s*[-–]\s*([^\[\n]+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/);
+        const m = s.match(/^([^-–]+?)\s*[-–]\s*([^\[
+]+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/);
         if (!m) return null;
 
         const homeTeam = m[1].trim();
@@ -428,6 +449,12 @@
         if (!homeTeam || !awayTeam || homeTeam.length < 2 || awayTeam.length < 2) return null;
 
         return { kickoff, homeTeam, awayTeam, isPostponed };
+      }
+
+      function findKnownProfile(homeTeam, awayTeam) {
+        const h = (homeTeam || "").toLowerCase();
+        const a = (awayTeam || "").toLowerCase();
+        return KNOWN_FIXTURE_PROFILES.find(p => h.includes(p.matchKey) || a.includes(p.matchKey)) || null;
       }
 
       function selectMarketRule({
@@ -524,12 +551,17 @@
         if (cfg.anchorMode === "strict_anchor" && (!hasAnyData || (cfg.requireHomePlusAwayMinusGD && !hasGDInputs))) {
           hardRejects.push("Strict Anchor: Missing rank, points, or Home +GD vs Away -GD data.");
         } else if (leg.fromSlate && !hasAnyData) {
-          notes.push("Slate candidate: Add Home +GD, Away -GD, ranks & odds in Section 2.");
+          notes.push("Click 'Tag GD/Market' below to assign Home +GD & Away -GD.");
         }
 
         const passed = hardRejects.length === 0;
-        const isStandout = passed && passesGDContrast && (!cfg.popOutOnlyTopGD || (gdSpread !== null && gdSpread >= 10));
-        const tier = !passed ? "REJECT" : (isStandout ? "POP-OUT ANCHOR" : (hasAnyData ? "ADMITTED" : "CANDIDATE"));
+        const isPopOut = passed && passesGDContrast;
+        const isSpotlight = passed && !isPopOut && TOP_LEAGUES_RX.test(leg.leagueName || "");
+
+        const tier = !passed
+          ? "REJECT"
+          : (isPopOut ? "POP-OUT +GD/-GD" : (isSpotlight ? "TOP LEAGUE SPOTLIGHT" : (hasAnyData ? "ADMITTED" : "CANDIDATE")));
+
         const oddsNum = Number(leg.oddsVal) > 0 ? Number(leg.oddsVal) : 1.0;
         const gdBadgeText = hasGDInputs
           ? `GD ${fmtSigned(homeGD)} / ${fmtSigned(awayGD)} (Δ ${fmtSigned(gdSpread)})`
@@ -542,9 +574,11 @@
           `Ranks: Home #${leg.homeRank || "N/A"} | Away #${leg.awayRank || "N/A"} | Pts: ${leg.homePts || "N/A"} vs ${leg.awayPts || "N/A"} | ${gdBadgeText}`,
           `Rule Basis: ${marketChoice.ruleReason}`,
           `Notes / Rejections: ${passed ? (leg.formNote || notes.join(" ") || "Admitted") : hardRejects.join(" ")}`
-        ].join("\n");
+        ].join("
+");
 
         return {
+          rawLeg: { ...leg },
           match: `${leg.homeTeam} vs ${leg.awayTeam}`,
           kickoff: leg.kickoff || "N/A",
           league: leg.leagueName,
@@ -552,7 +586,8 @@
           oddsVal: oddsNum,
           hasOdds: Number(leg.oddsVal) > 0,
           passed,
-          isStandout,
+          isPopOut,
+          isSpotlight,
           passesGDContrast,
           gdSpread,
           gdBadgeText,
@@ -574,12 +609,14 @@
           requireHomePlusAwayMinusGD: document.getElementById("requireHomePlusAwayMinusGD").checked,
           filterNonStandard: document.getElementById("filterNonStandard").checked,
           allowPostponed: document.getElementById("allowPostponed").checked,
-          popOutOnlyTopGD: document.getElementById("popOutOnlyTopGD").checked
+          autoEnrichKnown: document.getElementById("autoEnrichKnown").checked
         };
       }
 
       function parseFlashscoreSlate(rawText, cfg) {
-        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const lines = rawText.split(/
+?
+/).map(l => l.trim()).filter(Boolean);
         let currentLeague = "Unverified League";
         const items = [];
 
@@ -591,60 +628,130 @@
           }
           const parsedLine = normalizeFixtureLine(line);
           if (parsedLine) {
-            items.push({
-              homeTeam: parsedLine.homeTeam,
-              awayTeam: parsedLine.awayTeam,
-              kickoff: parsedLine.kickoff,
-              leagueName: currentLeague,
-              homeRank: 0,
-              awayRank: 0,
-              homePts: 0,
-              awayPts: 0,
-              homeGD: null,
-              awayGD: null,
-              oddsVal: 0,
-              preferredMarket: "",
-              formNote: "",
-              isPostponed: parsedLine.isPostponed,
-              fromSlate: true
-            });
+            const known = cfg.autoEnrichKnown ? findKnownProfile(parsedLine.homeTeam, parsedLine.awayTeam) : null;
+            if (known) {
+              items.push({
+                ...known,
+                kickoff: parsedLine.kickoff !== "N/A" ? parsedLine.kickoff : known.kickoff,
+                leagueName: currentLeague !== "Unverified League" ? currentLeague : known.leagueName,
+                isPostponed: parsedLine.isPostponed,
+                fromSlate: false
+              });
+            } else {
+              items.push({
+                homeTeam: parsedLine.homeTeam,
+                awayTeam: parsedLine.awayTeam,
+                kickoff: parsedLine.kickoff,
+                leagueName: currentLeague,
+                homeRank: 0,
+                awayRank: 0,
+                homePts: 0,
+                awayPts: 0,
+                homeGD: null,
+                awayGD: null,
+                oddsVal: 0,
+                preferredMarket: "",
+                formNote: "",
+                isPostponed: parsedLine.isPostponed,
+                fromSlate: true
+              });
+            }
           }
         }
         return items.map(it => evaluateLeg(it, cfg));
       }
 
-      function renderItemCard(q) {
+      window.__toggleInlineEditor = function (idx) {
+        const el = document.getElementById(`editor-${idx}`);
+        if (el) el.classList.toggle("open");
+      };
+
+      window.__applyInlineTag = function (idx) {
+        const item = currentRenderedResults[idx];
+        if (!item) return;
+        const hgd = document.getElementById(`ihgd-${idx}`).value;
+        const agd = document.getElementById(`iagd-${idx}`).value;
+        const mkt = document.getElementById(`imkt-${idx}`).value;
+        const odds = Number(document.getElementById(`iodds-${idx}`).value || 0);
+        const cfg = getConfig();
+        const updated = evaluateLeg({
+          ...item.rawLeg,
+          homeGD: hgd,
+          awayGD: agd,
+          preferredMarket: mkt,
+          oddsVal: odds,
+          fromSlate: false
+        }, cfg);
+        currentRenderedResults[idx] = updated;
+        renderResults(currentRenderedResults, currentTotalParsed);
+      };
+
+      function renderItemCard(q, idx) {
         const koTxt = q.kickoff && q.kickoff !== "N/A" ? `[${q.kickoff} WAT] ` : "";
         const oddsTxt = q.hasOdds ? ` @ ${q.oddsVal.toFixed(2)}` : "";
-        const badgeClass = q.isStandout ? "badge-pop" : "badge-warn";
+        const cardClass = q.isPopOut ? "item popout" : (q.isSpotlight ? "item spotlight" : "item");
+        const badgeClass = q.isPopOut ? "badge-pop" : (q.isSpotlight ? "badge-spot" : "badge-warn");
         const gdClass = (q.gdSpread !== null && q.gdSpread >= 10) ? "gd-pill strong" : "gd-pill";
         const detail = [q.league, q.ruleReason, q.formNote, ...q.reasons].filter(Boolean).join(" • ");
+        const curHGD = q.rawLeg && q.rawLeg.homeGD !== null && q.rawLeg.homeGD !== undefined ? q.rawLeg.homeGD : "";
+        const curAGD = q.rawLeg && q.rawLeg.awayGD !== null && q.rawLeg.awayGD !== undefined ? q.rawLeg.awayGD : "";
+        const curOdds = q.hasOdds ? q.oddsVal : "";
 
         return `
-          <div class="item ${q.isStandout ? "popout" : ""}">
+          <div class="${cardClass}">
             <div class="item-head">
               <span class="match-title">${koTxt}${q.match} — ${q.market}${oddsTxt}</span>
-              <div>
+              <div class="pill-group">
                 <span class="${gdClass}">${q.gdBadgeText}</span>
                 <span class="badge ${badgeClass}">${q.tier}</span>
+                <button type="button" class="secondary mini-btn" onclick="window.__toggleInlineEditor(${idx})">Tag GD/Market</button>
               </div>
             </div>
             <div class="reason">${detail}</div>
+            <div class="inline-editor" id="editor-${idx}">
+              <div class="row-3">
+                <div><label>Home GD</label><input id="ihgd-${idx}" type="number" value="${curHGD}" placeholder="+8" /></div>
+                <div><label>Away GD</label><input id="iagd-${idx}" type="number" value="${curAGD}" placeholder="-7" /></div>
+                <div><label>Odds</label><input id="iodds-${idx}" type="number" step="0.01" value="${curOdds}" placeholder="1.20" /></div>
+              </div>
+              <div class="row">
+                <div>
+                  <label>Market</label>
+                  <select id="imkt-${idx}">
+                    <option value="" ${!q.rawLeg.preferredMarket ? "selected" : ""}>Auto (1 / 1X)</option>
+                    <option value="1" ${q.market === "1" ? "selected" : ""}>1 (Home Win)</option>
+                    <option value="1X" ${q.market === "1X" ? "selected" : ""}>1X (Home/Draw)</option>
+                  </select>
+                </div>
+                <div style="display:flex;align-items:flex-end;">
+                  <button type="button" class="pop-btn mini-btn" style="width:100%;padding:7px;" onclick="window.__applyInlineTag(${idx})">Update &amp; Pop Out</button>
+                </div>
+              </div>
+            </div>
           </div>
         `;
       }
 
       function renderResults(results, totalParsed = results.length) {
+        currentRenderedResults = results;
+        currentTotalParsed = totalParsed;
         const cfg = getConfig();
+
         const admittedAll = results.filter(r => r.passed);
-        const shown = admittedAll.slice(0, cfg.maxPicks);
-        const standouts = shown.filter(s => s.isStandout);
-        const others = shown.filter(s => !s.isStandout);
+        const orderedAdmitted = [
+          ...admittedAll.filter(r => r.isPopOut),
+          ...admittedAll.filter(r => r.isSpotlight),
+          ...admittedAll.filter(r => !r.isPopOut && !r.isSpotlight)
+        ];
+        const shown = orderedAdmitted.slice(0, cfg.maxPicks);
+        const popOuts = shown.filter(s => s.isPopOut);
+        const spotlights = shown.filter(s => s.isSpotlight);
+        const others = shown.filter(s => !s.isPopOut && !s.isSpotlight);
         const rejected = results.filter(r => !r.passed);
 
         const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
         document.getElementById("summaryBar").textContent =
-          `Engine v2.5.6 | Parsed: ${totalParsed} | Pop-Out Anchors: ${standouts.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
+          `Engine v2.5.7 | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Spotlight: ${spotlights.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
 
         const qEl = document.getElementById("qualifiedList");
         const rEl = document.getElementById("rejectedList");
@@ -653,13 +760,17 @@
           qEl.innerHTML = `<div class="item rejected-item"><span class="badge badge-reject">NO SELECTIONS</span><div class="reason">0 fixtures admitted under current settings.</div></div>`;
         } else {
           let html = "";
-          if (standouts.length) {
-            html += `<div class="section-tag">★ Pop-Out Anchors (Home +GD vs Away -GD)</div>`;
-            html += standouts.map(renderItemCard).join("");
+          if (popOuts.length) {
+            html += `<div class="section-tag pop-tag">★ Pop-Out Anchors (Home +GD vs Away -GD)</div>`;
+            html += popOuts.map(q => renderItemCard(q, results.indexOf(q))).join("");
+          }
+          if (spotlights.length) {
+            html += `<div class="section-tag spot-tag">◆ Top-Tier League Spotlight</div>`;
+            html += spotlights.map(q => renderItemCard(q, results.indexOf(q))).join("");
           }
           if (others.length) {
-            html += `<div class="section-tag muted-tag">Other Admitted / Candidate Fixtures</div>`;
-            html += others.map(renderItemCard).join("");
+            html += `<div class="section-tag muted-tag">Admitted Slate Candidates (Click "Tag GD/Market" to Score)</div>`;
+            html += others.map(q => renderItemCard(q, results.indexOf(q))).join("");
           }
           qEl.innerHTML = html;
         }
@@ -673,7 +784,7 @@
               <div class="item rejected-item">
                 <div class="item-head">
                   <span class="match-title">${koTxt}${r.match}</span>
-                  <div>
+                  <div class="pill-group">
                     <span class="gd-pill">${r.gdBadgeText}</span>
                     <span class="badge badge-reject">REJECT</span>
                   </div>
@@ -687,16 +798,24 @@
 
       document.getElementById("loadRankedBoardBtn").addEventListener("click", () => {
         const cfg = getConfig();
-        const audited = RANKED_GD_BOARD.map(leg => evaluateLeg({ ...leg, isPostponed: false, fromSlate: false }, cfg));
-        document.getElementById("auditReport").textContent = audited.filter(a => a.passed).map(a => a.reportText).join("\n---\n");
+        const audited = KNOWN_FIXTURE_PROFILES.map(leg => evaluateLeg({ ...leg, isPostponed: false, fromSlate: false }, cfg));
+        document.getElementById("auditReport").textContent = audited.filter(a => a.isPopOut).map(a => a.reportText).join("
+---
+");
         renderResults(audited, audited.length);
       });
 
-      document.getElementById("loadCore12Btn").addEventListener("click", () => {
+      document.getElementById("popOutTopLeaguesBtn").addEventListener("click", () => {
         const cfg = getConfig();
-        const audited = RANKED_GD_BOARD.slice(0, 12).map(leg => evaluateLeg({ ...leg, isPostponed: false, fromSlate: false }, cfg));
-        document.getElementById("auditReport").textContent = audited.map(a => a.reportText).join("\n---\n");
-        renderResults(audited, audited.length);
+        const base = currentRenderedResults.length ? currentRenderedResults.map(r => r.rawLeg) : KNOWN_FIXTURE_PROFILES;
+        const reAudited = base.map(leg => {
+          const isTop = TOP_LEAGUES_RX.test(leg.leagueName || "");
+          return evaluateLeg({
+            ...leg,
+            preferredMarket: isTop && !leg.preferredMarket ? "1X" : leg.preferredMarket
+          }, cfg);
+        });
+        renderResults(reAudited, currentTotalParsed || reAudited.length);
       });
 
       document.getElementById("auditSingleBtn").addEventListener("click", () => {
@@ -735,9 +854,12 @@
           "17:00PostponedZlin - Plzen  - ",
           "PORTUGAL: Liga Portugal Standings",
           "21:15Benfica - Braga  - ",
-          "UNITED ARAB EMIRATES: Pro League U23 Standings",
-          "13:45Al Nasr U23 - Al Dhafra U23  - "
-        ].join("\n");
+          "ARMENIA: Premier League Standings",
+          "12:00Ararat-Armenia - Ararat Yerevan  - ",
+          "ITALY: Serie A Standings",
+          "20:45Juventus - Monza  - "
+        ].join("
+");
       });
 
       document.getElementById("clearBtn").addEventListener("click", () => {
