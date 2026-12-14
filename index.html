@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Core Anchor & Market Rule Scanner (v2.6.2 — Autonomous +GD vs -GD)</title>
+  <title>Core Anchor & Market Rule Scanner (v2.6.3 — Live Table +GD vs -GD Engine)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -97,11 +97,6 @@
       border: 2px solid var(--pop-border);
       box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.14), 0 10px 24px -12px rgba(16, 185, 129, 0.55);
     }
-    .item.spotlight {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(56, 189, 248, 0.08) 100%);
-      border: 1.5px solid var(--gold-border);
-      box-shadow: 0 8px 20px -14px rgba(245, 158, 11, 0.45);
-    }
     .item.rejected-item {
       border-color: rgba(239, 68, 68, 0.35);
       background: rgba(239, 68, 68, 0.06);
@@ -144,7 +139,6 @@
       letter-spacing: 0.02em;
     }
     .badge-pop { background: var(--pop-bg); color: #6ee7b7; border: 1px solid var(--pop-border); }
-    .badge-spot { background: var(--gold-bg); color: #fcd34d; border: 1px solid var(--gold-border); }
     .badge-warn { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
     .badge-reject { background: var(--reject-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
     .reason { font-size: 0.8rem; color: var(--muted); margin-top: 5px; }
@@ -163,7 +157,6 @@
       margin: 4px 0 8px;
     }
     .section-tag.pop-tag { color: #6ee7b7; }
-    .section-tag.spot-tag { color: #fcd34d; margin-top: 12px; }
     .section-tag.muted-tag { color: #94a3b8; margin-top: 12px; }
     .summary-bar {
       display: flex;
@@ -195,21 +188,21 @@
   <div class="container">
     <div class="top-banner">
       <div>
-        <h1>Core Anchor &amp; Market Rule Scanner (v2.6.2)</h1>
-        <div class="sub">Self-Learning +GD vs -GD Extractor • Parses Standings, GF:GA &amp; Inline GD • Remembers Team GD</div>
+        <h1>Core Anchor &amp; Market Rule Scanner (v2.6.3)</h1>
+        <div class="sub">Live Standings Fetcher + Autonomous +GD vs -GD Scanner • Zero Hardcoded Fixture Profiles</div>
       </div>
       <div class="btn-bar" style="margin-top:0;">
-        <button type="button" class="pop-btn" id="loadMixedSampleBtn">Load Mixed Table + Inline GD Sample</button>
+        <button type="button" class="pop-btn" id="syncLiveTablesBtn">Fetch Live Standings &amp; Scan</button>
         <button type="button" class="secondary" id="flipMarketsBtn">Flip Pop-Out 1 / 1X</button>
-        <button type="button" class="danger" id="resetLearnedBtn">Reset Learned GD (0)</button>
+        <button type="button" class="danger" id="resetLearnedBtn">Clear Live/Learned GD (0)</button>
       </div>
     </div>
 
     <div class="grid grid-2">
       <div class="card">
-        <h2>1. Paste Any Table / Slate / Inline GD Text</h2>
-        <label for="rawInput">Auto-learns team GD from standings rows, GF:GA ratios, or inline tags like Team (+5)</label>
-        <textarea id="rawInput" placeholder="1 Arsenal 15 10 4 1 25:12 13 34&#10;13 Everton 15 4 6 5 17:21 -4 18&#10;18:00 Arsenal - Everton - &#10;19:30 Brighton (+17) vs Coventry (-17)"></textarea>
+        <h2>1. Paste Fixtures (Live Table Auto-Fetched or Pasted)</h2>
+        <label for="rawInput">Paste fixture lines (and/or standings rows). Click "Fetch Live Standings &amp; Scan" to pull live table GD automatically.</label>
+        <textarea id="rawInput" placeholder="21:00 Hull - Tottenham -&#10;18:00 Atalanta - Genoa -&#10;15:00 Juventus - Monza -&#10;16:00 Inter Lagos - Rivers United -"></textarea>
 
         <div class="row" style="margin-top:8px;">
           <div>
@@ -251,7 +244,7 @@
           </label>
           <label class="check-inline">
             <input type="checkbox" id="useLearnedMemory" checked />
-            Use Learned Team GD Memory
+            Use Live/Learned Table GD Cache
           </label>
         </div>
         <div class="row">
@@ -266,13 +259,13 @@
         </div>
 
         <div class="btn-bar">
-          <button type="button" id="scanBtn">Learn &amp; Scan +GD vs -GD</button>
+          <button type="button" id="scanBtn">Scan Using Live/Pasted Table GD</button>
           <button type="button" class="danger" id="clearBtn">Clear</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>2. Single Match Auditor &amp; Learned GD Inspector</h2>
+        <h2>2. Live Standings Sync Log &amp; Match Auditor</h2>
         <div class="row">
           <div>
             <label for="homeTeam">Home Team</label>
@@ -314,11 +307,11 @@
         <div class="row-3">
           <div>
             <label for="homeGD">Home GD</label>
-            <input id="homeGD" type="number" value="" placeholder="e.g. +13" />
+            <input id="homeGD" type="number" value="" placeholder="Auto or +GD" />
           </div>
           <div>
             <label for="awayGD">Away GD</label>
-            <input id="awayGD" type="number" value="" placeholder="e.g. -4" />
+            <input id="awayGD" type="number" value="" placeholder="Auto or -GD" />
           </div>
           <div>
             <label for="preferredMarket">Market Override (1 or 1X)</label>
@@ -330,18 +323,18 @@
           <input id="formNote" value="" placeholder="Optional note" />
         </div>
         <div class="btn-bar">
-          <button type="button" id="auditSingleBtn">Evaluate &amp; Learn Match</button>
+          <button type="button" id="auditSingleBtn">Evaluate Match</button>
           <button type="button" class="secondary" id="copyReportBtn">Copy Report</button>
         </div>
-        <pre class="report" id="auditReport">Ready — paste table rows, GF:GA stats, or inline GD tags and click "Learn & Scan +GD vs -GD".</pre>
+        <pre class="report" id="auditReport">Ready — click "Fetch Live Standings & Scan" to pull live table GD automatically or paste table rows and scan.</pre>
       </div>
     </div>
 
     <div class="grid grid-2" style="margin-top:14px;">
       <div class="card">
         <h2>3. Pop-Out Standouts (+GD vs -GD)</h2>
-        <div class="summary-bar" id="summaryBar">Engine v2.6.2 Ready | Learned Teams: 0 | Parsed: 0 | Pop-Out Anchors: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
-        <div id="qualifiedList"><div class="reason">Paste text and click <strong>Learn &amp; Scan +GD vs -GD</strong>.</div></div>
+        <div class="summary-bar" id="summaryBar">Engine v2.6.3 Ready | Live/Learned Teams: 0 | Parsed: 0 | Pop-Out Anchors: 0 | Admitted: 0 | Rejected: 0 | Combined Odds: 1.0000</div>
+        <div id="qualifiedList"><div class="reason">Click <strong>Fetch Live Standings &amp; Scan</strong> or paste table rows + fixtures.</div></div>
       </div>
       <div class="card">
         <h2>4. Filtered Out / Non-Matching Fixtures</h2>
@@ -352,7 +345,27 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = "scanner_v262_learned_gd_v1";
+      const STORAGE_KEY = "scanner_v263_live_table_gd_v1";
+
+      // Public ESPN soccer standings endpoints for major football competitions
+      const LIVE_STANDINGS_FEEDS = [
+        { code: "eng.1", label: "ENGLAND: Premier League" },
+        { code: "eng.2", label: "ENGLAND: Championship" },
+        { code: "esp.1", label: "SPAIN: LaLiga" },
+        { code: "ita.1", label: "ITALY: Serie A" },
+        { code: "ger.1", label: "GERMANY: Bundesliga" },
+        { code: "fra.1", label: "FRANCE: Ligue 1" },
+        { code: "ned.1", label: "NETHERLANDS: Eredivisie" },
+        { code: "por.1", label: "PORTUGAL: Liga Portugal" },
+        { code: "tur.1", label: "TURKEY: Super Lig" },
+        { code: "bel.1", label: "BELGIUM: Pro League" },
+        { code: "sco.1", label: "SCOTLAND: Premiership" },
+        { code: "arg.1", label: "ARGENTINA: Liga Profesional" },
+        { code: "bra.1", label: "BRAZIL: Serie A" },
+        { code: "mex.1", label: "MEXICO: Liga MX" },
+        { code: "usa.1", label: "USA: MLS" }
+      ];
+
       const EXCLUDED_TOKENS = [
         "cup", "pokalen", "trophy", "play off", "play-off", "playoff",
         "friendly", "friendlies", "u19", "u21", "u22", "u23", "women", "baller league"
@@ -404,23 +417,25 @@
       function normalizeTeamKey(name) {
         return String(name || "")
           .toLowerCase()
+          .replace(/\b(fc|cf|sc|ac|as|afc|fk|sk|sv|vfb|fsv|rc|cd|ud|sd|rcd|ssc|us|uc|bk|if|ff|1\.|utd|united|city)\b/gi, " ")
           .replace(/[\[\]()]/g, " ")
-          .replace(/\b(gd|diff|pts|pos)\b/gi, " ")
           .replace(/[^a-z0-9 ]+/g, " ")
           .replace(/\s+/g, " ")
           .trim();
       }
 
       function learnTeamGD(teamName, gd, meta = {}) {
-        const key = normalizeTeamKey(teamName);
+        const cleanTeam = String(teamName || "").trim();
+        const key = normalizeTeamKey(cleanTeam);
         if (!key || key.length < 2 || gd === null || gd === undefined || Number.isNaN(Number(gd))) return;
         const prev = learnedGDStore[key] || {};
         learnedGDStore[key] = {
-          team: teamName.trim(),
+          team: cleanTeam,
           gd: Number(gd),
           pos: meta.pos ?? prev.pos ?? null,
           pts: meta.pts ?? prev.pts ?? null,
-          source: meta.source || prev.source || "extracted",
+          league: meta.league || prev.league || null,
+          source: meta.source || prev.source || "live_table",
           updatedAt: Date.now()
         };
         saveLearnedStore();
@@ -431,7 +446,9 @@
         if (!key) return null;
         if (learnedGDStore[key]) return learnedGDStore[key];
         for (const [k, entry] of Object.entries(learnedGDStore)) {
-          if (key.includes(k) || k.includes(key)) return entry;
+          if (key === k || (key.length >= 4 && k.includes(key)) || (k.length >= 4 && key.includes(k))) {
+            return entry;
+          }
         }
         return null;
       }
@@ -454,10 +471,8 @@
         return NOISE_PATTERNS.some(rx => rx.test(cleaned));
       }
 
-      // Autonomous table row extractor: supports standard standings + GF:GA fallback calculation
       function extractTableRowKnowledge(line) {
         const clean = line.trim();
-        // Format A: "11 Hull 14 5 6 3 19:14 5 21" or "13 Everton 15 4 6 5 17:21 -4 18"
         const std = clean.match(/^(\d{1,2})\s+([A-Za-z0-9 .'\-&]+?)\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d+):(\d+)\s+(-?\d+)\s+(\d{1,3})/);
         if (std) {
           const gf = Number(std[7]);
@@ -473,7 +488,6 @@
           };
         }
 
-        // Format B: Team followed by GF:GA and optional GD token, e.g. "Arsenal 25:12 +13" or "Everton 17:21 (-4)"
         const gfgaMatch = clean.match(/^([A-Za-z][A-Za-z0-9 .'\-&]{1,35}?)\s+(\d{1,3}):(\d{1,3})(?:\s*\(?([+-]\d+)\)?|\s+(-?\d+))?/);
         if (gfgaMatch && !/\s+-\s+/.test(clean)) {
           const gf = Number(gfgaMatch[2]);
@@ -489,25 +503,12 @@
           };
         }
 
-        // Format C: Standalone team GD note, e.g. "Hull GD +5" or "Everton: -4 GD"
-        const gdNote = clean.match(/^([A-Za-z][A-Za-z0-9 .'\-&]{1,35}?)\s*(?::|-|\s+)?\b(?:gd|diff)\s*[:=]?\s*([+-]\d+)\b/i);
-        if (gdNote) {
-          return {
-            pos: null,
-            team: gdNote[1].trim(),
-            gd: Number(gdNote[2]),
-            pts: null,
-            source: "gd_note"
-          };
-        }
-
         return null;
       }
 
       function stripInlineGD(sideText) {
         let s = String(sideText || "").trim();
         let inlineGD = null;
-        // Matches patterns like "Brighton (+17)", "Brighton [GD +17]", "Coventry -17 GD", "Everton (-4)"
         const m1 = s.match(/^(.*?)\s*[\[(]?\b(?:gd|diff)?\s*([+-]\d+)\b(?:\s*(?:gd|diff))?[\])]?\s*$/i);
         if (m1 && m1[1].trim().length >= 2) {
           inlineGD = Number(m1[2]);
@@ -537,7 +538,6 @@
           }
         }
 
-        // Supports "Home - Away", "Home vs Away", "Home v Away"
         const m = s.match(/^(.+?)\s+(?:-|–|vs\.?|v)\s+(.+?)(?:\s+(\d+-\d+(?:\s*\([^)]+\))?|-))?$/i);
         if (!m) return null;
 
@@ -553,6 +553,67 @@
           awayInlineGD: right.inlineGD,
           isPostponed
         };
+      }
+
+      // Extracts team standings & GD from ESPN standings JSON payload
+      function ingestEspnStandingsPayload(json, leagueLabel) {
+        let count = 0;
+        const entries = json?.children?.[0]?.standings?.entries || json?.standings?.entries || [];
+        for (const row of entries) {
+          const teamName = row?.team?.displayName || row?.team?.shortDisplayName || row?.team?.name || "";
+          if (!teamName) continue;
+          const stats = Array.isArray(row?.stats) ? row.stats : [];
+          let rank = null;
+          let pts = null;
+          let gd = null;
+          let gf = null;
+          let ga = null;
+
+          for (const st of stats) {
+            const name = String(st?.name || st?.abbreviation || "").toLowerCase();
+            const val = Number(st?.value);
+            if (!Number.isFinite(val)) continue;
+            if (name === "rank" || name === "position" || name === "pos") rank = val;
+            else if (name === "points" || name === "pts") pts = val;
+            else if (name === "pointdifferential" || name === "gd" || name === "diff" || name === "goaldifference") gd = val;
+            else if (name === "pointsfor" || name === "gf") gf = val;
+            else if (name === "pointsagainst" || name === "ga") ga = val;
+          }
+
+          if (gd === null && gf !== null && ga !== null) {
+            gd = gf - ga;
+          }
+          if (gd !== null) {
+            learnTeamGD(teamName, gd, { pos: rank, pts, league: leagueLabel, source: "live_table" });
+            count += 1;
+          }
+        }
+        return count;
+      }
+
+      async function fetchLiveStandingsFromFeeds() {
+        let totalTeamsSynced = 0;
+        let leaguesOk = 0;
+        const errors = [];
+
+        const requests = LIVE_STANDINGS_FEEDS.map(async (feed) => {
+          const url = `https://site.api.espn.com/apis/v2/sports/soccer/${feed.code}/standings`;
+          try {
+            const res = await fetch(url, { cache: "no-store" });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const added = ingestEspnStandingsPayload(data, feed.label);
+            if (added > 0) {
+              totalTeamsSynced += added;
+              leaguesOk += 1;
+            }
+          } catch (err) {
+            errors.push(`${feed.code}: ${err.message}`);
+          }
+        });
+
+        await Promise.all(requests);
+        return { totalTeamsSynced, leaguesOk, errors };
       }
 
       function selectMarketRule({
@@ -577,14 +638,14 @@
         if (hasClearEdge && (!oddsVal || oddsVal <= maxShortOdds + 0.05)) {
           return {
             market: "1",
-            ruleReason: `Auto +GD (${fmtSigned(homeGD)}) vs -GD (${fmtSigned(awayGD)}) [Δ ${fmtSigned(gdSpread)}] -> 1`
+            ruleReason: `Live +GD (${fmtSigned(homeGD)}) vs -GD (${fmtSigned(awayGD)}) [Δ ${fmtSigned(gdSpread)}] -> 1`
           };
         }
 
         return {
           market: "1X",
           ruleReason: hasGDContrast
-            ? `Auto +GD (${fmtSigned(homeGD)}) vs -GD (${fmtSigned(awayGD)}) [Δ ${fmtSigned(gdSpread)}] -> 1X`
+            ? `Live +GD (${fmtSigned(homeGD)}) vs -GD (${fmtSigned(awayGD)}) [Δ ${fmtSigned(gdSpread)}] -> 1X`
             : "Default 1X"
         };
       }
@@ -610,9 +671,9 @@
 
         if (cfg.requireHomePlusAwayMinusGD) {
           if (!hasGD) {
-            hardRejects.push("GD not yet learned/stated for both sides.");
+            hardRejects.push("Live table GD unavailable for both teams.");
           } else if (!passesGDContrast) {
-            hardRejects.push(`GD is ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)} (not Home +GD vs Away -GD).`);
+            hardRejects.push(`Live GD is ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)} (not Home +GD vs Away -GD).`);
           }
         } else if (hasGD && !passesGDContrast) {
           notes.push(`GD ${fmtSigned(homeGD)} vs ${fmtSigned(awayGD)}`);
@@ -678,13 +739,12 @@
         };
       }
 
-      function parseAndLearn(rawText, cfg) {
+      function parseAndScan(rawText, cfg) {
         const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let currentLeague = "Unverified League";
         const currentBatchGD = new Map();
         const fixtureLines = [];
 
-        // Pass 1: Extract & learn GD from any table rows, GF:GA ratios, or GD notes in the paste
         for (const line of lines) {
           if (isNoiseLine(line)) continue;
           if (/Standings|Cup|Play Offs|Play-Offs|Pokalen|Promotion Group|Baller League/i.test(line) && !/^\d{1,2}:\d{2}/.test(line) && !/\s+-\s+/.test(line)) {
@@ -713,36 +773,35 @@
 
         function resolveSide(teamName, inlineGD) {
           if (inlineGD !== null && inlineGD !== undefined) {
-            return { gd: inlineGD, pos: 0, pts: 0, src: "inline" };
+            return { gd: inlineGD, pos: 0, pts: 0, league: null, src: "inline" };
           }
           const k = normalizeTeamKey(teamName);
           if (currentBatchGD.has(k)) {
             const b = currentBatchGD.get(k);
-            return { gd: b.gd, pos: b.pos || 0, pts: b.pts || 0, src: b.source || "batch" };
-          }
-          for (const [bk, bv] of currentBatchGD.entries()) {
-            if (k.includes(bk) || bk.includes(k)) {
-              return { gd: bv.gd, pos: bv.pos || 0, pts: bv.pts || 0, src: bv.source || "batch" };
-            }
+            return { gd: b.gd, pos: b.pos || 0, pts: b.pts || 0, league: null, src: b.source || "pasted_table" };
           }
           if (cfg.useLearnedMemory) {
             const mem = lookupLearnedGD(teamName);
             if (mem) {
-              return { gd: mem.gd, pos: mem.pos || 0, pts: mem.pts || 0, src: "learned" };
+              return { gd: mem.gd, pos: mem.pos || 0, pts: mem.pts || 0, league: mem.league || null, src: mem.source || "live_table" };
             }
           }
-          return { gd: null, pos: 0, pts: 0, src: "none" };
+          return { gd: null, pos: 0, pts: 0, league: null, src: "none" };
         }
 
         const items = fixtureLines.map(fl => {
           const h = resolveSide(fl.homeTeam, fl.homeInlineGD);
           const a = resolveSide(fl.awayTeam, fl.awayInlineGD);
+          const detectedLeague = fl.leagueName !== "Unverified League"
+            ? fl.leagueName
+            : (h.league || a.league || "Unverified League");
           const srcList = [h.src, a.src].filter(s => s !== "none");
+
           return {
             homeTeam: fl.homeTeam,
             awayTeam: fl.awayTeam,
             kickoff: fl.kickoff,
-            leagueName: fl.leagueName,
+            leagueName: detectedLeague,
             homeRank: h.pos,
             awayRank: a.pos,
             homePts: h.pts,
@@ -751,7 +810,7 @@
             awayGD: a.gd,
             oddsVal: 0,
             preferredMarket: "",
-            formNote: srcList.length ? `Auto-GD (${[...new Set(srcList)].join(", ")})` : "Awaiting GD"
+            formNote: srcList.length ? `GD Source: ${[...new Set(srcList)].join(", ")}` : "No live/pasted GD found"
           };
         });
 
@@ -808,8 +867,8 @@
             <div class="reason">${detail}</div>
             <div class="inline-editor" id="editor-${idx}">
               <div class="row-3">
-                <div><label>Home GD</label><input id="ihgd-${idx}" type="number" value="${curHGD}" placeholder="+13" /></div>
-                <div><label>Away GD</label><input id="iagd-${idx}" type="number" value="${curAGD}" placeholder="-4" /></div>
+                <div><label>Home GD</label><input id="ihgd-${idx}" type="number" value="${curHGD}" placeholder="+GD" /></div>
+                <div><label>Away GD</label><input id="iagd-${idx}" type="number" value="${curAGD}" placeholder="-GD" /></div>
                 <div><label>Odds</label><input id="iodds-${idx}" type="number" step="0.01" value="${curOdds}" placeholder="1.20" /></div>
               </div>
               <div class="row">
@@ -822,7 +881,7 @@
                   </select>
                 </div>
                 <div style="display:flex;align-items:flex-end;">
-                  <button type="button" class="pop-btn mini-btn" style="width:100%;padding:7px;" onclick="window.__applyInlineTag(${idx})">Learn &amp; Pop Out</button>
+                  <button type="button" class="pop-btn mini-btn" style="width:100%;padding:7px;" onclick="window.__applyInlineTag(${idx})">Update &amp; Scan</button>
                 </div>
               </div>
             </div>
@@ -835,7 +894,7 @@
         currentTotalParsed = totalParsed;
         const cfg = getConfig();
         const learnedCount = Object.keys(learnedGDStore).length;
-        document.getElementById("resetLearnedBtn").textContent = `Reset Learned GD (${learnedCount})`;
+        document.getElementById("resetLearnedBtn").textContent = `Clear Live/Learned GD (${learnedCount})`;
 
         const admittedAll = results.filter(r => r.passed);
         const popOutsSorted = admittedAll.filter(r => r.isPopOut).sort((a, b) => (b.gdSpread ?? -999) - (a.gdSpread ?? -999));
@@ -848,7 +907,7 @@
 
         const combinedOdds = shown.reduce((acc, item) => acc * (item.hasOdds ? item.oddsVal : 1.0), 1.0);
         document.getElementById("summaryBar").textContent =
-          `Engine v2.6.2 | Learned Teams: ${learnedCount} | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
+          `Engine v2.6.3 | Live/Learned Teams: ${learnedCount} | Parsed: ${totalParsed} | Pop-Out Anchors: ${popOuts.length} | Admitted: ${admittedAll.length} (Showing ${shown.length}) | Rejected: ${rejected.length} | Combined Odds: ${combinedOdds.toFixed(4)}`;
 
         const qEl = document.getElementById("qualifiedList");
         const rEl = document.getElementById("rejectedList");
@@ -858,7 +917,7 @@
         } else {
           let html = "";
           if (popOuts.length) {
-            html += `<div class="section-tag pop-tag">★ Autonomous Pop-Out Anchors (+GD vs -GD, Sorted by Δ)</div>`;
+            html += `<div class="section-tag pop-tag">★ Live Table Pop-Out Anchors (+GD vs -GD, Sorted by Δ)</div>`;
             html += popOuts.map(q => renderItemCard(q, results.indexOf(q))).join("");
           }
           if (others.length) {
@@ -889,6 +948,26 @@
         }
       }
 
+      document.getElementById("syncLiveTablesBtn").addEventListener("click", async () => {
+        const btn = document.getElementById("syncLiveTablesBtn");
+        const prevText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Syncing Live Tables...";
+        const syncStat = await fetchLiveStandingsFromFeeds();
+        btn.disabled = false;
+        btn.textContent = prevText;
+
+        const cfg = getConfig();
+        const audited = parseAndScan(document.getElementById("rawInput").value, cfg);
+        const syncHeader = `Live Standings Sync: ${syncStat.totalTeamsSynced} teams across ${syncStat.leaguesOk} leagues${syncStat.errors.length ? ` (${syncStat.errors.length} feed notices)` : ""}`;
+        document.getElementById("auditReport").textContent = [
+          syncHeader,
+          "---",
+          audited.map(a => a.reportText).join("\n---\n") || "No fixtures pasted yet."
+        ].join("\n");
+        renderResults(audited, audited.length);
+      });
+
       document.getElementById("flipMarketsBtn").addEventListener("click", () => {
         const cfg = getConfig();
         if (!currentRenderedResults.length) return;
@@ -909,23 +988,24 @@
         const cfg = getConfig();
         const hTeam = document.getElementById("homeTeam").value.trim() || "Home";
         const aTeam = document.getElementById("awayTeam").value.trim() || "Away";
-        const hgd = parseOptionalInt(document.getElementById("homeGD").value);
-        const agd = parseOptionalInt(document.getElementById("awayGD").value);
-        if (hgd !== null) learnTeamGD(hTeam, hgd, { source: "manual" });
-        if (agd !== null) learnTeamGD(aTeam, agd, { source: "manual" });
+        const hMem = cfg.useLearnedMemory ? lookupLearnedGD(hTeam) : null;
+        const aMem = cfg.useLearnedMemory ? lookupLearnedGD(aTeam) : null;
+        const hgd = parseOptionalInt(document.getElementById("homeGD").value) ?? (hMem ? hMem.gd : null);
+        const agd = parseOptionalInt(document.getElementById("awayGD").value) ?? (aMem ? aMem.gd : null);
+
         const res = evaluateLeg({
           homeTeam: hTeam,
           awayTeam: aTeam,
-          leagueName: document.getElementById("leagueName").value.trim(),
-          homeRank: Number(document.getElementById("homeRank").value || 0),
-          awayRank: Number(document.getElementById("awayRank").value || 0),
-          homePts: Number(document.getElementById("homePts").value || 0),
-          awayPts: Number(document.getElementById("awayPts").value || 0),
+          leagueName: document.getElementById("leagueName").value.trim() || hMem?.league || aMem?.league || "Unverified League",
+          homeRank: Number(document.getElementById("homeRank").value || 0) || hMem?.pos || 0,
+          awayRank: Number(document.getElementById("awayRank").value || 0) || aMem?.pos || 0,
+          homePts: Number(document.getElementById("homePts").value || 0) || hMem?.pts || 0,
+          awayPts: Number(document.getElementById("awayPts").value || 0) || aMem?.pts || 0,
           homeGD: hgd,
           awayGD: agd,
           oddsVal: Number(document.getElementById("oddsVal").value || 0),
           preferredMarket: document.getElementById("preferredMarket").value.trim(),
-          formNote: document.getElementById("formNote").value.trim(),
+          formNote: document.getElementById("formNote").value.trim() || ((hMem || aMem) ? "Matched live table cache" : ""),
           isPostponed: false
         }, cfg);
         document.getElementById("auditReport").textContent = res.reportText;
@@ -934,18 +1014,9 @@
 
       document.getElementById("scanBtn").addEventListener("click", () => {
         const cfg = getConfig();
-        const audited = parseAndLearn(document.getElementById("rawInput").value, cfg);
+        const audited = parseAndScan(document.getElementById("rawInput").value, cfg);
         document.getElementById("auditReport").textContent = audited.map(a => a.reportText).join("\n---\n") || "No fixtures parsed.";
         renderResults(audited, audited.length);
-      });
-
-      document.getElementById("loadMixedSampleBtn").addEventListener("click", () => {
-        document.getElementById("rawInput").value = [
-          "1 Arsenal 15 10 4 1 25:12 13 34",
-          "13 Everton 15 4 6 5 17:21 -4 18",
-          "18:00 Arsenal - Everton - ",
-          "19:30 Brighton (+17) vs Coventry (-17)"
-        ].join("\n");
       });
 
       document.getElementById("clearBtn").addEventListener("click", () => {
