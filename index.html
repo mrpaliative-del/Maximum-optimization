@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v4.6)</title>
+  <title>Multi-Sport Match Scanner (v4.7)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v4.6)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v4.7)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Shrinkage + Margin + Odds Edge) &bull; Tennis (Men Singles No-Vig)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -204,6 +204,7 @@
       <div class="btn-bar">
         <button type="button" class="primary" id="scanBtn">Sync &amp; Scan Qualified</button>
         <button type="button" class="secondary" id="quickScanBtn">Scan Cached</button>
+        <button type="button" class="secondary" id="resetCacheBtn">Reset Cache</button>
         <button type="button" class="secondary" id="clearBtn">Clear</button>
       </div>
       <div class="diag" id="diagBox"></div>
@@ -1073,6 +1074,19 @@
         const qualified = runScanForCurrentText();
         render(qualified);
         document.getElementById("statusText").textContent = `Cached scan complete for ${activeSport.toUpperCase()} (${getCacheCount(activeSport)}).`;
+      });
+
+      document.getElementById("resetCacheBtn").addEventListener("click", () => {
+        if (activeSport === "football") {
+          fbCache = {};
+          saveFbCache();
+        } else if (activeSport === "basketball") {
+          bbCache = {};
+          saveBbCache();
+        }
+        setDiagnostics([]);
+        render([]);
+        document.getElementById("statusText").textContent = `${activeSport.toUpperCase()} cache cleared. Click Sync & Scan Qualified to rebuild.`;
       });
 
       document.getElementById("clearBtn").addEventListener("click", () => {
