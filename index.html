@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v4.3)</title>
+  <title>Multi-Sport Match Scanner (v4.4)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v4.3)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v4.4)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Shrinkage + Margin + Odds Edge) &bull; Tennis (Men Singles No-Vig)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -911,20 +911,29 @@
         const unmatched = [];
 
         for (const line of lines) {
-          if (/^(?:CHALLENGER|ITF|ATP)\s+(?:MEN|WOMEN)\s+-/i.test(line)) {
+          // Boilerplate / promo / footer lines
+          if (/^(?:m\.flashscore|football\s*\||today\s*\||all games\s*\||refresh now|tennis\s*»|advertisement|bet on|odds provided|top$|discover more|tennis equipment|gamble responsibly|copyright)/i.test(line)) {
+            continue;
+          }
+          // Tournament / category header lines (e.g. CHALLENGER MEN - SINGLES: Blumenau (Brazil), clay)
+          if (/^(?:CHALLENGER|ITF|ATP|WTA)\s+(?:MEN|WOMEN)\b/i.test(line)) {
             currentCat = line.trim();
             continue;
           }
-          if (/\b(women|womens|women's|wta|itf\s+women|doubles|qualification|qualifying)\b/i.test(currentCat)) continue;
-          if (/^(?:m\.flashscore|football\s*\||today\s*\||all games\s*\||refresh now|tennis\s*»|advertisement|bet on|odds provided|top$|discover more|tennis equipment|gamble responsibly|copyright)/i.test(line)) continue;
+          if (/\b(women|womens|women's|wta|itf\s+women|doubles|qualification|qualifying)\b/i.test(currentCat)) {
+            continue;
+          }
           if (/^set\s+\d+/i.test(line)) continue;
           if (/\bcancelled\b|\bretired\b|\bwo\b/i.test(line)) continue;
-          if (/\)\s*-\s*[A-Za-z].*?\s+\d+-\d+(?:\s|$)/.test(line)) continue;
+          if (/\)\s*(?:-|vs\.?)\s*[A-Za-z].*?\s+\d+-\d+(?:\s|$)/i.test(line)) continue;
 
+          let kickoff = "";
+          let rest = line;
           const koMatch = line.match(/^(\d{1,2}:\d{2})\s*(.+)$/);
-          if (!koMatch) continue;
-          const kickoff = koMatch[1];
-          let rest = koMatch[2].trim();
+          if (koMatch) {
+            kickoff = koMatch[1];
+            rest = koMatch[2].trim();
+          }
 
           let p1Odds = null, p2Odds = null;
           const bm = rest.match(/\[\s*([0-9.]+|-)\s*\|\s*([0-9.]+|-)\s*\]\s*$/);
@@ -936,9 +945,15 @@
           }
           rest = rest.replace(/\s+-\s*$/, "").trim();
 
-          const m = rest.match(/^(.+?\s*\([A-Za-z]{3}\))\s+-\s+(.+?\s*\([A-Za-z]{3}\))$/);
-          if (!m) { unmatched.push(line); continue; }
-          if (!p1Odds || !p2Odds) continue;
+          const m = rest.match(/^(.+?\s*\([A-Za-z]{3}\))\s+(?:-|vs\.?)\s+(.+?\s*\([A-Za-z]{3}\))$/i);
+          if (!m) {
+            if (kickoff || /\([A-Za-z]{3}\)/.test(line)) unmatched.push(line);
+            continue;
+          }
+          if (!p1Odds || !p2Odds) {
+            unmatched.push(line);
+            continue;
+          }
 
           const p1 = m[1].trim(), p2 = m[2].trim();
           const imp1 = 1 / p1Odds, imp2 = 1 / p2Odds;
@@ -958,10 +973,10 @@
 
           items.push({
             match: `${p1} vs ${p2}`,
-            meta: `${kickoff} • ${catLabel} • Odds [${p1Odds.toFixed(2)} | ${p2Odds.toFixed(2)}]`,
+            meta: `${kickoff ? kickoff + " • " : ""}${catLabel} • Odds [${p1Odds.toFixed(2)} | ${p2Odds.toFixed(2)}]`,
             market,
             probability: pct,
-            copyText: `${kickoff} ${p1} vs ${p2} — ${market} (${pct}% no-vig) | ${catLabel}`,
+            copyText: `${kickoff ? kickoff + " " : ""}${p1} vs ${p2} — ${market} (${pct}% no-vig) | ${catLabel}`,
             koMins
           });
         }
