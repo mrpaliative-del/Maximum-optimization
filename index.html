@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v4.7)</title>
+  <title>Multi-Sport Match Scanner (v4.8)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v4.7)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v4.8)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Shrinkage + Margin + Odds Edge) &bull; Tennis (Men Singles No-Vig)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -847,9 +847,9 @@
             }
             continue;
           }
-          if (/^(?:m\.flashscore|football\s*\||today\s*\||all games\s*\||refresh now|basketball\s*»|advertisement|bet on|odds provided|top$|discover more|live scores|basketball betting|flashscore premium|gamble responsibly|copyright)/i.test(line)) continue;
+          if (/^(?:m\.flashscore|football\s*\||today\s*\||all games\s*\||refresh now|basketball\s*»|advertisement|bet on|odds provided|top$|discover more|live scores|basketball betting|flashscore premium|gamble responsibly|copyright|scan complete for|unmatched \/ skipped lines|\d+\s+qualified$)/i.test(line)) continue;
           if (/^(?:\d+(?:st|nd|rd|th)\s+quarter|quarter|halftime|overtime|finished|postponed|cancelled)/i.test(line)) continue;
-          if (/\b\d{2,3}\s*-\s*\d{2,3}\b/.test(line)) continue;
+          if (/\b\d{2,3}\s*-\s*\d{2,3}\b/.test(line) || /•\s*Net\s+[+-]?\d+/.test(line)) continue;
 
           let s = line, kickoff = "";
           const ko = s.match(/^(\d{1,2}:\d{2})\s*(.+)$/);
