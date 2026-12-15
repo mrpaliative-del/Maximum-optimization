@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v4.5)</title>
+  <title>Multi-Sport Match Scanner (v4.6)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v4.5)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v4.6)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Shrinkage + Margin + Odds Edge) &bull; Tennis (Men Singles No-Vig)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -864,8 +864,11 @@
           if (bbBlocked(fx.league) || bbBlocked(fx.homeTeam) || bbBlocked(fx.awayTeam)) continue;
           const h = batchNet.get(bbNormalize(fx.homeTeam)) || bbLookup(fx.homeTeam);
           const a = batchNet.get(bbNormalize(fx.awayTeam)) || bbLookup(fx.awayTeam);
-          if (!h || !a) { unmatched.push(`${fx.homeTeam} vs ${fx.awayTeam}`); continue; }
-          if (bbBlocked(h.league) || bbBlocked(a.league)) continue;
+          if (!h || !a) {
+            if (fx.oddsPair) unmatched.push(`${fx.homeTeam} vs ${fx.awayTeam}`);
+            continue;
+          }
+          if (!fx.league && (bbBlocked(h.league) || bbBlocked(a.league))) continue;
           const leagueLabel = fx.league || h.league || a.league || "Basketball League";
           if (bbBlocked(leagueLabel)) continue;
 
