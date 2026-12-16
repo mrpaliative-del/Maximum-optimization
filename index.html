@@ -5,293 +5,178 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Multi-Sport Match Scanner (v6.5)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --panel-2: #0b1220;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
-    }
-
-    * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-      padding: 16px;
-    }
-
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-    }
-
-    header {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-
-    h1 {
-      margin: 0 0 6px;
-      font-size: 1.25rem;
-    }
-
-    .rules-banner {
-      color: var(--muted);
-      font-size: 0.88rem;
-      margin-bottom: 12px;
-    }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    button, select {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
-
-    button:hover, select:hover {
-      border-color: var(--accent);
-    }
-
-    button.primary {
-      background: #0284c7;
-      border-color: #0284c7;
-      font-weight: 600;
-    }
-
-    button.primary:hover {
-      background: #0369a1;
-    }
-
-    .summary-strip {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .stat-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-
-    .stat-label {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .stat-value {
-      font-size: 1.15rem;
-      font-weight: 700;
-      margin-top: 2px;
-    }
-
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .tab-btn.active {
-      background: var(--accent);
-      color: #062033;
-      border-color: var(--accent);
-      font-weight: 700;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: 14px;
-    }
-
-    @media (max-width: 860px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-
-    label {
-      display: block;
-      font-weight: 600;
-      font-size: 0.9rem;
-      margin-bottom: 6px;
-    }
-
-    textarea {
-      width: 100%;
-      min-height: 220px;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.82rem;
-      resize: vertical;
-    }
-
-    textarea.small {
-      min-height: 115px;
-    }
-
-    .hint {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 6px;
-    }
-
-    .diag-box {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 10px;
-    }
-
-    .pick-item {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent-2);
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-    }
-
-    .pick-title {
-      font-weight: 700;
-      font-size: 0.92rem;
-    }
-
-    .pick-meta {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 3px;
-    }
-
-    .empty-state {
-      color: var(--muted);
-      font-size: 0.88rem;
-      padding: 16px 8px;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
   </style>
 </head>
-<body>
-  <div class="container">
-    <header>
-      <h1>Multi-Sport Match Scanner (v6.5)</h1>
-      <div class="rules-banner">
-        Football (GD &ge; 0 vs -GD &lt; 0 &bull; 1 / 1X / Over 1.5 &bull; Odds &ge; 1.28) &bull;
-        Basketball (Men &amp; Women &bull; Shrinkage + Margin + Odds &ge; 1.28) &bull;
-        Tennis (Men Singles No-Vig &ge; 1.28)
+<body class="bg-slate-950 text-slate-100 antialiased min-h-screen">
+  <div class="max-w-6xl mx-auto px-4 py-5 sm:px-6">
+    <!-- Top Header & Scan Controls -->
+    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 mb-4 shadow-sm">
+      <div class="flex flex-col gap-2 mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Multi-Sport Match Scanner (v6.5)</h1>
+          <span id="cacheBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 text-sky-300 border border-slate-700">
+            Cache ready
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-400">
+          Football (GD &ge; 0 vs -GD &lt; 0 &bull; 1 / 1X / Over 1.5 &bull; Odds &ge; 1.28) &bull;
+          Basketball (Men &amp; Women &bull; Shrinkage + Margin + Odds &ge; 1.28) &bull;
+          Tennis (Men Singles No-Vig &ge; 1.28)
+        </p>
       </div>
-      <div class="toolbar">
-        <button id="copyBtn">Copy Qualified</button>
-        <button id="syncScanBtn" class="primary">Sync &amp; Scan Qualified</button>
-        <button id="scanCachedBtn">Scan Cached</button>
-        <button id="scanAllSportsBtn">Scan All Saved Sports</button>
-        <select id="modeSelect" aria-label="Mode">
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="copyBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+          Copy Qualified
+        </button>
+        <button id="syncScanBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
+          Sync &amp; Scan Qualified
+        </button>
+        <button id="scanCachedBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+          Scan Cached
+        </button>
+        <button id="scanAllSportsBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+          Scan All Saved Sports
+        </button>
+        <select id="modeSelect" aria-label="Mode" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
           <option value="all">Mode: All Qualified</option>
           <option value="highConf">Mode: High Confidence (&ge; 78%)</option>
         </select>
-        <button id="resetCacheBtn">Reset Cache</button>
-        <button id="clearInputBtn">Clear</button>
+        <button id="resetCacheBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+          Reset Cache
+        </button>
+        <button id="clearInputBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 transition">
+          Clear
+        </button>
       </div>
     </header>
 
-    <div class="summary-strip">
-      <div class="stat-card">
-        <div class="stat-label">Football Qualified</div>
-        <div class="stat-value" id="fbCount">0</div>
+    <!-- Summary Counters -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4" aria-label="Qualification counts">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">Football Qualified</div>
+        <div id="fbCount" class="text-xl font-bold text-white mt-0.5">0</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Basketball Qualified</div>
-        <div class="stat-value" id="bbCount">0</div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">Basketball Qualified</div>
+        <div id="bbCount" class="text-xl font-bold text-white mt-0.5">0</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Tennis Qualified</div>
-        <div class="stat-value" id="tnCount">0</div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">Tennis Qualified</div>
+        <div id="tnCount" class="text-xl font-bold text-white mt-0.5">0</div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Combined Pass</div>
-        <div class="stat-value" id="combinedCount">0</div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">Combined Pass</div>
+        <div id="combinedCount" class="text-xl font-bold text-emerald-400 mt-0.5">0</div>
       </div>
-    </div>
+    </section>
 
-    <div class="tabs">
-      <button class="tab-btn active" data-sport="football">Football</button>
-      <button class="tab-btn" data-sport="basketball">Basketball</button>
-      <button class="tab-btn" data-sport="tennis">Tennis</button>
-    </div>
+    <!-- Sport Filter Tabs -->
+    <nav class="flex flex-wrap gap-2 mb-4" aria-label="Sport tabs">
+      <button type="button" data-tab="all" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition">
+        All
+      </button>
+      <button type="button" data-tab="football" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500 text-slate-950 border border-sky-400 transition">
+        Football
+      </button>
+      <button type="button" data-tab="basketball" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition">
+        Basketball
+      </button>
+      <button type="button" data-tab="tennis" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition">
+        Tennis
+      </button>
+    </nav>
 
-    <div class="grid">
-      <div>
-        <div class="card">
-          <label for="pasteInput" id="pasteLabel">Football Fixture / Odds Input</label>
-          <textarea id="pasteInput" placeholder="Paste one sport's Flashscore text here, scan it, then switch to the next sport tab and paste that sport's text. Each sport keeps its own saved paste and qualified picks."></textarea>
-          <div id="diagBox" class="diag-box">Ready. Paste fixtures or seed standings to scan.</div>
+    <!-- Main Two-Column Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left Column: Fixture Paste & Collapsible Seeding Panel -->
+      <div class="lg:col-span-7 flex flex-col gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <label for="pasteInput" id="pasteLabel" class="text-sm font-semibold text-white">
+              Football Fixture / Odds Input
+            </label>
+            <button id="scanNowBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+              Paste / Scan
+            </button>
+          </div>
+          <textarea
+            id="pasteInput"
+            class="w-full min-h-[240px] rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none p-3 text-xs sm:text-sm font-mono text-slate-100"
+            placeholder="Paste one sport's Flashscore text here, scan it, then switch to the next sport tab and paste that sport's text. Each sport keeps its own saved paste and qualified picks."
+          ></textarea>
+          <div id="diagBox" class="mt-3 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs text-slate-400">
+            Ready. Verified 2026/2027 standings pre-cached on load for missing entries.
+          </div>
         </div>
 
-        <div class="card">
-          <label for="seedInput">Seed Standings / Elo</label>
-          <textarea id="seedInput" class="small" placeholder="Bayer Leverkusen | 13 | 14 | 28 | 3 | 1710&#10;Eintracht Frankfurt | -3 | 14 | 20 | 9 | 1540"></textarea>
-          <div class="hint">
-            Populate missing GD / GP / Pts / Pos / Elo directly into the active sport cache without changing scan rules. Format: Team | GD | GP | Pts | Pos | Elo (or standard standings rows / JSON).
+        <!-- Collapsible Seed Standings / Elo Panel -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <button
+            id="toggleSeedPanelBtn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="seedPanelBody"
+            class="w-full flex items-center justify-between text-left text-sm font-semibold text-white py-1"
+          >
+            <span>Seed Standings / Elo (Optional Override)</span>
+            <span id="seedToggleIcon" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+              Expand
+            </span>
+          </button>
+
+          <div id="seedPanelBody" class="hidden mt-3 pt-3 border-t border-slate-800">
+            <label for="seedInput" class="block text-xs font-medium text-slate-300 mb-1.5">
+              Format: Team | GD | GP | Pts | Pos | Elo (imports silently into active sport cache)
+            </label>
+            <textarea
+              id="seedInput"
+              class="w-full min-h-[115px] rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none p-3 text-xs font-mono text-slate-100"
+              placeholder="Bayer Leverkusen | 13 | 14 | 28 | 3 | 1710&#10;Eintracht Frankfurt | -3 | 14 | 20 | 9 | 1540"
+            ></textarea>
+            <div class="flex flex-wrap items-center gap-2 mt-3">
+              <button id="populateScanBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
+                Populate Cache &amp; Scan
+              </button>
+              <button id="clearSeedBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                Clear Seed
+              </button>
+            </div>
+            <div id="seedStatus" class="mt-2 text-xs text-slate-400"></div>
           </div>
-          <div class="toolbar" style="margin-top: 10px;">
-            <button id="populateScanBtn" class="primary">Populate Cache &amp; Scan</button>
-            <button id="clearSeedBtn">Clear Seed</button>
-          </div>
-          <div id="seedStatus" class="hint"></div>
         </div>
       </div>
 
-      <div>
-        <div class="card">
-          <label id="qualifiedHeading">Qualified Picks (0)</label>
-          <div id="qualifiedList">
-            <div class="empty-state">No matches met all qualification thresholds for this scan.</div>
+      <!-- Right Column: Qualified Picks Only (Never Displays Raw Seed Lines) -->
+      <div class="lg:col-span-5">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 id="qualifiedHeading" class="text-sm font-semibold text-white">Qualified Picks (0)</h2>
+            <span id="copyFeedback" class="text-xs text-emerald-400"></span>
+          </div>
+          <div id="qualifiedList" class="space-y-2.5">
+            <div class="text-sm text-slate-400 py-6 text-center rounded-xl bg-slate-950 border border-slate-800/80 px-3">
+              No matches met all qualification thresholds for this scan.
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Non-blocking status message box -->
+  <div id="toastBox" class="hidden fixed bottom-4 right-4 max-w-sm rounded-xl bg-slate-800 text-slate-100 border border-slate-600 px-4 py-2.5 text-xs sm:text-sm shadow-lg z-50"></div>
+
   <script>
+    // Preserved qualification rules and thresholds
     const FB_RULES = {
       MIN_ODDS: 1.28,
       MIN_SPREAD_1X: 2,
@@ -315,6 +200,77 @@
       MIN_PROB: 68,
       HIGH_CONF: 78
     };
+
+    const STORAGE_KEYS = {
+      fbCache: "ms_scanner_v65_fb_cache",
+      fbElo: "ms_scanner_v65_fb_elo",
+      bbCache: "ms_scanner_v65_bb_cache",
+      tnElo: "ms_scanner_v65_tn_elo",
+      inputs: "ms_scanner_v65_saved_inputs"
+    };
+
+    // Verified 2026/2027 league standings pre-cached on load when team entries are missing
+    const VERIFIED_2026_2027_STANDINGS = [
+      // ENGLAND: Championship
+      { name: "Middlesbrough", gd: 16, gp: 21, pts: 42, pos: 1, elo: null },
+      { name: "Wolves", gd: 16, gp: 21, pts: 42, pos: 2, elo: null },
+      { name: "Stoke", gd: 7, gp: 21, pts: 41, pos: 3, elo: null },
+      { name: "West Brom", gd: 12, gp: 21, pts: 39, pos: 4, elo: null },
+      { name: "Birmingham", gd: 13, gp: 21, pts: 36, pos: 5, elo: null },
+      { name: "Swansea", gd: 7, gp: 21, pts: 34, pos: 6, elo: null },
+      { name: "Southampton", gd: 12, gp: 21, pts: 32, pos: 7, elo: null },
+      { name: "QPR", gd: 6, gp: 21, pts: 32, pos: 9, elo: null },
+      { name: "West Ham", gd: 14, gp: 21, pts: 31, pos: 10, elo: null },
+      { name: "Bolton", gd: -5, gp: 21, pts: 30, pos: 11, elo: null },
+      { name: "Norwich", gd: 9, gp: 21, pts: 29, pos: 12, elo: null },
+      { name: "Wrexham", gd: 1, gp: 21, pts: 29, pos: 13, elo: null },
+      { name: "Portsmouth", gd: 0, gp: 21, pts: 29, pos: 14, elo: null },
+      { name: "Blackburn", gd: -2, gp: 21, pts: 29, pos: 15, elo: null },
+      { name: "Charlton", gd: -9, gp: 21, pts: 24, pos: 17, elo: null },
+      { name: "Millwall", gd: -6, gp: 21, pts: 23, pos: 18, elo: null },
+      { name: "Lincoln", gd: -15, gp: 21, pts: 20, pos: 19, elo: null },
+      { name: "Bristol City", gd: -18, gp: 21, pts: 19, pos: 20, elo: null },
+      { name: "Derby", gd: -17, gp: 21, pts: 18, pos: 21, elo: null },
+      { name: "Watford", gd: -17, gp: 21, pts: 17, pos: 22, elo: null },
+      { name: "Burnley", gd: -13, gp: 21, pts: 16, pos: 23, elo: null },
+      { name: "Preston", gd: -16, gp: 21, pts: 14, pos: 24, elo: null },
+
+      // SPAIN: LaLiga2
+      { name: "Almeria", gd: 15, gp: 18, pts: 39, pos: 2, elo: null },
+      { name: "Girona", gd: 13, gp: 17, pts: 30, pos: 4, elo: null },
+      { name: "Burgos CF", gd: 2, gp: 17, pts: 30, pos: 5, elo: null },
+      { name: "Cordoba", gd: 8, gp: 17, pts: 29, pos: 6, elo: null },
+      { name: "Las Palmas", gd: -1, gp: 18, pts: 27, pos: 9, elo: null },
+      { name: "Valladolid", gd: 1, gp: 17, pts: 22, pos: 13, elo: null },
+      { name: "Sabadell", gd: -1, gp: 18, pts: 22, pos: 14, elo: null },
+      { name: "Real Sociedad B", gd: -11, gp: 18, pts: 16, pos: 20, elo: null },
+      { name: "Ceuta", gd: -25, gp: 18, pts: 16, pos: 22, elo: null },
+
+      // GERMANY: 2. Bundesliga
+      { name: "Hertha", gd: 24, gp: 15, pts: 39, pos: 1, elo: null },
+      { name: "Magdeburg", gd: 16, gp: 15, pts: 30, pos: 2, elo: null },
+      { name: "Wolfsburg", gd: 12, gp: 15, pts: 26, pos: 3, elo: null },
+      { name: "Bochum", gd: 2, gp: 15, pts: 23, pos: 6, elo: null },
+      { name: "Bielefeld", gd: 1, gp: 15, pts: 20, pos: 7, elo: null },
+      { name: "Dresden", gd: -1, gp: 15, pts: 19, pos: 8, elo: null },
+      { name: "St. Pauli", gd: -1, gp: 15, pts: 19, pos: 9, elo: null },
+      { name: "KSC", gd: -16, gp: 15, pts: 12, pos: 18, elo: null },
+
+      // ITALY: Serie B
+      { name: "Palermo", gd: 17, gp: 17, pts: 38, pos: 1, elo: null },
+      { name: "Modena", gd: 17, gp: 17, pts: 36, pos: 2, elo: null },
+      { name: "Mantova", gd: 14, gp: 17, pts: 33, pos: 3, elo: null },
+      { name: "Ascoli", gd: 12, gp: 17, pts: 31, pos: 4, elo: null },
+      { name: "Padova", gd: -10, gp: 17, pts: 17, pos: 17, elo: null },
+      { name: "Vicenza", gd: -16, gp: 17, pts: 12, pos: 19, elo: null },
+      { name: "Empoli", gd: -16, gp: 17, pts: 11, pos: 20, elo: null },
+
+      // Baseline reference matchups
+      { name: "Bayer Leverkusen", gd: 13, gp: 14, pts: 28, pos: 3, elo: 1710 },
+      { name: "Eintracht Frankfurt", gd: -3, gp: 14, pts: 20, pos: 9, elo: 1540 },
+      { name: "Almere City", gd: 18, gp: 18, pts: 36, pos: 1, elo: 1621 },
+      { name: "Vitesse", gd: -4, gp: 18, pts: 20, pos: 14, elo: 1460 }
+    ];
 
     const SPORTSDB_FB_FEEDS = [
       { id: "4328", league: "ENGLAND: Premier League" },
@@ -363,21 +319,15 @@
       "inter", "youth", "reserves", "women", "ladies", "u18", "u19", "u20", "u21", "u23"
     ]);
 
-    const BASE_FB_SEED = {
-      "bayer leverkusen": { name: "Bayer Leverkusen", gd: 13, gp: 14, pts: 28, pos: 3, elo: 1710 },
-      "eintracht frankfurt": { name: "Eintracht Frankfurt", gd: -3, gp: 14, pts: 20, pos: 9, elo: 1540 },
-      "almere city": { name: "Almere City", gd: 18, gp: 18, pts: 36, pos: 1, elo: 1621 },
-      "vitesse": { name: "Vitesse", gd: -4, gp: 18, pts: 20, pos: 14, elo: 1460 }
-    };
-
-    let activeSport = "football";
+    let activeTab = "football"; // "all" | "football" | "basketball" | "tennis"
+    let activeInputSport = "football"; // "football" | "basketball" | "tennis"
     let fbCache = {};
     let fbElo = {};
     let bbCache = {};
     let tnElo = {};
     let lastDiag = null;
 
-    const savedInputs = {
+    let savedInputs = {
       football: "",
       basketball: "",
       tennis: ""
@@ -389,15 +339,41 @@
       tennis: []
     };
 
-    function initCaches() {
-      fbCache = {};
-      fbElo = {};
-      Object.entries(BASE_FB_SEED).forEach(([key, val]) => {
-        fbCache[key] = { ...val };
-        if (typeof val.elo === "number") fbElo[key] = val.elo;
-      });
-      bbCache = {};
-      tnElo = {};
+    function showToast(message) {
+      const box = document.getElementById("toastBox");
+      if (!box) return;
+      box.textContent = message;
+      box.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        box.classList.add("hidden");
+      }, 2800);
+    }
+
+    function readStorageJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        return JSON.parse(raw);
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function writeStorageJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (_) {
+        // Ignore storage quota or private mode restrictions
+      }
+    }
+
+    function persistCaches() {
+      writeStorageJson(STORAGE_KEYS.fbCache, fbCache);
+      writeStorageJson(STORAGE_KEYS.fbElo, fbElo);
+      writeStorageJson(STORAGE_KEYS.bbCache, bbCache);
+      writeStorageJson(STORAGE_KEYS.tnElo, tnElo);
+      writeStorageJson(STORAGE_KEYS.inputs, savedInputs);
     }
 
     function stripDiacritics(str) {
@@ -407,7 +383,7 @@
     }
 
     function fbNormalize(rawName) {
-      let s = stripDiacritics(String(rawName || "").toLowerCase())
+      const s = stripDiacritics(String(rawName || "").toLowerCase())
         .replace(/\([^)]*\)/g, " ")
         .replace(/\b(w|women|ladies|u18|u19|u20|u21|u23|ii|b)\b$/g, " ")
         .replace(/^1\.\s*/g, "")
@@ -421,6 +397,60 @@
         .filter(tok => tok && !GENERIC_CLUB_WORDS.has(tok));
 
       return cleanedTokens.length > 0 ? cleanedTokens.join(" ") : s;
+    }
+
+    // Automatically pre-cache verified 2026/2027 standings into localStorage on load when missing
+    function preCacheMissingStandings() {
+      let addedCount = 0;
+
+      for (const item of VERIFIED_2026_2027_STANDINGS) {
+        const key = fbNormalize(item.name);
+        if (!key) continue;
+        if (!fbCache[key]) {
+          fbCache[key] = {
+            name: item.name,
+            gd: item.gd,
+            gp: item.gp,
+            pts: item.pts,
+            pos: item.pos,
+            elo: typeof item.elo === "number" ? item.elo : 1500
+          };
+          if (typeof item.elo === "number") {
+            fbElo[key] = item.elo;
+          }
+          addedCount++;
+        } else if (typeof item.elo === "number" && typeof fbElo[key] !== "number") {
+          fbElo[key] = item.elo;
+          fbCache[key].elo = item.elo;
+        }
+      }
+
+      return addedCount;
+    }
+
+    function initCaches(forceReset = false) {
+      if (forceReset) {
+        fbCache = {};
+        fbElo = {};
+        bbCache = {};
+        tnElo = {};
+      } else {
+        fbCache = readStorageJson(STORAGE_KEYS.fbCache, {}) || {};
+        fbElo = readStorageJson(STORAGE_KEYS.fbElo, {}) || {};
+        bbCache = readStorageJson(STORAGE_KEYS.bbCache, {}) || {};
+        tnElo = readStorageJson(STORAGE_KEYS.tnElo, {}) || {};
+        const storedInputs = readStorageJson(STORAGE_KEYS.inputs, null);
+        if (storedInputs && typeof storedInputs === "object") {
+          savedInputs = {
+            football: String(storedInputs.football || ""),
+            basketball: String(storedInputs.basketball || ""),
+            tennis: String(storedInputs.tennis || "")
+          };
+        }
+      }
+
+      preCacheMissingStandings();
+      persistCaches();
     }
 
     function fbLookup(rawName) {
@@ -521,8 +551,8 @@
       if (!(hGd >= 0 && aGd < 0)) return null;
 
       const gdSpread = hGd - aGd;
-      const hElo = typeof homeObj.elo === "number" ? homeObj.elo : fbElo[fbNormalize(homeObj.name)] ?? 1500;
-      const aElo = typeof awayObj.elo === "number" ? awayObj.elo : fbElo[fbNormalize(awayObj.name)] ?? 1500;
+      const hElo = typeof homeObj.elo === "number" ? homeObj.elo : (fbElo[fbNormalize(homeObj.name)] ?? 1500);
+      const aElo = typeof awayObj.elo === "number" ? awayObj.elo : (fbElo[fbNormalize(awayObj.name)] ?? 1500);
 
       const gdProbRaw = 50 + gdSpread * 2.2 + (hGd * 0.6);
       const gdProb = Math.max(52, Math.min(95, gdProbRaw));
@@ -796,15 +826,14 @@
               const key = fbNormalize(item.team);
               if (!key) continue;
               if (sport === "football") {
-                const entry = {
+                fbCache[key] = {
                   name: String(item.team).trim(),
                   gd: Number(item.gd ?? 0),
                   gp: Number(item.gp ?? 0),
                   pts: Number(item.pts ?? 0),
                   pos: Number(item.pos ?? 0),
-                  elo: typeof item.elo === "number" ? item.elo : 1500
+                  elo: typeof item.elo === "number" ? item.elo : (fbElo[key] ?? 1500)
                 };
-                fbCache[key] = entry;
                 if (typeof item.elo === "number") fbElo[key] = item.elo;
                 added++;
               } else if (sport === "basketball") {
@@ -819,7 +848,7 @@
               }
             }
           } catch (_) {
-            // Ignore malformed JSON line
+            // Skip malformed JSON line cleanly
           }
           continue;
         }
@@ -836,7 +865,8 @@
             const gp = cols[2] !== undefined && cols[2] !== "" ? Number(cols[2]) : 0;
             const pts = cols[3] !== undefined && cols[3] !== "" ? Number(cols[3]) : 0;
             const pos = cols[4] !== undefined && cols[4] !== "" ? Number(cols[4]) : 0;
-            const elo = cols[5] !== undefined && cols[5] !== "" ? Number(cols[5]) : 1500;
+            const hasElo = cols[5] !== undefined && cols[5] !== "" && !Number.isNaN(Number(cols[5]));
+            const elo = hasElo ? Number(cols[5]) : (fbElo[key] ?? 1500);
 
             fbCache[key] = {
               name: teamName,
@@ -844,9 +874,9 @@
               gp: Number.isNaN(gp) ? 0 : gp,
               pts: Number.isNaN(pts) ? 0 : pts,
               pos: Number.isNaN(pos) ? 0 : pos,
-              elo: Number.isNaN(elo) ? 1500 : elo
+              elo
             };
-            if (!Number.isNaN(elo)) fbElo[key] = elo;
+            if (hasElo) fbElo[key] = elo;
             added++;
           } else if (sport === "basketball") {
             const net = cols[1] !== undefined && cols[1] !== "" ? Number(cols[1]) : 0;
@@ -860,6 +890,7 @@
         }
       }
 
+      persistCaches();
       return added;
     }
 
@@ -893,7 +924,7 @@
             syncedTeams++;
           }
         } catch (_) {
-          // Continue if network/feed is unavailable
+          // Continue if network or feed endpoint is unavailable
         }
       }
 
@@ -935,10 +966,11 @@
             }
           }
         } catch (_) {
-          // Continue if network/feed is unavailable
+          // Continue if network or feed endpoint is unavailable
         }
       }
 
+      persistCaches();
       return syncedTeams;
     }
 
@@ -948,6 +980,17 @@
         return list.filter(item => item.prob >= FB_RULES.HIGH_CONF);
       }
       return list;
+    }
+
+    function getVisibleQualifiedList() {
+      const fb = filterByMode(qualifiedBySport.football);
+      const bb = filterByMode(qualifiedBySport.basketball);
+      const tn = filterByMode(qualifiedBySport.tennis);
+
+      if (activeTab === "all") return [...fb, ...bb, ...tn];
+      if (activeTab === "football") return fb;
+      if (activeTab === "basketball") return bb;
+      return tn;
     }
 
     function renderAll() {
@@ -962,28 +1005,28 @@
         fbFiltered.length + bbFiltered.length + tnFiltered.length
       );
 
-      const currentList = activeSport === "football"
-        ? fbFiltered
-        : activeSport === "basketball"
-          ? bbFiltered
-          : tnFiltered;
+      const fbTeamCount = Object.keys(fbCache).length;
+      const eloCount = Object.keys(fbElo).length;
+      document.getElementById("cacheBadge").textContent =
+        `${fbTeamCount} football teams cached \u2022 ${eloCount} Elo`;
 
-      document.getElementById("qualifiedHeading").textContent = `Qualified Picks (${currentList.length})`;
+      const visibleList = getVisibleQualifiedList();
+      document.getElementById("qualifiedHeading").textContent = `Qualified Picks (${visibleList.length})`;
 
       const listEl = document.getElementById("qualifiedList");
-      if (currentList.length === 0) {
-        listEl.innerHTML = `<div class="empty-state">No matches met all qualification thresholds for this scan.</div>`;
+      if (visibleList.length === 0) {
+        listEl.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center rounded-xl bg-slate-950 border border-slate-800/80 px-3">No matches met all qualification thresholds for this scan.</div>`;
       } else {
-        listEl.innerHTML = currentList.map(item => {
+        listEl.innerHTML = visibleList.map(item => {
           const gdPart = item.sport === "football"
             ? ` &bull; GD ${item.hGd >= 0 ? "+" + item.hGd : item.hGd} vs ${item.aGd >= 0 ? "+" + item.aGd : item.aGd}`
             : "";
           const eloPart = ` &bull; Elo ${item.hElo} vs ${item.aElo}`;
           const timePart = item.kickoff ? `${item.kickoff} &bull; ` : "";
           return `
-            <div class="pick-item">
-              <div class="pick-title">${item.home} vs ${item.away} @${item.market}:${item.odd.toFixed(2)} (${item.prob}%)</div>
-              <div class="pick-meta">${timePart}${item.league}${gdPart}${eloPart}</div>
+            <div class="rounded-xl bg-slate-950 border border-slate-800 border-l-4 border-l-emerald-500 p-3">
+              <div class="text-sm font-semibold text-white">${item.home} vs ${item.away} @${item.market}:${item.odd.toFixed(2)} (${item.prob}%)</div>
+              <div class="text-xs text-slate-400 mt-1">${timePart}${item.league}${gdPart}${eloPart}</div>
             </div>
           `;
         }).join("");
@@ -998,82 +1041,118 @@
       }
     }
 
-    function runScanForCurrentText() {
-      const text = document.getElementById("pasteInput").value;
-      savedInputs[activeSport] = text;
+    function runScanForSport(sport, text) {
+      const cleanText = String(text || "");
+      savedInputs[sport] = cleanText;
+      persistCaches();
 
-      let result;
-      if (activeSport === "football") {
-        result = scanFootballText(text);
-        qualifiedBySport.football = result.qualified;
-      } else if (activeSport === "basketball") {
-        result = scanBasketballText(text);
-        qualifiedBySport.basketball = result.qualified;
-      } else {
-        result = scanTennisText(text);
-        qualifiedBySport.tennis = result.qualified;
+      if (sport === "football") {
+        const res = scanFootballText(cleanText);
+        qualifiedBySport.football = res.qualified;
+        return res.diag;
       }
+      if (sport === "basketball") {
+        const res = scanBasketballText(cleanText);
+        qualifiedBySport.basketball = res.qualified;
+        return res.diag;
+      }
+      const res = scanTennisText(cleanText);
+      qualifiedBySport.tennis = res.qualified;
+      return res.diag;
+    }
 
-      lastDiag = result.diag;
+    function runScanForCurrentInput() {
+      const text = document.getElementById("pasteInput").value;
+      lastDiag = runScanForSport(activeInputSport, text);
       renderAll();
     }
 
-    function updateSeedStatus(prefixMsg) {
-      const fbTeams = Object.keys(fbCache).length;
-      const eloCount = Object.keys(fbElo).length;
-      const qualLen = qualifiedBySport[activeSport].length;
-      document.getElementById("seedStatus").textContent =
-        `${prefixMsg} (${fbTeams} football teams in cache • ${eloCount} Elo) • ${qualLen} qualified.`;
+    function setActiveTab(tabName) {
+      savedInputs[activeInputSport] = document.getElementById("pasteInput").value;
+      persistCaches();
+
+      activeTab = tabName;
+      if (tabName === "football" || tabName === "basketball" || tabName === "tennis") {
+        activeInputSport = tabName;
+        document.getElementById("pasteInput").value = savedInputs[activeInputSport] || "";
+      }
+
+      const labelMap = {
+        all: `Combined View (${activeInputSport.charAt(0).toUpperCase() + activeInputSport.slice(1)} Input Active)`,
+        football: "Football Fixture / Odds Input",
+        basketball: "Basketball Fixture / Odds Input",
+        tennis: "Tennis Fixture / Odds Input"
+      };
+      document.getElementById("pasteLabel").textContent = labelMap[tabName] || "Fixture / Odds Input";
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const isSelected = btn.dataset.tab === tabName;
+        btn.className = isSelected
+          ? "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500 text-slate-950 border border-sky-400 transition"
+          : "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition";
+      });
+
+      renderAll();
     }
+
+    // Toggle collapsible seeding panel without exposing seed lines in results
+    document.getElementById("toggleSeedPanelBtn").addEventListener("click", () => {
+      const btn = document.getElementById("toggleSeedPanelBtn");
+      const body = document.getElementById("seedPanelBody");
+      const icon = document.getElementById("seedToggleIcon");
+      const expanded = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", String(!expanded));
+      body.classList.toggle("hidden", expanded);
+      icon.textContent = expanded ? "Expand" : "Collapse";
+    });
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        savedInputs[activeSport] = document.getElementById("pasteInput").value;
-        activeSport = btn.dataset.sport;
-
-        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-
-        const labels = {
-          football: "Football Fixture / Odds Input",
-          basketball: "Basketball Fixture / Odds Input",
-          tennis: "Tennis Fixture / Odds Input"
-        };
-        document.getElementById("pasteLabel").textContent = labels[activeSport];
-        document.getElementById("pasteInput").value = savedInputs[activeSport] || "";
-        renderAll();
+        setActiveTab(btn.dataset.tab);
       });
+    });
+
+    document.getElementById("scanNowBtn").addEventListener("click", () => {
+      runScanForCurrentInput();
+      showToast("Scanned fixtures against cached standings");
+    });
+
+    document.getElementById("scanCachedBtn").addEventListener("click", () => {
+      runScanForCurrentInput();
+      showToast("Scanned cached data");
+    });
+
+    document.getElementById("syncScanBtn").addEventListener("click", async () => {
+      showToast("Syncing standings feeds...");
+      await syncExternalFootballFeeds();
+      runScanForCurrentInput();
+      showToast("Synced feeds and scanned qualified picks");
+    });
+
+    document.getElementById("scanAllSportsBtn").addEventListener("click", () => {
+      savedInputs[activeInputSport] = document.getElementById("pasteInput").value;
+      const dFb = runScanForSport("football", savedInputs.football);
+      const dBb = runScanForSport("basketball", savedInputs.basketball);
+      const dTn = runScanForSport("tennis", savedInputs.tennis);
+
+      lastDiag = {
+        totalFixtures: dFb.totalFixtures + dBb.totalFixtures + dTn.totalFixtures,
+        missingStandingsCount: dFb.missingStandingsCount + dBb.missingStandingsCount + dTn.missingStandingsCount,
+        noOddsCount: dFb.noOddsCount + dBb.noOddsCount + dTn.noOddsCount,
+        blockedLeagueCount: dFb.blockedLeagueCount + dBb.blockedLeagueCount + dTn.blockedLeagueCount,
+        belowGateCount: dFb.belowGateCount + dBb.belowGateCount + dTn.belowGateCount
+      };
+      renderAll();
+      showToast("Scanned all saved sports");
     });
 
     document.getElementById("populateScanBtn").addEventListener("click", () => {
       const seedText = document.getElementById("seedInput").value;
-      const added = parseSeedRows(seedText, activeSport);
-      runScanForCurrentText();
-      updateSeedStatus(`Populated ${added} ${activeSport} entries`);
-    });
-
-    document.getElementById("scanCachedBtn").addEventListener("click", () => {
-      runScanForCurrentText();
-      updateSeedStatus("Scanned cached data");
-    });
-
-    document.getElementById("syncScanBtn").addEventListener("click", async () => {
-      document.getElementById("seedStatus").textContent = "Syncing external standings feeds...";
-      const synced = await syncExternalFootballFeeds();
-      runScanForCurrentText();
-      updateSeedStatus(`Synced ${synced} feed entries`);
-    });
-
-    document.getElementById("scanAllSportsBtn").addEventListener("click", () => {
-      const prevSport = activeSport;
-      savedInputs[activeSport] = document.getElementById("pasteInput").value;
-      for (const sp of ["football", "basketball", "tennis"]) {
-        if (sp === "football") qualifiedBySport.football = scanFootballText(savedInputs.football).qualified;
-        if (sp === "basketball") qualifiedBySport.basketball = scanBasketballText(savedInputs.basketball).qualified;
-        if (sp === "tennis") qualifiedBySport.tennis = scanTennisText(savedInputs.tennis).qualified;
-      }
-      activeSport = prevSport;
-      renderAll();
+      const added = parseSeedRows(seedText, activeInputSport);
+      runScanForCurrentInput();
+      document.getElementById("seedStatus").textContent =
+        `Imported ${added} ${activeInputSport} entries into localStorage cache.`;
+      showToast(`Imported ${added} ${activeInputSport} entries`);
     });
 
     document.getElementById("clearSeedBtn").addEventListener("click", () => {
@@ -1083,35 +1162,61 @@
 
     document.getElementById("clearInputBtn").addEventListener("click", () => {
       document.getElementById("pasteInput").value = "";
-      savedInputs[activeSport] = "";
-      qualifiedBySport[activeSport] = [];
+      savedInputs[activeInputSport] = "";
+      qualifiedBySport[activeInputSport] = [];
       lastDiag = null;
+      persistCaches();
       renderAll();
     });
 
     document.getElementById("resetCacheBtn").addEventListener("click", () => {
-      initCaches();
-      renderAll();
-      updateSeedStatus("Cache reset to baseline seed");
+      initCaches(true);
+      runScanForCurrentInput();
+      showToast("Cache reset and verified 2026/2027 standings re-applied");
     });
 
     document.getElementById("modeSelect").addEventListener("change", renderAll);
 
     document.getElementById("copyBtn").addEventListener("click", () => {
-      const combined = [
-        ...filterByMode(qualifiedBySport.football),
-        ...filterByMode(qualifiedBySport.basketball),
-        ...filterByMode(qualifiedBySport.tennis)
-      ];
-      const text = combined
+      const list = getVisibleQualifiedList();
+      const text = list
         .map(x => `${x.home} vs ${x.away} @${x.market}:${x.odd.toFixed(2)} (${x.prob}%)`)
         .join("\n");
-      if (navigator.clipboard && text) {
-        navigator.clipboard.writeText(text).catch(() => {});
+
+      if (!text) {
+        showToast("No qualified picks to copy");
+        return;
+      }
+
+      let copied = false;
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (_) {
+        copied = false;
+      }
+
+      if (copied) {
+        document.getElementById("copyFeedback").textContent = `Copied ${list.length}`;
+        showToast(`Copied ${list.length} qualified picks`);
+        setTimeout(() => {
+          document.getElementById("copyFeedback").textContent = "";
+        }, 2500);
+      } else {
+        showToast("Copy unavailable in this browser context");
       }
     });
 
-    initCaches();
+    // Initialize localStorage cache and pre-cache missing verified 2026/2027 entries on load
+    initCaches(false);
+    document.getElementById("pasteInput").value = savedInputs[activeInputSport] || "";
     renderAll();
   </script>
 </body>
