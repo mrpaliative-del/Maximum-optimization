@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v6.3)</title>
+  <title>Multi-Sport Match Scanner (v6.4)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v6.3)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v6.4)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Men &amp; Women • Shrinkage + Margin + Odds &ge; 1.30) &bull; Tennis (Men Singles No-Vig &ge; 1.30)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -228,9 +228,9 @@
     (function () {
       const FB_STORAGE_KEY = "multisport_v43_fb_standings";
       const BB_STORAGE_KEY = "multisport_v43_bb_standings";
-      const FB_ELO_KEY = "multisport_v63_fb_elo";
-      const BB_ELO_KEY = "multisport_v63_bb_elo";
-      const TN_ELO_KEY = "multisport_v63_tn_elo";
+      const FB_ELO_KEY = "multisport_v64_fb_elo";
+      const BB_ELO_KEY = "multisport_v64_bb_elo";
+      const TN_ELO_KEY = "multisport_v64_tn_elo";
       const CACHE_TTL_MS = 30 * 60 * 1000;
 
       let activeSport = "football";
@@ -385,20 +385,39 @@
       const SPORTSDB_FB_FEEDS = [
         { id: "4328", label: "ENGLAND: Premier League" },
         { id: "4329", label: "ENGLAND: Championship" },
+        { id: "4396", label: "ENGLAND: League One" },
+        { id: "4397", label: "ENGLAND: League Two" },
+        { id: "4398", label: "ENGLAND: National League" },
         { id: "4335", label: "SPAIN: LaLiga" },
+        { id: "4400", label: "SPAIN: LaLiga2" },
         { id: "4332", label: "ITALY: Serie A" },
+        { id: "4394", label: "ITALY: Serie B" },
         { id: "4331", label: "GERMANY: Bundesliga" },
+        { id: "4399", label: "GERMANY: 2. Bundesliga" },
         { id: "4334", label: "FRANCE: Ligue 1" },
+        { id: "4401", label: "FRANCE: Ligue 2" },
         { id: "4337", label: "NETHERLANDS: Eredivisie" },
+        { id: "4403", label: "NETHERLANDS: Eerste Divisie" },
         { id: "4344", label: "PORTUGAL: Liga Portugal" },
         { id: "4338", label: "BELGIUM: Pro League" },
         { id: "4330", label: "SCOTLAND: Premiership" },
+        { id: "4395", label: "SCOTLAND: Championship" },
         { id: "4339", label: "TURKEY: Super Lig" },
+        { id: "4422", label: "POLAND: Ekstraklasa" },
+        { id: "4424", label: "AUSTRIA: Bundesliga" },
+        { id: "4425", label: "SWITZERLAND: Super League" },
+        { id: "4426", label: "DENMARK: Superliga" },
+        { id: "4427", label: "NORWAY: Eliteserien" },
+        { id: "4428", label: "SWEDEN: Allsvenskan" },
+        { id: "4429", label: "GREECE: Super League" },
         { id: "4351", label: "BRAZIL: Serie A" },
+        { id: "4404", label: "BRAZIL: Serie B" },
         { id: "4406", label: "ARGENTINA: Liga Profesional" },
         { id: "4346", label: "USA: MLS" },
+        { id: "4350", label: "MEXICO: Liga MX" },
         { id: "4668", label: "SAUDI ARABIA: Pro League" },
         { id: "4635", label: "JAPAN: J1 League" },
+        { id: "4356", label: "AUSTRALIA: A-League" },
         { id: "4480", label: "EUROPE: UEFA Champions League" },
         { id: "4481", label: "EUROPE: UEFA Europa League" },
         { id: "5071", label: "EUROPE: UEFA Conference League" }
@@ -582,11 +601,10 @@
               currentLeague = "__BLOCKED_CUP__";
               continue;
             }
-            if (line.includes(":") || /league|liga|serie|bundesliga|ligue|premiership|division|eredivisie|ekstraklasa|superliga|champions|europa|conference|libertadores|sudamericana|women|play/i.test(line)) {
+            if (line.includes(":") || /\b(league|liga|serie|bundesliga|ligue|premiership|championship|division|eredivisie|ekstraklasa|superliga|champions|europa|conference|libertadores|sudamericana|women|play)\b/i.test(line)) {
               currentLeague = line.replace(/\s+Standings$/i, "").trim();
-            } else {
-              currentLeague = "";
             }
+            // Keep currentLeague sticky across UI status lines (e.g. Halftime, Penalties, Draw, Set)
             continue;
           }
           if (/postponed/i.test(line)) continue;
@@ -645,12 +663,13 @@
           const gdProb = 1 / (1 + Math.exp(-z));
           const blendedProb = 0.75 * gdProb + 0.25 * eloProb;
           const pct = Math.max(62, Math.min(95, Math.round(blendedProb * 100)));
-          if (pct < 68) continue;
+          const isStraightOne = (spread >= 14 && (h.pos === null || h.pos <= 5));
+          if (isStraightOne ? pct < 68 : pct < 65) continue;
 
           const koMins = parseKickoffMinutes(fx.kickoff);
           if (koMins !== null && (koMins + 15) < getNowMinutes()) continue;
 
-          const market = (spread >= 14 && (h.pos === null || h.pos <= 5)) ? "1" : "1X";
+          const market = isStraightOne ? "1" : "1X";
           const hSign = h.gd > 0 ? `+${h.gd}` : `${h.gd}`;
           const aSign = a.gd > 0 ? `+${a.gd}` : `${a.gd}`;
           qualified.push({
@@ -1401,4 +1420,4 @@
     })();
   </script>
 </body>
-  </html>
+</html>
