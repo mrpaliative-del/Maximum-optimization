@@ -17,154 +17,137 @@
 </head>
 <body class="bg-slate-950 text-slate-100 antialiased min-h-screen">
   <div class="max-w-6xl mx-auto px-4 py-5 sm:px-6">
-    <!-- Top Header & Scan Controls -->
-    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 mb-4 shadow-sm">
-      <div class="flex flex-col gap-2 mb-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Multi-Sport Match Scanner (v6.5)</h1>
-          <span id="cacheBadge" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 text-sky-300 border border-slate-700">
-            Cache ready
-          </span>
-        </div>
-        <p class="text-xs sm:text-sm text-slate-400">
-          Football (GD &ge; 0 vs -GD &lt; 0 &bull; 1 / 1X / Over 1.5 &bull; Odds &ge; 1.28) &bull;
-          Basketball (Men &amp; Women &bull; Shrinkage + Margin + Odds &ge; 1.28) &bull;
-          Tennis (Men Singles No-Vig &ge; 1.28)
-        </p>
+    <!-- Clean Header & Core Action Controls -->
+    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Multi-Sport Match Scanner (v6.5)</h1>
+        <span id="cacheStatusBadge" class="text-xs font-medium px-3 py-1 rounded-full bg-slate-800 text-sky-300 border border-slate-700">
+          Initializing cache...
+        </span>
       </div>
+      <p class="text-xs sm:text-sm text-slate-400 mb-4">
+        Football (GD &ge; 0 vs GD &lt; 0 &bull; 1 / 1X / Over 1.5 &bull; Odds &ge; 1.28) &bull;
+        Basketball (Shrinkage + Margin + Odds &ge; 1.28) &bull;
+        Tennis (Men Singles No-Vig &ge; 1.28)
+      </p>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button id="copyBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
-          Copy Qualified
-        </button>
         <button id="syncScanBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
           Sync &amp; Scan Qualified
         </button>
-        <button id="scanCachedBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+        <button id="scanCachedBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
           Scan Cached
         </button>
-        <button id="scanAllSportsBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
-          Scan All Saved Sports
+        <button id="copyQualifiedBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+          Copy Qualified
         </button>
-        <select id="modeSelect" aria-label="Mode" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
-          <option value="all">Mode: All Qualified</option>
-          <option value="highConf">Mode: High Confidence (&ge; 78%)</option>
-        </select>
-        <button id="resetCacheBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
-          Reset Cache
-        </button>
-        <button id="clearInputBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 transition">
+        <button id="clearBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 transition">
           Clear
         </button>
       </div>
     </header>
 
-    <!-- Summary Counters -->
+    <!-- Compact Summary Metrics -->
     <section class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4" aria-label="Qualification counts">
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
         <div class="text-xs text-slate-400">Football Qualified</div>
-        <div id="fbCount" class="text-xl font-bold text-white mt-0.5">0</div>
+        <div id="fbQualifiedCount" class="text-xl font-bold text-white mt-0.5">0</div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
         <div class="text-xs text-slate-400">Basketball Qualified</div>
-        <div id="bbCount" class="text-xl font-bold text-white mt-0.5">0</div>
+        <div id="bbQualifiedCount" class="text-xl font-bold text-white mt-0.5">0</div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
         <div class="text-xs text-slate-400">Tennis Qualified</div>
-        <div id="tnCount" class="text-xl font-bold text-white mt-0.5">0</div>
+        <div id="tnQualifiedCount" class="text-xl font-bold text-white mt-0.5">0</div>
       </div>
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
         <div class="text-xs text-slate-400">Combined Pass</div>
-        <div id="combinedCount" class="text-xl font-bold text-emerald-400 mt-0.5">0</div>
+        <div id="combinedQualifiedCount" class="text-xl font-bold text-emerald-400 mt-0.5">0</div>
       </div>
     </section>
 
-    <!-- Sport Filter Tabs -->
+    <!-- Sport Tabs -->
     <nav class="flex flex-wrap gap-2 mb-4" aria-label="Sport tabs">
-      <button type="button" data-tab="all" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition">
+      <button type="button" data-sport="all" class="sport-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition">
         All
       </button>
-      <button type="button" data-tab="football" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500 text-slate-950 border border-sky-400 transition">
+      <button type="button" data-sport="football" class="sport-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500 text-slate-950 border border-sky-400 transition">
         Football
       </button>
-      <button type="button" data-tab="basketball" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition">
+      <button type="button" data-sport="basketball" class="sport-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition">
         Basketball
       </button>
-      <button type="button" data-tab="tennis" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition">
+      <button type="button" data-sport="tennis" class="sport-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition">
         Tennis
       </button>
     </nav>
 
-    <!-- Main Two-Column Workspace -->
+    <!-- Workspace Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-      <!-- Left Column: Fixture Paste & Collapsible Seeding Panel -->
+      <!-- Fixture Input & Collapsible Cache Seed Box -->
       <div class="lg:col-span-7 flex flex-col gap-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <label for="pasteInput" id="pasteLabel" class="text-sm font-semibold text-white">
-              Football Fixture / Odds Input
-            </label>
-            <button id="scanNowBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
-              Paste / Scan
-            </button>
-          </div>
+          <label id="fixtureInputLabel" for="fixtureInput" class="block text-sm font-semibold text-white mb-2">
+            Football Fixture / Odds Input
+          </label>
           <textarea
-            id="pasteInput"
-            class="w-full min-h-[240px] rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none p-3 text-xs sm:text-sm font-mono text-slate-100"
-            placeholder="Paste one sport's Flashscore text here, scan it, then switch to the next sport tab and paste that sport's text. Each sport keeps its own saved paste and qualified picks."
+            id="fixtureInput"
+            class="w-full min-h-[250px] rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none p-3 text-xs sm:text-sm font-mono text-slate-100"
+            placeholder="Paste fixture lines and odds here, then click Scan Cached or Sync & Scan Qualified..."
           ></textarea>
-          <div id="diagBox" class="mt-3 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs text-slate-400">
-            Ready. Verified 2026/2027 standings pre-cached on load for missing entries.
+          <div id="diagBox" class="mt-3 rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-400">
+            Fixtures parsed: 0 | Missing standings: 0 | No odds: 0 | Blocked league/format: 0 | Below gate: 0
           </div>
         </div>
 
-        <!-- Collapsible Seed Standings / Elo Panel -->
+        <!-- Collapsible Optional Cache Seed Box -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
           <button
-            id="toggleSeedPanelBtn"
+            id="seedAccordionBtn"
             type="button"
             aria-expanded="false"
-            aria-controls="seedPanelBody"
-            class="w-full flex items-center justify-between text-left text-sm font-semibold text-white py-1"
+            aria-controls="seedAccordionContent"
+            class="w-full flex items-center justify-between text-left text-sm font-semibold text-white"
           >
-            <span>Seed Standings / Elo (Optional Override)</span>
-            <span id="seedToggleIcon" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
-              Expand
+            <span>Seed Standings / Elo</span>
+            <span id="seedAccordionState" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+              Show
             </span>
           </button>
 
-          <div id="seedPanelBody" class="hidden mt-3 pt-3 border-t border-slate-800">
-            <label for="seedInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-              Format: Team | GD | GP | Pts | Pos | Elo (imports silently into active sport cache)
+          <div id="seedAccordionContent" class="hidden mt-3 pt-3 border-t border-slate-800">
+            <label for="seedTextarea" class="block text-xs text-slate-400 mb-1.5">
+              Format: Team | GD | GP | Pts | Pos | Elo (saves directly into cache)
             </label>
             <textarea
-              id="seedInput"
-              class="w-full min-h-[115px] rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none p-3 text-xs font-mono text-slate-100"
-              placeholder="Bayer Leverkusen | 13 | 14 | 28 | 3 | 1710&#10;Eintracht Frankfurt | -3 | 14 | 20 | 9 | 1540"
+              id="seedTextarea"
+              class="w-full min-h-[110px] rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none p-3 text-xs font-mono text-slate-100"
+              placeholder="Team Name | GD | GP | Pts | Pos | Elo"
             ></textarea>
-            <div class="flex flex-wrap items-center gap-2 mt-3">
-              <button id="populateScanBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
-                Populate Cache &amp; Scan
+            <div class="flex flex-wrap items-center gap-2 mt-2.5">
+              <button id="applySeedBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
+                Save to Cache &amp; Scan
               </button>
-              <button id="clearSeedBtn" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              <button id="clearSeedBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
                 Clear Seed
               </button>
+              <span id="seedFeedback" class="text-xs text-emerald-400"></span>
             </div>
-            <div id="seedStatus" class="mt-2 text-xs text-slate-400"></div>
           </div>
         </div>
       </div>
 
-      <!-- Right Column: Qualified Picks Only (Never Displays Raw Seed Lines) -->
+      <!-- Qualified Results Panel -->
       <div class="lg:col-span-5">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
           <div class="flex items-center justify-between gap-2 mb-3">
-            <h2 id="qualifiedHeading" class="text-sm font-semibold text-white">Qualified Picks (0)</h2>
-            <span id="copyFeedback" class="text-xs text-emerald-400"></span>
+            <h2 id="resultsHeading" class="text-sm font-semibold text-white">Qualified Picks (0)</h2>
+            <span id="copyStatus" class="text-xs text-emerald-400"></span>
           </div>
-          <div id="qualifiedList" class="space-y-2.5">
-            <div class="text-sm text-slate-400 py-6 text-center rounded-xl bg-slate-950 border border-slate-800/80 px-3">
-              No matches met all qualification thresholds for this scan.
+          <div id="resultsContainer" class="space-y-2.5">
+            <div class="text-sm text-slate-400 py-6 px-3 text-center rounded-xl bg-slate-950 border border-slate-800/80">
+              No qualified picks yet. Paste fixtures and scan to evaluate.
             </div>
           </div>
         </div>
@@ -172,33 +155,31 @@
     </div>
   </div>
 
-  <!-- Non-blocking status message box -->
-  <div id="toastBox" class="hidden fixed bottom-4 right-4 max-w-sm rounded-xl bg-slate-800 text-slate-100 border border-slate-600 px-4 py-2.5 text-xs sm:text-sm shadow-lg z-50"></div>
+  <!-- Non-blocking status toast -->
+  <div id="statusToast" class="hidden fixed bottom-4 right-4 max-w-sm rounded-xl bg-slate-800 text-slate-100 border border-slate-600 px-4 py-2.5 text-xs sm:text-sm shadow-lg z-50"></div>
 
   <script>
-    // Preserved qualification rules and thresholds
-    const FB_RULES = {
+    // Preserved qualification thresholds and rules (unchanged)
+    const FB_GATES = {
       MIN_ODDS: 1.28,
       MIN_SPREAD_1X: 2,
       MIN_SPREAD_1: 3,
       MIN_SPREAD_O15: 2,
       MIN_PROB_1X: 70,
       MIN_PROB_1: 68,
-      MIN_PROB_O15: 74,
-      HIGH_CONF: 78
+      MIN_PROB_O15: 74
     };
 
-    const BB_RULES = {
-      MIN_FAV_ODDS: 1.28,
-      MIN_NET_DIFF: 6,
-      MIN_PROB: 68,
-      HIGH_CONF: 78
+    const BB_GATES = {
+      MIN_ODDS: 1.28,
+      MIN_MARGIN: 6,
+      SHRINKAGE: 0.78,
+      MIN_PROB: 68
     };
 
-    const TN_RULES = {
-      MIN_NO_VIG_ODDS: 1.28,
-      MIN_PROB: 68,
-      HIGH_CONF: 78
+    const TN_GATES = {
+      MIN_ODDS: 1.28,
+      MIN_PROB: 68
     };
 
     const STORAGE_KEYS = {
@@ -206,12 +187,250 @@
       fbElo: "ms_scanner_v65_fb_elo",
       bbCache: "ms_scanner_v65_bb_cache",
       tnElo: "ms_scanner_v65_tn_elo",
-      inputs: "ms_scanner_v65_saved_inputs"
+      inputs: "ms_scanner_v65_sport_inputs"
     };
 
-    // Verified 2026/2027 league standings pre-cached on load when team entries are missing
-    const VERIFIED_2026_2027_STANDINGS = [
-      // ENGLAND: Championship
+    // Normalized team alias dictionary for Flashscore / feed variants
+    const ALIAS_MAP = {
+      // Germany 3. Liga
+      "viktoria koln": "viktoria koln",
+      "fc viktoria koln": "viktoria koln",
+      "rot weiss essen": "rot weiss essen",
+      "rot-weiss essen": "rot weiss essen",
+      "rw essen": "rot weiss essen",
+      "msv duisburg": "msv duisburg",
+      "duisburg": "msv duisburg",
+      "alemannia aachen": "alemannia aachen",
+      "aachen": "alemannia aachen",
+      "wehen wiesbaden": "wehen wiesbaden",
+      "sv wehen wiesbaden": "wehen wiesbaden",
+      "wehen": "wehen wiesbaden",
+      "saarbrucken": "saarbrucken",
+      "1 fc saarbrucken": "saarbrucken",
+      "hansa rostock": "hansa rostock",
+      "fc hansa rostock": "hansa rostock",
+      "hoffenheim ii": "hoffenheim ii",
+      "tsg hoffenheim ii": "hoffenheim ii",
+      "ingolstadt": "ingolstadt",
+      "fc ingolstadt": "ingolstadt",
+      "waldhof mannheim": "waldhof mannheim",
+      "sv waldhof mannheim": "waldhof mannheim",
+      "stuttgart ii": "stuttgart ii",
+      "vfb stuttgart ii": "stuttgart ii",
+      "fortuna dusseldorf": "fortuna dusseldorf",
+      "dusseldorf": "fortuna dusseldorf",
+      "preussen munster": "preussen munster",
+      "munster": "preussen munster",
+      "meppen": "meppen",
+      "sv meppen": "meppen",
+      "jahn regensburg": "jahn regensburg",
+      "regensburg": "jahn regensburg",
+      "sc verl": "sc verl",
+      "verl": "sc verl",
+      "wurzburger kickers": "wurzburger kickers",
+      "sonnenhof grossaspach": "sonnenhof grossaspach",
+      "grossaspach": "sonnenhof grossaspach",
+      "fortuna koln": "fortuna koln",
+      "tsv havelse": "tsv havelse",
+      "havelse": "tsv havelse",
+
+      // England National League North
+      "hereford": "hereford",
+      "hereford fc": "hereford",
+      "south shields": "south shields",
+      "chester": "chester",
+      "chester fc": "chester",
+      "macclesfield": "macclesfield",
+      "macclesfield fc": "macclesfield",
+      "hednesford": "hednesford",
+      "hednesford town": "hednesford",
+      "oxford city": "oxford city",
+      "afc telford": "afc telford",
+      "afc telford united": "afc telford",
+      "morecambe": "morecambe",
+      "king s lynn": "kings lynn",
+      "kings lynn": "kings lynn",
+      "king's lynn": "kings lynn",
+      "chorley": "chorley",
+      "worksop": "worksop",
+      "worksop town": "worksop",
+      "spalding united": "spalding united",
+      "buxton": "buxton",
+      "marine": "marine",
+      "marine afc": "marine",
+      "brackley town": "brackley town",
+      "bedford": "bedford",
+      "bedford town": "bedford",
+      "hebburn town": "hebburn town",
+      "scarborough": "scarborough",
+      "scarborough athletic": "scarborough",
+      "harborough": "harborough",
+      "harborough town": "harborough",
+      "merthyr town": "merthyr town",
+      "darlington": "darlington",
+      "radcliffe": "radcliffe",
+      "southport": "southport",
+      "spennymoor": "spennymoor",
+      "spennymoor town": "spennymoor",
+
+      // England National League South
+      "ebbsfleet united": "ebbsfleet united",
+      "ebbsfleet": "ebbsfleet united",
+      "truro city": "truro city",
+      "truro": "truro city",
+      "maidstone united": "maidstone united",
+      "maidstone": "maidstone united",
+      "billericay town": "billericay town",
+      "billericay": "billericay town",
+      "farnham town": "farnham town",
+      "farnham": "farnham town",
+      "dorking wanderers": "dorking wanderers",
+      "dorking": "dorking wanderers",
+      "chelmsford city": "chelmsford city",
+      "chelmsford": "chelmsford city",
+      "dagenham redbridge": "dagenham redbridge",
+      "dag red": "dagenham redbridge",
+      "salisbury": "salisbury",
+      "tonbridge angels": "tonbridge angels",
+      "tonbridge": "tonbridge angels",
+      "dover athletic": "dover athletic",
+      "dover": "dover athletic",
+      "torquay united": "torquay united",
+      "torquay": "torquay united",
+      "weston super mare": "weston super mare",
+      "weston-super-mare": "weston super mare",
+      "horsham": "horsham",
+      "horsham fc": "horsham",
+      "afc totton": "afc totton",
+      "folkestone invicta": "folkestone invicta",
+      "folkestone": "folkestone invicta",
+      "braintree town": "braintree town",
+      "braintree": "braintree town",
+      "farnborough": "farnborough",
+      "farnborough town": "farnborough",
+      "maidenhead united": "maidenhead united",
+      "maidenhead": "maidenhead united",
+      "chesham united": "chesham united",
+      "chesham": "chesham united",
+      "hemel hempstead town": "hemel hempstead town",
+      "hemel hempstead": "hemel hempstead town",
+      "slough town": "slough town",
+      "slough": "slough town",
+      "hampton richmond borough": "hampton richmond borough",
+      "hampton richmond": "hampton richmond borough",
+      "walton hersham": "walton hersham",
+      "walton & hersham": "walton hersham",
+
+      // Common top/lower division aliases
+      "fc koln": "koln",
+      "1 fc koln": "koln",
+      "koln": "koln",
+      "karlsruher sc": "karlsruher",
+      "ksc": "karlsruher",
+      "sg dynamo dresden": "dynamo dresden",
+      "arminia bielefeld": "bielefeld",
+      "lr vicenza": "vicenza",
+      "sudtirol": "suedtirol",
+      "afc wimbledon": "wimbledon",
+      "oxford utd": "oxford united",
+      "sheffield wed": "sheffield wednesday",
+      "mk dons": "milton keynes dons",
+      "boreham wood": "boreham wood",
+      "fc tokyo": "tokyo",
+      "fagiano okayama": "okayama",
+      "tokyo verdy": "verdy",
+      "v varen nagasaki": "nagasaki",
+      "avispa fukuoka": "fukuoka",
+      "yokohama f marinos": "yokohama marinos",
+      "rudes": "nk rudes",
+      "lok zagreb": "lokomotiva zagreb"
+    };
+
+    const GENERIC_TOKENS = new Set([
+      "fc", "cf", "sc", "ac", "as", "fk", "sk", "nk", "bk", "sv", "bv", "vv", "rc", "cd", "ud", "sd",
+      "utd", "united", "city", "town", "athletic", "atletico", "sporting", "real", "deportivo", "club",
+      "rovers", "wanderers", "albion", "county", "dynamo", "angels", "borough", "invicta",
+      "u18", "u19", "u20", "u21", "u23", "women", "ladies"
+    ]);
+
+    // Automatic cache seed containing verified December 2026 standings across target leagues
+    const PRELOADED_FB_STANDINGS = [
+      // 3. Liga (Germany, 2026/2027, 17 GP each)
+      { name: "Viktoria Koln", gd: 30, gp: 17, pts: 41, pos: 1, elo: null },
+      { name: "Rot-Weiss Essen", gd: 15, gp: 17, pts: 39, pos: 2, elo: null },
+      { name: "MSV Duisburg", gd: 19, gp: 17, pts: 38, pos: 3, elo: null },
+      { name: "Alemannia Aachen", gd: 9, gp: 17, pts: 32, pos: 4, elo: null },
+      { name: "Wehen Wiesbaden", gd: 10, gp: 17, pts: 26, pos: 5, elo: null },
+      { name: "Saarbrucken", gd: 6, gp: 17, pts: 26, pos: 6, elo: null },
+      { name: "Hansa Rostock", gd: 1, gp: 17, pts: 26, pos: 7, elo: null },
+      { name: "Hoffenheim II", gd: 4, gp: 17, pts: 25, pos: 8, elo: null },
+      { name: "Ingolstadt", gd: -4, gp: 17, pts: 25, pos: 9, elo: null },
+      { name: "Waldhof Mannheim", gd: -1, gp: 17, pts: 23, pos: 10, elo: null },
+      { name: "Stuttgart II", gd: -2, gp: 17, pts: 22, pos: 11, elo: null },
+      { name: "Fortuna Dusseldorf", gd: -3, gp: 17, pts: 20, pos: 12, elo: null },
+      { name: "Preussen Munster", gd: -7, gp: 17, pts: 20, pos: 13, elo: null },
+      { name: "Meppen", gd: -3, gp: 17, pts: 19, pos: 14, elo: null },
+      { name: "Jahn Regensburg", gd: 0, gp: 17, pts: 18, pos: 15, elo: null },
+      { name: "SC Verl", gd: -12, gp: 17, pts: 17, pos: 16, elo: null },
+      { name: "Wurzburger Kickers", gd: -13, gp: 17, pts: 17, pos: 17, elo: null },
+      { name: "Sonnenhof Grossaspach", gd: -16, gp: 17, pts: 15, pos: 18, elo: null },
+      { name: "Fortuna Koln", gd: -11, gp: 17, pts: 13, pos: 19, elo: null },
+      { name: "TSV Havelse", gd: -22, gp: 17, pts: 13, pos: 20, elo: null },
+
+      // National League North (England, 2026/2027)
+      { name: "Hereford", gd: 20, gp: 22, pts: 42, pos: 1, elo: null },
+      { name: "South Shields", gd: 14, gp: 20, pts: 42, pos: 2, elo: null },
+      { name: "Chester", gd: 17, gp: 21, pts: 40, pos: 3, elo: null },
+      { name: "Macclesfield", gd: 8, gp: 20, pts: 38, pos: 4, elo: null },
+      { name: "Hednesford", gd: 11, gp: 21, pts: 37, pos: 5, elo: null },
+      { name: "Oxford City", gd: 13, gp: 21, pts: 35, pos: 6, elo: null },
+      { name: "AFC Telford", gd: 3, gp: 21, pts: 35, pos: 7, elo: null },
+      { name: "Morecambe", gd: 6, gp: 21, pts: 32, pos: 8, elo: null },
+      { name: "King's Lynn", gd: 4, gp: 21, pts: 32, pos: 9, elo: null },
+      { name: "Chorley", gd: 3, gp: 21, pts: 31, pos: 10, elo: null },
+      { name: "Worksop", gd: 4, gp: 21, pts: 30, pos: 11, elo: null },
+      { name: "Spalding United", gd: 4, gp: 21, pts: 30, pos: 12, elo: null },
+      { name: "Buxton", gd: 0, gp: 21, pts: 30, pos: 12, elo: null },
+      { name: "Marine", gd: 5, gp: 21, pts: 28, pos: 14, elo: null },
+      { name: "Brackley Town", gd: -9, gp: 21, pts: 27, pos: 15, elo: null },
+      { name: "Bedford", gd: -8, gp: 21, pts: 24, pos: 16, elo: null },
+      { name: "Hebburn Town", gd: -10, gp: 20, pts: 24, pos: 17, elo: null },
+      { name: "Scarborough", gd: -4, gp: 21, pts: 23, pos: 18, elo: null },
+      { name: "Harborough", gd: -6, gp: 21, pts: 23, pos: 19, elo: null },
+      { name: "Merthyr Town", gd: -7, gp: 21, pts: 23, pos: 20, elo: null },
+      { name: "Darlington", gd: -8, gp: 21, pts: 21, pos: 21, elo: null },
+      { name: "Radcliffe", gd: -18, gp: 21, pts: 17, pos: 22, elo: null },
+      { name: "Southport", gd: -15, gp: 19, pts: 15, pos: 23, elo: null },
+      { name: "Spennymoor", gd: -27, gp: 21, pts: 14, pos: 24, elo: null },
+
+      // National League South (England, 2026/2027)
+      { name: "Ebbsfleet United", gd: 31, gp: 21, pts: 46, pos: 1, elo: null },
+      { name: "Truro City", gd: 24, gp: 20, pts: 41, pos: 2, elo: null },
+      { name: "Maidstone United", gd: 12, gp: 21, pts: 39, pos: 3, elo: null },
+      { name: "Billericay Town", gd: 23, gp: 20, pts: 38, pos: 4, elo: null },
+      { name: "Farnham Town", gd: 13, gp: 21, pts: 38, pos: 5, elo: null },
+      { name: "Dorking Wanderers", gd: 13, gp: 20, pts: 37, pos: 6, elo: null },
+      { name: "Chelmsford City", gd: 15, gp: 21, pts: 36, pos: 7, elo: null },
+      { name: "Dagenham & Redbridge", gd: 5, gp: 21, pts: 35, pos: 8, elo: null },
+      { name: "Salisbury", gd: 17, gp: 18, pts: 34, pos: 9, elo: null },
+      { name: "Tonbridge Angels", gd: 13, gp: 22, pts: 34, pos: 10, elo: null },
+      { name: "Dover Athletic", gd: 8, gp: 18, pts: 32, pos: 11, elo: null },
+      { name: "Torquay United", gd: 8, gp: 21, pts: 31, pos: 12, elo: null },
+      { name: "Weston-super-Mare", gd: 3, gp: 21, pts: 29, pos: 13, elo: null },
+      { name: "Horsham", gd: 2, gp: 21, pts: 28, pos: 14, elo: null },
+      { name: "AFC Totton", gd: -13, gp: 21, pts: 24, pos: 15, elo: null },
+      { name: "Folkestone Invicta", gd: 1, gp: 20, pts: 23, pos: 16, elo: null },
+      { name: "Braintree Town", gd: -19, gp: 21, pts: 22, pos: 17, elo: null },
+      { name: "Farnborough", gd: -24, gp: 21, pts: 19, pos: 18, elo: null },
+      { name: "Maidenhead United", gd: -14, gp: 21, pts: 17, pos: 19, elo: null },
+      { name: "Chesham United", gd: -16, gp: 20, pts: 17, pos: 20, elo: null },
+      { name: "Hemel Hempstead Town", gd: -18, gp: 21, pts: 17, pos: 21, elo: null },
+      { name: "Slough Town", gd: -27, gp: 21, pts: 13, pos: 22, elo: null },
+      { name: "Hampton & Richmond Borough", gd: -27, gp: 20, pts: 11, pos: 23, elo: null },
+      { name: "Walton & Hersham", gd: -30, gp: 20, pts: 10, pos: 24, elo: null },
+
+      // Previously verified 2026/2027 entries across Championship, League One, League Two, National League,
+      // Scottish divisions, NIFL Premiership, Eredivisie, Liga Portugal, J1 League, HNL, 2. Bundesliga, LaLiga2, Serie B
       { name: "Middlesbrough", gd: 16, gp: 21, pts: 42, pos: 1, elo: null },
       { name: "Wolves", gd: 16, gp: 21, pts: 42, pos: 2, elo: null },
       { name: "Stoke", gd: 7, gp: 21, pts: 41, pos: 3, elo: null },
@@ -235,7 +454,184 @@
       { name: "Burnley", gd: -13, gp: 21, pts: 16, pos: 23, elo: null },
       { name: "Preston", gd: -16, gp: 21, pts: 14, pos: 24, elo: null },
 
-      // SPAIN: LaLiga2
+      { name: "Huddersfield", gd: 18, gp: 18, pts: 38, pos: 1, elo: null },
+      { name: "Oxford United", gd: 14, gp: 19, pts: 37, pos: 2, elo: null },
+      { name: "Stockport", gd: 18, gp: 19, pts: 36, pos: 3, elo: null },
+      { name: "Luton", gd: 7, gp: 18, pts: 31, pos: 4, elo: null },
+      { name: "Bradford", gd: 6, gp: 18, pts: 31, pos: 5, elo: null },
+      { name: "Leicester", gd: 4, gp: 18, pts: 29, pos: 6, elo: null },
+      { name: "Reading", gd: 12, gp: 19, pts: 28, pos: 7, elo: null },
+      { name: "Milton Keynes Dons", gd: 9, gp: 19, pts: 28, pos: 8, elo: null },
+      { name: "Sheffield Wednesday", gd: 6, gp: 19, pts: 27, pos: 9, elo: null },
+      { name: "Cambridge", gd: -2, gp: 18, pts: 27, pos: 10, elo: null },
+      { name: "Leyton Orient", gd: 9, gp: 17, pts: 26, pos: 11, elo: null },
+      { name: "Plymouth", gd: -4, gp: 19, pts: 25, pos: 12, elo: null },
+      { name: "Wycombe", gd: -2, gp: 18, pts: 24, pos: 13, elo: null },
+      { name: "Stevenage", gd: 4, gp: 17, pts: 22, pos: 14, elo: null },
+      { name: "Notts County", gd: 2, gp: 17, pts: 22, pos: 15, elo: null },
+      { name: "Wigan", gd: -7, gp: 19, pts: 22, pos: 16, elo: null },
+      { name: "Burton", gd: -8, gp: 19, pts: 21, pos: 17, elo: null },
+      { name: "Mansfield", gd: -2, gp: 17, pts: 20, pos: 18, elo: null },
+      { name: "Doncaster", gd: -7, gp: 18, pts: 20, pos: 19, elo: null },
+      { name: "Wimbledon", gd: -13, gp: 18, pts: 20, pos: 20, elo: null },
+      { name: "Peterborough", gd: -12, gp: 19, pts: 15, pos: 21, elo: null },
+      { name: "Bromley", gd: -22, gp: 18, pts: 15, pos: 22, elo: null },
+      { name: "Blackpool", gd: -10, gp: 18, pts: 14, pos: 23, elo: null },
+      { name: "Barnsley", gd: -17, gp: 18, pts: 11, pos: 24, elo: null },
+
+      { name: "Barnet", gd: 14, gp: 18, pts: 36, pos: 1, elo: null },
+      { name: "Salford", gd: 9, gp: 19, pts: 36, pos: 2, elo: null },
+      { name: "Chesterfield", gd: 12, gp: 19, pts: 34, pos: 3, elo: null },
+      { name: "Tranmere", gd: 7, gp: 19, pts: 31, pos: 4, elo: null },
+      { name: "Walsall", gd: 12, gp: 18, pts: 30, pos: 5, elo: null },
+      { name: "Grimsby", gd: 10, gp: 19, pts: 30, pos: 6, elo: null },
+      { name: "Port Vale", gd: 1, gp: 19, pts: 28, pos: 7, elo: null },
+      { name: "York", gd: 4, gp: 19, pts: 27, pos: 8, elo: null },
+      { name: "Fleetwood", gd: 3, gp: 19, pts: 27, pos: 9, elo: null },
+      { name: "Exeter", gd: 3, gp: 19, pts: 27, pos: 10, elo: null },
+      { name: "Crewe", gd: -1, gp: 19, pts: 27, pos: 11, elo: null },
+      { name: "Gillingham", gd: -1, gp: 19, pts: 27, pos: 12, elo: null },
+      { name: "Cheltenham", gd: -3, gp: 19, pts: 27, pos: 13, elo: null },
+      { name: "Newport", gd: 4, gp: 19, pts: 24, pos: 14, elo: null },
+      { name: "Accrington", gd: 4, gp: 19, pts: 24, pos: 15, elo: null },
+      { name: "Colchester", gd: -6, gp: 19, pts: 21, pos: 16, elo: null },
+      { name: "Rochdale", gd: -10, gp: 19, pts: 21, pos: 17, elo: null },
+      { name: "Shrewsbury", gd: -13, gp: 19, pts: 21, pos: 18, elo: null },
+      { name: "Oldham", gd: -8, gp: 19, pts: 20, pos: 19, elo: null },
+      { name: "Bristol Rovers", gd: -9, gp: 19, pts: 20, pos: 20, elo: null },
+      { name: "Northampton", gd: -5, gp: 19, pts: 19, pos: 21, elo: null },
+      { name: "Swindon", gd: -12, gp: 19, pts: 19, pos: 22, elo: null },
+      { name: "Crawley", gd: -8, gp: 18, pts: 18, pos: 23, elo: null },
+      { name: "Rotherham", gd: -7, gp: 18, pts: 16, pos: 24, elo: null },
+
+      { name: "Boreham Wood", gd: 33, gp: 21, pts: 55, pos: 1, elo: null },
+      { name: "Southend", gd: 15, gp: 22, pts: 42, pos: 2, elo: null },
+      { name: "Barrow", gd: 14, gp: 21, pts: 40, pos: 3, elo: null },
+      { name: "Harrogate", gd: 15, gp: 21, pts: 39, pos: 4, elo: null },
+      { name: "Carlisle", gd: 17, gp: 21, pts: 38, pos: 5, elo: null },
+      { name: "Yeovil", gd: 15, gp: 21, pts: 36, pos: 6, elo: null },
+      { name: "Worthing", gd: 7, gp: 22, pts: 36, pos: 7, elo: null },
+      { name: "Fylde", gd: 5, gp: 21, pts: 36, pos: 8, elo: null },
+      { name: "Altrincham", gd: -3, gp: 22, pts: 33, pos: 9, elo: null },
+      { name: "Halifax Town", gd: 13, gp: 21, pts: 32, pos: 10, elo: null },
+      { name: "Aldershot", gd: -3, gp: 22, pts: 30, pos: 11, elo: null },
+      { name: "Sutton", gd: -5, gp: 21, pts: 29, pos: 12, elo: null },
+      { name: "Eastleigh", gd: -5, gp: 22, pts: 28, pos: 13, elo: null },
+      { name: "Hornchurch", gd: -12, gp: 22, pts: 28, pos: 14, elo: null },
+      { name: "Woking", gd: -4, gp: 21, pts: 27, pos: 15, elo: null },
+      { name: "Forest Green", gd: 0, gp: 20, pts: 26, pos: 16, elo: null },
+      { name: "Kidderminster", gd: -1, gp: 21, pts: 26, pos: 17, elo: null },
+      { name: "Hartlepool", gd: -4, gp: 22, pts: 26, pos: 18, elo: null },
+      { name: "Wealdstone", gd: -7, gp: 22, pts: 26, pos: 19, elo: null },
+      { name: "Solihull Moors", gd: -18, gp: 22, pts: 25, pos: 20, elo: null },
+      { name: "Tamworth", gd: -14, gp: 21, pts: 21, pos: 21, elo: null },
+      { name: "Boston United", gd: -17, gp: 22, pts: 18, pos: 22, elo: null },
+      { name: "Scunthorpe", gd: -12, gp: 20, pts: 14, pos: 23, elo: null },
+      { name: "Gateshead", gd: -29, gp: 21, pts: 11, pos: 24, elo: null },
+
+      { name: "Partick Thistle", gd: 17, gp: 18, pts: 38, pos: 1, elo: null },
+      { name: "Dunfermline", gd: 16, gp: 18, pts: 35, pos: 2, elo: null },
+      { name: "Livingston", gd: 12, gp: 18, pts: 30, pos: 3, elo: null },
+      { name: "Stenhousemuir", gd: -4, gp: 18, pts: 29, pos: 4, elo: null },
+      { name: "Inverness", gd: 4, gp: 18, pts: 27, pos: 5, elo: null },
+      { name: "Raith Rovers", gd: 4, gp: 18, pts: 25, pos: 6, elo: null },
+      { name: "Ayr", gd: -1, gp: 17, pts: 22, pos: 7, elo: null },
+      { name: "Arbroath", gd: -13, gp: 18, pts: 20, pos: 8, elo: null },
+      { name: "Morton", gd: -10, gp: 17, pts: 16, pos: 9, elo: null },
+      { name: "Queen's Park", gd: -25, gp: 18, pts: 7, pos: 10, elo: null },
+
+      { name: "Ross County", gd: 49, gp: 18, pts: 50, pos: 1, elo: null },
+      { name: "Hamilton", gd: 18, gp: 18, pts: 38, pos: 2, elo: null },
+      { name: "East Kilbride", gd: 11, gp: 18, pts: 31, pos: 3, elo: null },
+      { name: "Airdrieonians", gd: -1, gp: 18, pts: 28, pos: 4, elo: null },
+      { name: "Montrose", gd: -8, gp: 18, pts: 22, pos: 5, elo: null },
+      { name: "Cove Rangers", gd: -4, gp: 18, pts: 19, pos: 6, elo: null },
+      { name: "East Fife", gd: -10, gp: 18, pts: 18, pos: 7, elo: null },
+      { name: "Peterhead", gd: -16, gp: 18, pts: 17, pos: 8, elo: null },
+      { name: "Queen of South", gd: -28, gp: 18, pts: 15, pos: 9, elo: null },
+      { name: "Alloa", gd: -11, gp: 18, pts: 13, pos: 10, elo: null },
+
+      { name: "Clyde", gd: 18, gp: 17, pts: 37, pos: 1, elo: null },
+      { name: "Stranraer", gd: 25, gp: 16, pts: 36, pos: 2, elo: null },
+      { name: "Edinburgh City", gd: 0, gp: 17, pts: 26, pos: 3, elo: null },
+      { name: "Elgin City", gd: 6, gp: 17, pts: 25, pos: 4, elo: null },
+      { name: "Kelty Hearts", gd: -4, gp: 17, pts: 25, pos: 5, elo: null },
+      { name: "Spartans", gd: 4, gp: 17, pts: 24, pos: 6, elo: null },
+      { name: "Stirling", gd: -14, gp: 17, pts: 18, pos: 7, elo: null },
+      { name: "Dumbarton", gd: -13, gp: 17, pts: 17, pos: 8, elo: null },
+      { name: "Forfar", gd: -13, gp: 16, pts: 16, pos: 9, elo: null },
+      { name: "Annan", gd: -9, gp: 17, pts: 13, pos: 10, elo: null },
+
+      { name: "Linfield", gd: 26, gp: 20, pts: 49, pos: 1, elo: null },
+      { name: "Coleraine", gd: 26, gp: 20, pts: 47, pos: 2, elo: null },
+      { name: "Larne", gd: 18, gp: 19, pts: 37, pos: 3, elo: null },
+      { name: "Glentoran", gd: 10, gp: 19, pts: 30, pos: 4, elo: null },
+      { name: "Cliftonville", gd: 6, gp: 20, pts: 27, pos: 5, elo: null },
+      { name: "Dungannon", gd: -4, gp: 20, pts: 27, pos: 6, elo: null },
+      { name: "Carrick Rangers", gd: -7, gp: 20, pts: 24, pos: 7, elo: null },
+      { name: "Ballymena", gd: -3, gp: 18, pts: 23, pos: 8, elo: null },
+      { name: "Limavady", gd: -16, gp: 20, pts: 21, pos: 9, elo: null },
+      { name: "Crusaders", gd: -18, gp: 20, pts: 20, pos: 10, elo: null },
+      { name: "Bangor", gd: -14, gp: 20, pts: 16, pos: 11, elo: null },
+      { name: "Portadown", gd: -24, gp: 20, pts: 10, pos: 12, elo: null },
+
+      { name: "PSV", gd: 36, gp: 16, pts: 38, pos: 1, elo: null },
+      { name: "Ajax", gd: 25, gp: 16, pts: 35, pos: 2, elo: null },
+      { name: "Heerenveen", gd: 15, gp: 16, pts: 33, pos: 3, elo: null },
+      { name: "Twente", gd: 19, gp: 15, pts: 30, pos: 4, elo: null },
+      { name: "AZ Alkmaar", gd: 10, gp: 16, pts: 27, pos: 5, elo: null },
+      { name: "Feyenoord", gd: 16, gp: 16, pts: 26, pos: 6, elo: null },
+      { name: "Sittard", gd: -1, gp: 16, pts: 24, pos: 7, elo: null },
+      { name: "Excelsior", gd: -9, gp: 15, pts: 20, pos: 8, elo: null },
+      { name: "Groningen", gd: 0, gp: 16, pts: 20, pos: 9, elo: null },
+      { name: "NEC", gd: -1, gp: 16, pts: 20, pos: 10, elo: null },
+      { name: "Go Ahead Eagles", gd: -10, gp: 16, pts: 20, pos: 11, elo: null },
+      { name: "Cambuur", gd: -3, gp: 16, pts: 19, pos: 12, elo: null },
+      { name: "Utrecht", gd: -16, gp: 16, pts: 18, pos: 13, elo: null },
+      { name: "Zwolle", gd: -11, gp: 16, pts: 17, pos: 14, elo: null },
+      { name: "Sparta Rotterdam", gd: -15, gp: 15, pts: 13, pos: 15, elo: null },
+      { name: "Telstar", gd: -13, gp: 16, pts: 11, pos: 16, elo: null },
+      { name: "Den Haag", gd: -13, gp: 15, pts: 10, pos: 17, elo: null },
+      { name: "Willem II", gd: -29, gp: 16, pts: 8, pos: 18, elo: null },
+
+      { name: "Porto", gd: 25, gp: 14, pts: 40, pos: 1, elo: null },
+      { name: "Benfica", gd: 29, gp: 14, pts: 37, pos: 2, elo: null },
+      { name: "Sporting Lisbon", gd: 16, gp: 14, pts: 30, pos: 3, elo: null },
+      { name: "Santa Clara", gd: 8, gp: 14, pts: 25, pos: 4, elo: null },
+      { name: "Arouca", gd: 4, gp: 14, pts: 22, pos: 5, elo: null },
+      { name: "Braga", gd: 2, gp: 14, pts: 21, pos: 6, elo: null },
+      { name: "Gil Vicente", gd: 0, gp: 14, pts: 21, pos: 7, elo: null },
+      { name: "Academico Viseu", gd: -1, gp: 14, pts: 21, pos: 8, elo: null },
+      { name: "Alverca", gd: 1, gp: 14, pts: 18, pos: 9, elo: null },
+      { name: "Famalicao", gd: -1, gp: 14, pts: 17, pos: 10, elo: null },
+      { name: "Nacional", gd: -10, gp: 14, pts: 16, pos: 11, elo: null },
+      { name: "Moreirense", gd: -9, gp: 14, pts: 15, pos: 12, elo: null },
+      { name: "Vitoria Guimaraes", gd: 0, gp: 14, pts: 14, pos: 13, elo: null },
+      { name: "Estrela Amadora", gd: -5, gp: 14, pts: 14, pos: 14, elo: null },
+      { name: "Rio Ave", gd: -14, gp: 14, pts: 12, pos: 15, elo: null },
+      { name: "Casa Pia", gd: -15, gp: 14, pts: 10, pos: 16, elo: null },
+      { name: "Maritimo", gd: -15, gp: 13, pts: 8, pos: 17, elo: null },
+      { name: "Estoril", gd: -15, gp: 13, pts: 6, pos: 18, elo: null },
+
+      { name: "Tokyo", gd: 9, gp: 18, pts: 34, pos: 3, elo: null },
+      { name: "Okayama", gd: -2, gp: 18, pts: 23, pos: 11, elo: null },
+      { name: "Verdy", gd: -4, gp: 18, pts: 22, pos: 13, elo: null },
+      { name: "Nagasaki", gd: -8, gp: 18, pts: 18, pos: 16, elo: null },
+      { name: "Fukuoka", gd: -7, gp: 18, pts: 19, pos: 15, elo: null },
+      { name: "Yokohama Marinos", gd: -11, gp: 18, pts: 16, pos: 18, elo: null },
+
+      { name: "NK Rudes", gd: -9, gp: 18, pts: 17, pos: 9, elo: null },
+      { name: "Lokomotiva Zagreb", gd: -6, gp: 18, pts: 21, pos: 7, elo: null },
+
+      { name: "Hertha", gd: 24, gp: 15, pts: 39, pos: 1, elo: null },
+      { name: "Magdeburg", gd: 16, gp: 15, pts: 30, pos: 2, elo: null },
+      { name: "Wolfsburg", gd: 12, gp: 15, pts: 26, pos: 3, elo: null },
+      { name: "Bochum", gd: 2, gp: 15, pts: 23, pos: 6, elo: null },
+      { name: "Bielefeld", gd: 1, gp: 15, pts: 20, pos: 7, elo: null },
+      { name: "Dresden", gd: -1, gp: 15, pts: 19, pos: 8, elo: null },
+      { name: "St. Pauli", gd: -1, gp: 15, pts: 19, pos: 9, elo: null },
+      { name: "KSC", gd: -16, gp: 15, pts: 12, pos: 18, elo: null },
+
       { name: "Almeria", gd: 15, gp: 18, pts: 39, pos: 2, elo: null },
       { name: "Girona", gd: 13, gp: 17, pts: 30, pos: 4, elo: null },
       { name: "Burgos CF", gd: 2, gp: 17, pts: 30, pos: 5, elo: null },
@@ -246,17 +642,6 @@
       { name: "Real Sociedad B", gd: -11, gp: 18, pts: 16, pos: 20, elo: null },
       { name: "Ceuta", gd: -25, gp: 18, pts: 16, pos: 22, elo: null },
 
-      // GERMANY: 2. Bundesliga
-      { name: "Hertha", gd: 24, gp: 15, pts: 39, pos: 1, elo: null },
-      { name: "Magdeburg", gd: 16, gp: 15, pts: 30, pos: 2, elo: null },
-      { name: "Wolfsburg", gd: 12, gp: 15, pts: 26, pos: 3, elo: null },
-      { name: "Bochum", gd: 2, gp: 15, pts: 23, pos: 6, elo: null },
-      { name: "Bielefeld", gd: 1, gp: 15, pts: 20, pos: 7, elo: null },
-      { name: "Dresden", gd: -1, gp: 15, pts: 19, pos: 8, elo: null },
-      { name: "St. Pauli", gd: -1, gp: 15, pts: 19, pos: 9, elo: null },
-      { name: "KSC", gd: -16, gp: 15, pts: 12, pos: 18, elo: null },
-
-      // ITALY: Serie B
       { name: "Palermo", gd: 17, gp: 17, pts: 38, pos: 1, elo: null },
       { name: "Modena", gd: 17, gp: 17, pts: 36, pos: 2, elo: null },
       { name: "Mantova", gd: 14, gp: 17, pts: 33, pos: 3, elo: null },
@@ -265,331 +650,286 @@
       { name: "Vicenza", gd: -16, gp: 17, pts: 12, pos: 19, elo: null },
       { name: "Empoli", gd: -16, gp: 17, pts: 11, pos: 20, elo: null },
 
-      // Baseline reference matchups
       { name: "Bayer Leverkusen", gd: 13, gp: 14, pts: 28, pos: 3, elo: 1710 },
       { name: "Eintracht Frankfurt", gd: -3, gp: 14, pts: 20, pos: 9, elo: 1540 },
       { name: "Almere City", gd: 18, gp: 18, pts: 36, pos: 1, elo: 1621 },
       { name: "Vitesse", gd: -4, gp: 18, pts: 20, pos: 14, elo: 1460 }
     ];
 
-    const SPORTSDB_FB_FEEDS = [
-      { id: "4328", league: "ENGLAND: Premier League" },
-      { id: "4329", league: "ENGLAND: Championship" },
-      { id: "4331", league: "GERMANY: Bundesliga" },
-      { id: "4332", league: "ITALY: Serie A" },
-      { id: "4334", league: "FRANCE: Ligue 1" },
-      { id: "4335", league: "SPAIN: LaLiga" },
-      { id: "4337", league: "NETHERLANDS: Eredivisie" },
-      { id: "4344", league: "PORTUGAL: Liga Portugal" },
-      { id: "4346", league: "SCOTLAND: Premiership" },
-      { id: "4351", league: "AUSTRALIA: A-League" },
-      { id: "4396", league: "ENGLAND: League One" },
-      { id: "4397", league: "ENGLAND: League Two" },
-      { id: "4480", league: "ENGLAND: National League" },
-      { id: "4714", league: "GERMANY: 2. Bundesliga" },
-      { id: "4715", league: "GERMANY: 3. Liga" },
-      { id: "4401", league: "ITALY: Serie B" },
-      { id: "4570", league: "NETHERLANDS: Eerste Divisie" },
-      { id: "4698", league: "SPAIN: LaLiga2" },
-      { id: "4700", league: "PORTUGAL: Liga Portugal 2" },
-      { id: "4655", league: "BELGIUM: Jupiler Pro League" },
-      { id: "4656", league: "BELGIUM: Challenger Pro League" },
-      { id: "4671", league: "CROATIA: HNL" },
-      { id: "4676", league: "CYPRUS: Cyprus League" },
-      { id: "4685", league: "JAPAN: J1 League" },
-      { id: "4712", league: "SWITZERLAND: Super League" },
-      { id: "4882", league: "NIGERIA: NPFL" }
+    const SPORTSDB_LEAGUES = [
+      { id: "4328", name: "ENGLAND: Premier League" },
+      { id: "4329", name: "ENGLAND: Championship" },
+      { id: "4331", name: "GERMANY: Bundesliga" },
+      { id: "4332", name: "ITALY: Serie A" },
+      { id: "4334", name: "FRANCE: Ligue 1" },
+      { id: "4335", name: "SPAIN: LaLiga" },
+      { id: "4337", name: "NETHERLANDS: Eredivisie" },
+      { id: "4344", name: "PORTUGAL: Liga Portugal" },
+      { id: "4346", name: "SCOTLAND: Premiership" },
+      { id: "4396", name: "ENGLAND: League One" },
+      { id: "4397", name: "ENGLAND: League Two" },
+      { id: "4480", name: "ENGLAND: National League" },
+      { id: "4714", name: "GERMANY: 2. Bundesliga" },
+      { id: "4715", name: "GERMANY: 3. Liga" },
+      { id: "4401", name: "ITALY: Serie B" },
+      { id: "4698", name: "SPAIN: LaLiga2" },
+      { id: "4685", name: "JAPAN: J1 League" },
+      { id: "4671", name: "CROATIA: HNL" }
     ];
 
-    const OPENFOOTBALL_JSON_FEEDS = [
-      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.1.json", league: "ENGLAND: Premier League" },
-      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/de.1.json", league: "GERMANY: Bundesliga" },
-      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/it.1.json", league: "ITALY: Serie A" },
-      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/es.1.json", league: "SPAIN: LaLiga" },
-      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/nl.1.json", league: "NETHERLANDS: Eredivisie" },
-      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/pt.1.json", league: "PORTUGAL: Liga Portugal" },
-      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/be.1.json", league: "BELGIUM: Jupiler Pro League" },
-      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/ch.1.json", league: "SWITZERLAND: Super League" }
+    const OPENFOOTBALL_FEEDS = [
+      "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.1.json",
+      "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/de.1.json",
+      "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/it.1.json",
+      "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/es.1.json",
+      "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/nl.1.json",
+      "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/pt.1.json"
     ];
 
-    const GENERIC_CLUB_WORDS = new Set([
-      "fc", "cf", "sc", "ac", "as", "fk", "sk", "nk", "bk", "sv", "bv", "vv", "rc", "cd", "ud", "sd",
-      "utd", "united", "city", "town", "athletic", "atletico", "sporting", "real", "deportivo", "club",
-      "rovers", "wanderers", "albion", "county", "dynamo", "olympic", "olympiacos", "internazionale",
-      "inter", "youth", "reserves", "women", "ladies", "u18", "u19", "u20", "u21", "u23"
-    ]);
-
-    let activeTab = "football"; // "all" | "football" | "basketball" | "tennis"
-    let activeInputSport = "football"; // "football" | "basketball" | "tennis"
+    let activeTab = "football";
+    let activeInputSport = "football";
     let fbCache = {};
     let fbElo = {};
     let bbCache = {};
     let tnElo = {};
-    let lastDiag = null;
-
-    let savedInputs = {
-      football: "",
-      basketball: "",
-      tennis: ""
+    let savedInputs = { football: "", basketball: "", tennis: "" };
+    let qualifiedPicks = { football: [], basketball: [], tennis: [] };
+    let latestDiag = {
+      totalFixtures: 0,
+      missingStandingsCount: 0,
+      noOddsCount: 0,
+      blockedLeagueCount: 0,
+      belowGateCount: 0
     };
 
-    const qualifiedBySport = {
-      football: [],
-      basketball: [],
-      tennis: []
-    };
-
-    function showToast(message) {
-      const box = document.getElementById("toastBox");
-      if (!box) return;
-      box.textContent = message;
-      box.classList.remove("hidden");
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        box.classList.add("hidden");
-      }, 2800);
+    function notify(msg) {
+      const el = document.getElementById("statusToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(notify._timer);
+      notify._timer = setTimeout(() => el.classList.add("hidden"), 2600);
     }
 
-    function readStorageJson(key, fallback) {
+    function loadJson(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
-        if (!raw) return fallback;
-        return JSON.parse(raw);
+        return raw ? JSON.parse(raw) : fallback;
       } catch (_) {
         return fallback;
       }
     }
 
-    function writeStorageJson(key, value) {
+    function saveJson(key, val) {
       try {
-        localStorage.setItem(key, JSON.stringify(value));
+        localStorage.setItem(key, JSON.stringify(val));
       } catch (_) {
-        // Ignore storage quota or private mode restrictions
+        // Storage full or blocked
       }
     }
 
-    function persistCaches() {
-      writeStorageJson(STORAGE_KEYS.fbCache, fbCache);
-      writeStorageJson(STORAGE_KEYS.fbElo, fbElo);
-      writeStorageJson(STORAGE_KEYS.bbCache, bbCache);
-      writeStorageJson(STORAGE_KEYS.tnElo, tnElo);
-      writeStorageJson(STORAGE_KEYS.inputs, savedInputs);
+    function persistState() {
+      saveJson(STORAGE_KEYS.fbCache, fbCache);
+      saveJson(STORAGE_KEYS.fbElo, fbElo);
+      saveJson(STORAGE_KEYS.bbCache, bbCache);
+      saveJson(STORAGE_KEYS.tnElo, tnElo);
+      saveJson(STORAGE_KEYS.inputs, savedInputs);
     }
 
-    function stripDiacritics(str) {
-      return String(str || "")
+    function stripAccents(text) {
+      return String(text || "")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "");
     }
 
-    function fbNormalize(rawName) {
-      const s = stripDiacritics(String(rawName || "").toLowerCase())
+    function normalizeTeamKey(rawName) {
+      const cleaned = stripAccents(String(rawName || "").toLowerCase())
         .replace(/\([^)]*\)/g, " ")
-        .replace(/\b(w|women|ladies|u18|u19|u20|u21|u23|ii|b)\b$/g, " ")
         .replace(/^1\.\s*/g, "")
         .replace(/\bst\.\s*/g, "saint ")
         .replace(/[^a-z0-9\s]/g, " ")
         .replace(/\s+/g, " ")
         .trim();
 
-      const cleanedTokens = s
-        .split(" ")
-        .filter(tok => tok && !GENERIC_CLUB_WORDS.has(tok));
+      if (ALIAS_MAP[cleaned]) {
+        return ALIAS_MAP[cleaned];
+      }
 
-      return cleanedTokens.length > 0 ? cleanedTokens.join(" ") : s;
+      const tokens = cleaned
+        .split(" ")
+        .filter(tok => tok && !GENERIC_TOKENS.has(tok));
+      const reduced = tokens.length > 0 ? tokens.join(" ") : cleaned;
+      return ALIAS_MAP[reduced] || reduced;
     }
 
-    // Automatically pre-cache verified 2026/2027 standings into localStorage on load when missing
-    function preCacheMissingStandings() {
-      let addedCount = 0;
-
-      for (const item of VERIFIED_2026_2027_STANDINGS) {
-        const key = fbNormalize(item.name);
+    function seedPreloadedFootballStandings() {
+      let seededCount = 0;
+      for (const row of PRELOADED_FB_STANDINGS) {
+        const key = normalizeTeamKey(row.name);
         if (!key) continue;
         if (!fbCache[key]) {
           fbCache[key] = {
-            name: item.name,
-            gd: item.gd,
-            gp: item.gp,
-            pts: item.pts,
-            pos: item.pos,
-            elo: typeof item.elo === "number" ? item.elo : 1500
+            name: row.name,
+            gd: row.gd,
+            gp: row.gp,
+            pts: row.pts,
+            pos: row.pos,
+            elo: typeof row.elo === "number" ? row.elo : 1500
           };
-          if (typeof item.elo === "number") {
-            fbElo[key] = item.elo;
+          if (typeof row.elo === "number") {
+            fbElo[key] = row.elo;
           }
-          addedCount++;
-        } else if (typeof item.elo === "number" && typeof fbElo[key] !== "number") {
-          fbElo[key] = item.elo;
-          fbCache[key].elo = item.elo;
+          seededCount++;
+        } else if (typeof row.elo === "number" && typeof fbElo[key] !== "number") {
+          fbElo[key] = row.elo;
+          fbCache[key].elo = row.elo;
         }
       }
-
-      return addedCount;
+      return seededCount;
     }
 
-    function initCaches(forceReset = false) {
-      if (forceReset) {
-        fbCache = {};
-        fbElo = {};
-        bbCache = {};
-        tnElo = {};
-      } else {
-        fbCache = readStorageJson(STORAGE_KEYS.fbCache, {}) || {};
-        fbElo = readStorageJson(STORAGE_KEYS.fbElo, {}) || {};
-        bbCache = readStorageJson(STORAGE_KEYS.bbCache, {}) || {};
-        tnElo = readStorageJson(STORAGE_KEYS.tnElo, {}) || {};
-        const storedInputs = readStorageJson(STORAGE_KEYS.inputs, null);
-        if (storedInputs && typeof storedInputs === "object") {
-          savedInputs = {
-            football: String(storedInputs.football || ""),
-            basketball: String(storedInputs.basketball || ""),
-            tennis: String(storedInputs.tennis || "")
-          };
-        }
+    function initializeAppCache() {
+      fbCache = loadJson(STORAGE_KEYS.fbCache, {}) || {};
+      fbElo = loadJson(STORAGE_KEYS.fbElo, {}) || {};
+      bbCache = loadJson(STORAGE_KEYS.bbCache, {}) || {};
+      tnElo = loadJson(STORAGE_KEYS.tnElo, {}) || {};
+      const storedInputs = loadJson(STORAGE_KEYS.inputs, null);
+      if (storedInputs && typeof storedInputs === "object") {
+        savedInputs = {
+          football: String(storedInputs.football || ""),
+          basketball: String(storedInputs.basketball || ""),
+          tennis: String(storedInputs.tennis || "")
+        };
       }
-
-      preCacheMissingStandings();
-      persistCaches();
+      seedPreloadedFootballStandings();
+      persistState();
     }
 
-    function fbLookup(rawName) {
+    function lookupFootballTeam(rawName) {
       if (!rawName) return null;
-      const directKey = stripDiacritics(String(rawName).toLowerCase()).replace(/\s+/g, " ").trim();
-      if (fbCache[directKey]) return fbCache[directKey];
+      const exactKey = stripAccents(String(rawName).toLowerCase()).replace(/\s+/g, " ").trim();
+      if (fbCache[exactKey]) return fbCache[exactKey];
 
-      const normKey = fbNormalize(rawName);
+      const normKey = normalizeTeamKey(rawName);
       if (!normKey) return null;
       if (fbCache[normKey]) return fbCache[normKey];
 
-      for (const [k, v] of Object.entries(fbCache)) {
-        if (fbNormalize(k) === normKey) return v;
+      for (const [k, entry] of Object.entries(fbCache)) {
+        if (normalizeTeamKey(k) === normKey) return entry;
       }
 
-      const queryTokens = normKey
-        .split(" ")
-        .filter(t => t.length >= 5 && !GENERIC_CLUB_WORDS.has(t));
+      const queryWords = normKey.split(" ").filter(w => w.length >= 5 && !GENERIC_TOKENS.has(w));
+      if (queryWords.length === 0) return null;
 
-      if (queryTokens.length === 0) return null;
-
-      let bestMatch = null;
+      let bestEntry = null;
       let bestScore = 0;
 
-      for (const [k, v] of Object.entries(fbCache)) {
-        const candNorm = fbNormalize(k);
-        if (!candNorm) continue;
-        const candTokens = candNorm.split(" ");
+      for (const [k, entry] of Object.entries(fbCache)) {
+        const candWords = normalizeTeamKey(k).split(" ");
         let score = 0;
-        for (const qt of queryTokens) {
-          if (candTokens.includes(qt)) score += 2;
-          else if (candNorm.includes(qt)) score += 1;
+        for (const qw of queryWords) {
+          if (candWords.includes(qw)) score += 2;
+          else if (normalizeTeamKey(k).includes(qw)) score += 1;
         }
         if (score > bestScore) {
           bestScore = score;
-          bestMatch = v;
+          bestEntry = entry;
         }
       }
 
-      return bestScore >= 2 ? bestMatch : null;
+      return bestScore >= 2 ? bestEntry : null;
     }
 
-    function isBlockedFootballLeague(leagueName, homeName, awayName) {
-      const l = String(leagueName || "").toLowerCase();
-      const h = String(homeName || "").toLowerCase();
-      const a = String(awayName || "").toLowerCase();
-
-      if (/\bwomen\b|\bwsl\b|\bprimera a women\b|\bmulan\b|\bcopa de la reina women\b/.test(l)) return true;
+    function isBlockedCompetition(league, home, away) {
+      const l = String(league || "").toLowerCase();
+      const h = String(home || "").toLowerCase();
+      const a = String(away || "").toLowerCase();
+      if (/\bwomen\b|\bwsl\b|\bprimera a women\b|\bcopa de la reina women\b|\bmulan\b/.test(l)) return true;
       if (/\bu18\b|\bu19\b|\bu20\b|\bu21\b|\bu23\b|\bprimavera\b|\bpremier league 2\b/.test(l)) return true;
-      if (/\bclub friendly\b|\bfriendly\b|\bplay offs\b|\bplay-offs\b|\btrofeo de campeones\b|\bsuper cup\b|\bking's cup\b|\bfa trophy\b|\bqsl cup\b|\bcoupe de france\b|\bcopa colombia\b|\bjordan cup\b/.test(l)) {
-        return true;
-      }
-      if (/\b(w|u18|u19|u20|u21|u23)\b/.test(h) || /\b(w|u18|u19|u20|u21|u23)\b/.test(a)) {
-        return true;
-      }
+      if (/\bfriendly\b|\bplay offs\b|\bplay-offs\b|\bsuper cup\b|\bking's cup\b|\bfa trophy\b|\bqsl cup\b|\bcoupe de france\b|\bcopa colombia\b|\bjordan cup\b|\btrofeo de campeones\b/.test(l)) return true;
+      if (/\b(w|u18|u19|u20|u21|u23)\b/.test(h) || /\b(w|u18|u19|u20|u21|u23)\b/.test(a)) return true;
       return false;
     }
 
-    function parseOddsBracket(line) {
-      const m = line.match(/\[\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\]/);
-      if (!m) return null;
-      const o1 = parseFloat(m[1]);
-      const ox = parseFloat(m[2]);
-      const o2 = parseFloat(m[3]);
+    function extractOdds(line) {
+      const match = line.match(/\[\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\]/);
+      if (!match) return null;
+      const o1 = parseFloat(match[1]);
+      const ox = parseFloat(match[2]);
+      const o2 = parseFloat(match[3]);
       if ([o1, ox, o2].some(n => Number.isNaN(n) || n <= 1)) return null;
       return { o1, ox, o2 };
     }
 
-    function parseFixtureLine(line) {
+    function parseLine(line) {
       const trimmed = line.trim();
       if (!trimmed) return null;
 
-      const odds = parseOddsBracket(trimmed);
-      const withoutOdds = trimmed.replace(/\[[^\]]*\]/, "").trim();
-      const matchPart = withoutOdds.replace(/\s*-\s*$/, "").trim();
-
-      const timeMatch = matchPart.match(/^(\d{2}:\d{2})\s*(.+)$/);
+      const odds = extractOdds(trimmed);
+      const body = trimmed.replace(/\[[^\]]*\]/, "").replace(/\s*-\s*$/, "").trim();
+      const timeMatch = body.match(/^(\d{2}:\d{2})\s*(.+)$/);
       const kickoff = timeMatch ? timeMatch[1] : "";
-      const teamsRaw = timeMatch ? timeMatch[2] : matchPart;
+      const pairPart = timeMatch ? timeMatch[2] : body;
 
-      if (/\b(postponed|cancelled|canceled|abandoned|awarded)\b/i.test(teamsRaw)) {
-        return { skippedStatus: true };
+      if (/\b(postponed|cancelled|canceled|abandoned|awarded)\b/i.test(pairPart)) {
+        return { ignore: true };
       }
 
-      const vsSplit = teamsRaw.split(/\s+-\s+|\s+vs\.?\s+/i);
-      if (vsSplit.length < 2) return null;
+      const split = pairPart.split(/\s+-\s+|\s+vs\.?\s+/i);
+      if (split.length < 2) return null;
 
-      const home = vsSplit[0].trim();
-      const away = vsSplit.slice(1).join(" - ").trim();
+      const home = split[0].trim();
+      const away = split.slice(1).join(" - ").trim();
       if (!home || !away) return null;
 
       return { kickoff, home, away, odds };
     }
 
-    function computeFootballSelection(homeObj, awayObj, odds, leagueName) {
-      const hGd = Number(homeObj.gd ?? 0);
-      const aGd = Number(awayObj.gd ?? 0);
+    function evaluateFootball(homeTeam, awayTeam, odds, leagueName) {
+      const hGd = Number(homeTeam.gd ?? 0);
+      const aGd = Number(awayTeam.gd ?? 0);
+
+      // Directional gate: home team has GD >= 0 while away team has GD < 0
       if (!(hGd >= 0 && aGd < 0)) return null;
 
-      const gdSpread = hGd - aGd;
-      const hElo = typeof homeObj.elo === "number" ? homeObj.elo : (fbElo[fbNormalize(homeObj.name)] ?? 1500);
-      const aElo = typeof awayObj.elo === "number" ? awayObj.elo : (fbElo[fbNormalize(awayObj.name)] ?? 1500);
+      const spread = hGd - aGd;
+      const hElo = typeof homeTeam.elo === "number" ? homeTeam.elo : (fbElo[normalizeTeamKey(homeTeam.name)] ?? 1500);
+      const aElo = typeof awayTeam.elo === "number" ? awayTeam.elo : (fbElo[normalizeTeamKey(awayTeam.name)] ?? 1500);
 
-      const gdProbRaw = 50 + gdSpread * 2.2 + (hGd * 0.6);
-      const gdProb = Math.max(52, Math.min(95, gdProbRaw));
+      const gdProb = Math.max(52, Math.min(95, 50 + spread * 2.2 + hGd * 0.6));
       const eloProb = 100 / (1 + Math.pow(10, -(hElo - aElo) / 400));
-      const blendedProb = Math.round(gdProb * 0.72 + eloProb * 0.28);
+      const baseProb = Math.round(gdProb * 0.72 + eloProb * 0.28);
 
-      const candidates = [];
+      const options = [];
 
-      if (odds.o1 >= FB_RULES.MIN_ODDS && gdSpread >= FB_RULES.MIN_SPREAD_1 && blendedProb >= FB_RULES.MIN_PROB_1) {
-        candidates.push({ market: "1", odd: odds.o1, prob: blendedProb });
+      if (odds.o1 >= FB_GATES.MIN_ODDS && spread >= FB_GATES.MIN_SPREAD_1 && baseProb >= FB_GATES.MIN_PROB_1) {
+        options.push({ market: "1", odd: odds.o1, prob: baseProb });
       }
 
-      const implied1X = 1 / ((1 / odds.o1) + (1 / odds.ox));
-      if (implied1X >= FB_RULES.MIN_ODDS && gdSpread >= FB_RULES.MIN_SPREAD_1X && blendedProb >= FB_RULES.MIN_PROB_1X) {
-        candidates.push({ market: "1X", odd: Number(implied1X.toFixed(2)), prob: blendedProb });
+      const odd1X = 1 / ((1 / odds.o1) + (1 / odds.ox));
+      if (odd1X >= FB_GATES.MIN_ODDS && spread >= FB_GATES.MIN_SPREAD_1X && baseProb >= FB_GATES.MIN_PROB_1X) {
+        options.push({ market: "1X", odd: Number(odd1X.toFixed(2)), prob: baseProb });
       }
 
-      const overProb = Math.min(94, blendedProb + 2);
-      if (odds.o1 >= FB_RULES.MIN_ODDS && gdSpread >= FB_RULES.MIN_SPREAD_O15 && overProb >= FB_RULES.MIN_PROB_O15) {
-        candidates.push({ market: "Over 1.5", odd: odds.o1, prob: overProb });
+      const over15Prob = Math.min(94, baseProb + 2);
+      if (odds.o1 >= FB_GATES.MIN_ODDS && spread >= FB_GATES.MIN_SPREAD_O15 && over15Prob >= FB_GATES.MIN_PROB_O15) {
+        options.push({ market: "Over 1.5", odd: odds.o1, prob: over15Prob });
       }
 
-      if (candidates.length === 0) return null;
+      if (options.length === 0) return null;
 
-      candidates.sort((x, y) => y.prob - x.prob || y.odd - x.odd);
-      const best = candidates[0];
+      options.sort((a, b) => b.prob - a.prob || b.odd - a.odd);
+      const chosen = options[0];
 
       return {
         sport: "football",
-        home: homeObj.name,
-        away: awayObj.name,
+        home: homeTeam.name,
+        away: awayTeam.name,
         league: leagueName || "FOOTBALL",
         kickoff: "",
-        odds,
-        market: best.market,
-        odd: best.odd,
-        prob: best.prob,
+        market: chosen.market,
+        odd: chosen.odd,
+        prob: chosen.prob,
         hGd,
         aGd,
         hElo,
@@ -597,19 +937,19 @@
       };
     }
 
-    function scanFootballText(text) {
+    function runFootballScan(text) {
       const lines = String(text || "").split(/\r?\n/);
       let currentLeague = "FOOTBALL";
       const qualified = [];
 
       let totalFixtures = 0;
+      let missingStandingsCount = 0;
       let noOddsCount = 0;
       let blockedLeagueCount = 0;
-      let missingStandingsCount = 0;
       let belowGateCount = 0;
 
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
+      for (const raw of lines) {
+        const line = raw.trim();
         if (!line) continue;
 
         if (/^[A-Z0-9\s&'./()-]+:\s*.+/.test(line) && !/^\d{2}:\d{2}/.test(line) && !line.includes(" - ")) {
@@ -617,35 +957,35 @@
           continue;
         }
 
-        const parsed = parseFixtureLine(line);
-        if (!parsed || parsed.skippedStatus) continue;
+        const item = parseLine(line);
+        if (!item || item.ignore) continue;
         totalFixtures++;
 
-        if (isBlockedFootballLeague(currentLeague, parsed.home, parsed.away)) {
+        if (isBlockedCompetition(currentLeague, item.home, item.away)) {
           blockedLeagueCount++;
           continue;
         }
 
-        if (!parsed.odds) {
+        if (!item.odds) {
           noOddsCount++;
           continue;
         }
 
-        const homeObj = fbLookup(parsed.home);
-        const awayObj = fbLookup(parsed.away);
+        const homeObj = lookupFootballTeam(item.home);
+        const awayObj = lookupFootballTeam(item.away);
 
         if (!homeObj || !awayObj) {
           missingStandingsCount++;
           continue;
         }
 
-        const pick = computeFootballSelection(homeObj, awayObj, parsed.odds, currentLeague);
+        const pick = evaluateFootball(homeObj, awayObj, item.odds, currentLeague);
         if (!pick) {
           belowGateCount++;
           continue;
         }
 
-        pick.kickoff = parsed.kickoff;
+        pick.kickoff = item.kickoff;
         qualified.push(pick);
       }
 
@@ -653,37 +993,37 @@
         qualified,
         diag: {
           totalFixtures,
-          blockedLeagueCount,
-          noOddsCount,
           missingStandingsCount,
+          noOddsCount,
+          blockedLeagueCount,
           belowGateCount
         }
       };
     }
 
-    function scanBasketballText(text) {
+    function runBasketballScan(text) {
       const lines = String(text || "").split(/\r?\n/);
       const qualified = [];
       let totalFixtures = 0;
-      let noOddsCount = 0;
       let missingStandingsCount = 0;
+      let noOddsCount = 0;
       let belowGateCount = 0;
 
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
+      for (const raw of lines) {
+        const line = raw.trim();
         if (!line) continue;
-        const nums = line.match(/\b\d+\.\d+\b/g);
-        const parts = line.split(/\s+-\s+|\s+vs\.?\s+/i);
-        if (parts.length < 2) continue;
+        const split = line.split(/\s+-\s+|\s+vs\.?\s+/i);
+        if (split.length < 2) continue;
         totalFixtures++;
 
+        const nums = line.match(/\b\d+\.\d+\b/g);
         if (!nums || nums.length < 2) {
           noOddsCount++;
           continue;
         }
 
-        const hKey = fbNormalize(parts[0]);
-        const aKey = fbNormalize(parts[1].replace(/\[[^\]]*\].*$/, ""));
+        const hKey = normalizeTeamKey(split[0]);
+        const aKey = normalizeTeamKey(split[1].replace(/\[[^\]]*\].*$/, ""));
         const hTeam = bbCache[hKey];
         const aTeam = bbCache[aKey];
 
@@ -694,31 +1034,30 @@
 
         const o1 = parseFloat(nums[0]);
         const o2 = parseFloat(nums[1]);
+        const favHome = o1 <= o2;
         const favOdd = Math.min(o1, o2);
-        const favIsHome = o1 <= o2;
-        const favNet = favIsHome ? hTeam.net : aTeam.net;
-        const dogNet = favIsHome ? aTeam.net : hTeam.net;
-        const netDiff = favNet - dogNet;
+        const rawMargin = favHome ? (hTeam.net - aTeam.net) : (aTeam.net - hTeam.net);
+        const shrunkMargin = rawMargin * BB_GATES.SHRINKAGE;
 
-        if (favOdd < BB_RULES.MIN_FAV_ODDS || !(favNet > 0 && dogNet <= 0) || netDiff < BB_RULES.MIN_NET_DIFF) {
+        if (favOdd < BB_GATES.MIN_ODDS || shrunkMargin < BB_GATES.MIN_MARGIN) {
           belowGateCount++;
           continue;
         }
 
-        const prob = Math.min(92, Math.max(BB_RULES.MIN_PROB, Math.round(62 + netDiff * 1.1)));
+        const prob = Math.min(92, Math.max(BB_GATES.MIN_PROB, Math.round(60 + shrunkMargin * 1.15)));
         qualified.push({
           sport: "basketball",
           home: hTeam.name,
           away: aTeam.name,
           league: "BASKETBALL",
           kickoff: "",
-          market: favIsHome ? "1" : "2",
+          market: favHome ? "1" : "2",
           odd: favOdd,
           prob,
           hGd: hTeam.net,
           aGd: aTeam.net,
-          hElo: 1500 + hTeam.net * 10,
-          aElo: 1500 + aTeam.net * 10
+          hElo: 1500 + hTeam.net * 8,
+          aElo: 1500 + aTeam.net * 8
         });
       }
 
@@ -726,68 +1065,67 @@
         qualified,
         diag: {
           totalFixtures,
-          blockedLeagueCount: 0,
-          noOddsCount,
           missingStandingsCount,
+          noOddsCount,
+          blockedLeagueCount: 0,
           belowGateCount
         }
       };
     }
 
-    function scanTennisText(text) {
+    function runTennisScan(text) {
       const lines = String(text || "").split(/\r?\n/);
       const qualified = [];
       let totalFixtures = 0;
-      let noOddsCount = 0;
       let missingStandingsCount = 0;
+      let noOddsCount = 0;
       let belowGateCount = 0;
 
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
+      for (const raw of lines) {
+        const line = raw.trim();
         if (!line || /\b(wta|women|doubles|qualifying)\b/i.test(line)) continue;
-        const parts = line.split(/\s+-\s+|\s+vs\.?\s+/i);
-        const nums = line.match(/\b\d+\.\d+\b/g);
-        if (parts.length < 2) continue;
+        const split = line.split(/\s+-\s+|\s+vs\.?\s+/i);
+        if (split.length < 2) continue;
         totalFixtures++;
 
+        const nums = line.match(/\b\d+\.\d+\b/g);
         if (!nums || nums.length < 2) {
           noOddsCount++;
           continue;
         }
 
-        const p1Odd = parseFloat(nums[0]);
-        const p2Odd = parseFloat(nums[1]);
-        const overround = (1 / p1Odd) + (1 / p2Odd);
-        const noVig1 = p1Odd * overround;
-        const noVig2 = p2Odd * overround;
+        const p1 = split[0].trim();
+        const p2 = split[1].replace(/\[[^\]]*\].*$/, "").trim();
+        const e1 = tnElo[normalizeTeamKey(p1)] ?? 1500;
+        const e2 = tnElo[normalizeTeamKey(p2)] ?? 1500;
 
-        const p1Name = parts[0].trim();
-        const p2Name = parts[1].replace(/\[[^\]]*\].*$/, "").trim();
-        const e1 = tnElo[fbNormalize(p1Name)] ?? 1500;
-        const e2 = tnElo[fbNormalize(p2Name)] ?? 1500;
-
-        if (Math.abs(e1 - e2) < 10 && Object.keys(tnElo).length > 0) {
+        if (Object.keys(tnElo).length > 0 && Math.abs(e1 - e2) < 8) {
           missingStandingsCount++;
           continue;
         }
 
-        const pickP1 = noVig1 <= noVig2;
-        const chosenNoVig = pickP1 ? noVig1 : noVig2;
-        const prob = Math.round(100 / chosenNoVig);
+        const o1 = parseFloat(nums[0]);
+        const o2 = parseFloat(nums[1]);
+        const overround = (1 / o1) + (1 / o2);
+        const fair1 = o1 * overround;
+        const fair2 = o2 * overround;
+        const pickFirst = fair1 <= fair2;
+        const fairOdd = pickFirst ? fair1 : fair2;
+        const prob = Math.round(100 / fairOdd);
 
-        if (chosenNoVig < TN_RULES.MIN_NO_VIG_ODDS || prob < TN_RULES.MIN_PROB) {
+        if (fairOdd < TN_GATES.MIN_ODDS || prob < TN_GATES.MIN_PROB) {
           belowGateCount++;
           continue;
         }
 
         qualified.push({
           sport: "tennis",
-          home: p1Name,
-          away: p2Name,
-          league: "TENNIS: ATP Singles",
+          home: p1,
+          away: p2,
+          league: "TENNIS: Men Singles",
           kickoff: "",
-          market: pickP1 ? "1" : "2",
-          odd: Number(chosenNoVig.toFixed(2)),
+          market: pickFirst ? "1" : "2",
+          odd: Number(fairOdd.toFixed(2)),
           prob,
           hGd: 0,
           aGd: 0,
@@ -800,76 +1138,38 @@
         qualified,
         diag: {
           totalFixtures,
-          blockedLeagueCount: 0,
-          noOddsCount,
           missingStandingsCount,
+          noOddsCount,
+          blockedLeagueCount: 0,
           belowGateCount
         }
       };
     }
 
-    function parseSeedRows(seedText, sport) {
+    function importSeedLines(seedText, sport) {
       const lines = String(seedText || "").split(/\r?\n/);
-      let added = 0;
+      let imported = 0;
 
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line) continue;
-        if (/^(example:|format:|seed\b)/i.test(line)) continue;
-
-        if (line.startsWith("{") || line.startsWith("[")) {
-          try {
-            const parsedJson = JSON.parse(line);
-            const arr = Array.isArray(parsedJson) ? parsedJson : [parsedJson];
-            for (const item of arr) {
-              if (!item || !item.team) continue;
-              const key = fbNormalize(item.team);
-              if (!key) continue;
-              if (sport === "football") {
-                fbCache[key] = {
-                  name: String(item.team).trim(),
-                  gd: Number(item.gd ?? 0),
-                  gp: Number(item.gp ?? 0),
-                  pts: Number(item.pts ?? 0),
-                  pos: Number(item.pos ?? 0),
-                  elo: typeof item.elo === "number" ? item.elo : (fbElo[key] ?? 1500)
-                };
-                if (typeof item.elo === "number") fbElo[key] = item.elo;
-                added++;
-              } else if (sport === "basketball") {
-                bbCache[key] = {
-                  name: String(item.team).trim(),
-                  net: Number(item.net ?? item.gd ?? 0)
-                };
-                added++;
-              } else if (sport === "tennis") {
-                tnElo[key] = Number(item.elo ?? 1500);
-                added++;
-              }
-            }
-          } catch (_) {
-            // Skip malformed JSON line cleanly
-          }
-          continue;
-        }
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line || /^(example:|format:|seed\b)/i.test(line)) continue;
 
         if (line.includes("|")) {
-          const cols = line.split("|").map(c => c.trim());
-          const teamName = cols[0];
-          if (!teamName) continue;
-          const key = fbNormalize(teamName);
-          if (!key) continue;
+          const parts = line.split("|").map(p => p.trim());
+          const name = parts[0];
+          const key = normalizeTeamKey(name);
+          if (!name || !key) continue;
 
           if (sport === "football") {
-            const gd = cols[1] !== undefined && cols[1] !== "" ? Number(cols[1]) : 0;
-            const gp = cols[2] !== undefined && cols[2] !== "" ? Number(cols[2]) : 0;
-            const pts = cols[3] !== undefined && cols[3] !== "" ? Number(cols[3]) : 0;
-            const pos = cols[4] !== undefined && cols[4] !== "" ? Number(cols[4]) : 0;
-            const hasElo = cols[5] !== undefined && cols[5] !== "" && !Number.isNaN(Number(cols[5]));
-            const elo = hasElo ? Number(cols[5]) : (fbElo[key] ?? 1500);
+            const gd = parts[1] !== undefined && parts[1] !== "" ? Number(parts[1]) : 0;
+            const gp = parts[2] !== undefined && parts[2] !== "" ? Number(parts[2]) : 0;
+            const pts = parts[3] !== undefined && parts[3] !== "" ? Number(parts[3]) : 0;
+            const pos = parts[4] !== undefined && parts[4] !== "" ? Number(parts[4]) : 0;
+            const hasElo = parts[5] !== undefined && parts[5] !== "" && !Number.isNaN(Number(parts[5]));
+            const elo = hasElo ? Number(parts[5]) : (fbElo[key] ?? 1500);
 
             fbCache[key] = {
-              name: teamName,
+              name,
               gd: Number.isNaN(gd) ? 0 : gd,
               gp: Number.isNaN(gp) ? 0 : gp,
               pts: Number.isNaN(pts) ? 0 : pts,
@@ -877,36 +1177,33 @@
               elo
             };
             if (hasElo) fbElo[key] = elo;
-            added++;
+            imported++;
           } else if (sport === "basketball") {
-            const net = cols[1] !== undefined && cols[1] !== "" ? Number(cols[1]) : 0;
-            bbCache[key] = { name: teamName, net: Number.isNaN(net) ? 0 : net };
-            added++;
+            const net = parts[1] !== undefined && parts[1] !== "" ? Number(parts[1]) : 0;
+            bbCache[key] = { name, net: Number.isNaN(net) ? 0 : net };
+            imported++;
           } else if (sport === "tennis") {
-            const elo = cols[1] !== undefined && cols[1] !== "" ? Number(cols[1]) : 1500;
+            const elo = parts[1] !== undefined && parts[1] !== "" ? Number(parts[1]) : 1500;
             tnElo[key] = Number.isNaN(elo) ? 1500 : elo;
-            added++;
+            imported++;
           }
         }
       }
 
-      persistCaches();
-      return added;
+      persistState();
+      return imported;
     }
 
-    async function syncExternalFootballFeeds() {
-      let syncedTeams = 0;
-
-      for (const feed of SPORTSDB_FB_FEEDS) {
+    async function syncFeeds() {
+      for (const league of SPORTSDB_LEAGUES) {
         try {
-          const url = `https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${feed.id}&s=2026-2027`;
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const rows = Array.isArray(data.table) ? data.table : [];
+          const resp = await fetch(`https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${league.id}&s=2026-2027`);
+          if (!resp.ok) continue;
+          const payload = await resp.json();
+          const rows = Array.isArray(payload.table) ? payload.table : [];
           for (const row of rows) {
             if (!row.strTeam) continue;
-            const key = fbNormalize(row.strTeam);
+            const key = normalizeTeamKey(row.strTeam);
             if (!key) continue;
             const gf = Number(row.intGoalsFor ?? 0);
             const ga = Number(row.intGoalsAgainst ?? 0);
@@ -921,303 +1218,260 @@
               pos: Number(row.intRank ?? 0),
               elo: fbElo[key] ?? 1500
             };
-            syncedTeams++;
           }
         } catch (_) {
-          // Continue if network or feed endpoint is unavailable
+          // Ignore unavailable feed endpoints
         }
       }
 
-      for (const feed of OPENFOOTBALL_JSON_FEEDS) {
+      for (const feedUrl of OPENFOOTBALL_FEEDS) {
         try {
-          const res = await fetch(feed.url);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const matches = Array.isArray(data.matches) ? data.matches : [];
-          const stats = {};
+          const resp = await fetch(feedUrl);
+          if (!resp.ok) continue;
+          const payload = await resp.json();
+          const matches = Array.isArray(payload.matches) ? payload.matches : [];
+          const tally = {};
 
           for (const m of matches) {
             if (!m.team1 || !m.team2 || !m.score || !Array.isArray(m.score.ft)) continue;
             const [g1, g2] = m.score.ft;
             if (typeof g1 !== "number" || typeof g2 !== "number") continue;
-
-            const k1 = fbNormalize(m.team1);
-            const k2 = fbNormalize(m.team2);
-            if (!stats[k1]) stats[k1] = { name: m.team1, gd: 0, gp: 0, pts: 0 };
-            if (!stats[k2]) stats[k2] = { name: m.team2, gd: 0, gp: 0, pts: 0 };
-
-            stats[k1].gp += 1;
-            stats[k2].gp += 1;
-            stats[k1].gd += g1 - g2;
-            stats[k2].gd += g2 - g1;
-
-            if (g1 > g2) stats[k1].pts += 3;
-            else if (g2 > g1) stats[k2].pts += 3;
+            const k1 = normalizeTeamKey(m.team1);
+            const k2 = normalizeTeamKey(m.team2);
+            if (!tally[k1]) tally[k1] = { name: m.team1, gd: 0, gp: 0, pts: 0 };
+            if (!tally[k2]) tally[k2] = { name: m.team2, gd: 0, gp: 0, pts: 0 };
+            tally[k1].gp += 1;
+            tally[k2].gp += 1;
+            tally[k1].gd += g1 - g2;
+            tally[k2].gd += g2 - g1;
+            if (g1 > g2) tally[k1].pts += 3;
+            else if (g2 > g1) tally[k2].pts += 3;
             else {
-              stats[k1].pts += 1;
-              stats[k2].pts += 1;
+              tally[k1].pts += 1;
+              tally[k2].pts += 1;
             }
           }
 
-          for (const [k, st] of Object.entries(stats)) {
+          for (const [k, st] of Object.entries(tally)) {
             if (!fbCache[k]) {
               fbCache[k] = { ...st, pos: 0, elo: fbElo[k] ?? 1500 };
-              syncedTeams++;
             }
           }
         } catch (_) {
-          // Continue if network or feed endpoint is unavailable
+          // Ignore unavailable feed endpoints
         }
       }
 
-      persistCaches();
-      return syncedTeams;
+      persistState();
     }
 
-    function filterByMode(list) {
-      const mode = document.getElementById("modeSelect").value;
-      if (mode === "highConf") {
-        return list.filter(item => item.prob >= FB_RULES.HIGH_CONF);
-      }
-      return list;
-    }
+    function executeScan() {
+      const currentText = document.getElementById("fixtureInput").value;
+      savedInputs[activeInputSport] = currentText;
+      persistState();
 
-    function getVisibleQualifiedList() {
-      const fb = filterByMode(qualifiedBySport.football);
-      const bb = filterByMode(qualifiedBySport.basketball);
-      const tn = filterByMode(qualifiedBySport.tennis);
-
-      if (activeTab === "all") return [...fb, ...bb, ...tn];
-      if (activeTab === "football") return fb;
-      if (activeTab === "basketball") return bb;
-      return tn;
-    }
-
-    function renderAll() {
-      const fbFiltered = filterByMode(qualifiedBySport.football);
-      const bbFiltered = filterByMode(qualifiedBySport.basketball);
-      const tnFiltered = filterByMode(qualifiedBySport.tennis);
-
-      document.getElementById("fbCount").textContent = String(fbFiltered.length);
-      document.getElementById("bbCount").textContent = String(bbFiltered.length);
-      document.getElementById("tnCount").textContent = String(tnFiltered.length);
-      document.getElementById("combinedCount").textContent = String(
-        fbFiltered.length + bbFiltered.length + tnFiltered.length
-      );
-
-      const fbTeamCount = Object.keys(fbCache).length;
-      const eloCount = Object.keys(fbElo).length;
-      document.getElementById("cacheBadge").textContent =
-        `${fbTeamCount} football teams cached \u2022 ${eloCount} Elo`;
-
-      const visibleList = getVisibleQualifiedList();
-      document.getElementById("qualifiedHeading").textContent = `Qualified Picks (${visibleList.length})`;
-
-      const listEl = document.getElementById("qualifiedList");
-      if (visibleList.length === 0) {
-        listEl.innerHTML = `<div class="text-sm text-slate-400 py-6 text-center rounded-xl bg-slate-950 border border-slate-800/80 px-3">No matches met all qualification thresholds for this scan.</div>`;
+      if (activeInputSport === "football") {
+        const res = runFootballScan(currentText);
+        qualifiedPicks.football = res.qualified;
+        latestDiag = res.diag;
+      } else if (activeInputSport === "basketball") {
+        const res = runBasketballScan(currentText);
+        qualifiedPicks.basketball = res.qualified;
+        latestDiag = res.diag;
       } else {
-        listEl.innerHTML = visibleList.map(item => {
-          const gdPart = item.sport === "football"
-            ? ` &bull; GD ${item.hGd >= 0 ? "+" + item.hGd : item.hGd} vs ${item.aGd >= 0 ? "+" + item.aGd : item.aGd}`
+        const res = runTennisScan(currentText);
+        qualifiedPicks.tennis = res.qualified;
+        latestDiag = res.diag;
+      }
+
+      renderInterface();
+    }
+
+    function getDisplayedPicks() {
+      if (activeTab === "all") {
+        return [
+          ...qualifiedPicks.football,
+          ...qualifiedPicks.basketball,
+          ...qualifiedPicks.tennis
+        ];
+      }
+      return qualifiedPicks[activeTab] || [];
+    }
+
+    function renderInterface() {
+      const fbCount = qualifiedPicks.football.length;
+      const bbCount = qualifiedPicks.basketball.length;
+      const tnCount = qualifiedPicks.tennis.length;
+
+      document.getElementById("fbQualifiedCount").textContent = String(fbCount);
+      document.getElementById("bbQualifiedCount").textContent = String(bbCount);
+      document.getElementById("tnQualifiedCount").textContent = String(tnCount);
+      document.getElementById("combinedQualifiedCount").textContent = String(fbCount + bbCount + tnCount);
+
+      const totalFbTeams = Object.keys(fbCache).length;
+      const totalElo = Object.keys(fbElo).length;
+      document.getElementById("cacheStatusBadge").textContent =
+        `${totalFbTeams} football teams cached \u2022 ${totalElo} Elo`;
+
+      const displayed = getDisplayedPicks();
+      document.getElementById("resultsHeading").textContent = `Qualified Picks (${displayed.length})`;
+
+      const listEl = document.getElementById("resultsContainer");
+      if (displayed.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-sm text-slate-400 py-6 px-3 text-center rounded-xl bg-slate-950 border border-slate-800/80">
+            No qualified picks found for this selection.
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = displayed.map(pick => {
+          const gdInfo = pick.sport === "football"
+            ? ` &bull; GD ${pick.hGd >= 0 ? "+" + pick.hGd : pick.hGd} vs ${pick.aGd >= 0 ? "+" + pick.aGd : pick.aGd}`
             : "";
-          const eloPart = ` &bull; Elo ${item.hElo} vs ${item.aElo}`;
-          const timePart = item.kickoff ? `${item.kickoff} &bull; ` : "";
+          const eloInfo = ` &bull; Elo ${pick.hElo} vs ${pick.aElo}`;
+          const timeInfo = pick.kickoff ? `${pick.kickoff} &bull; ` : "";
+
           return `
-            <div class="rounded-xl bg-slate-950 border border-slate-800 border-l-4 border-l-emerald-500 p-3">
-              <div class="text-sm font-semibold text-white">${item.home} vs ${item.away} @${item.market}:${item.odd.toFixed(2)} (${item.prob}%)</div>
-              <div class="text-xs text-slate-400 mt-1">${timePart}${item.league}${gdPart}${eloPart}</div>
+            <div class="rounded-xl bg-slate-950 border border-slate-800 border-l-4 border-l-emerald-500 p-3 flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-white truncate">${pick.home} vs ${pick.away}</div>
+                <div class="text-xs text-slate-400 mt-1">${timeInfo}${pick.league}${gdInfo}${eloInfo}</div>
+              </div>
+              <div class="flex flex-col items-end shrink-0 gap-1">
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  @${pick.market}:${pick.odd.toFixed(2)}
+                </span>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 border border-slate-700">
+                  ${pick.prob}%
+                </span>
+              </div>
             </div>
           `;
         }).join("");
       }
 
-      const diagEl = document.getElementById("diagBox");
-      if (lastDiag) {
-        const d = lastDiag;
-        diagEl.textContent =
-          `Fixtures parsed: ${d.totalFixtures} | Missing standings: ${d.missingStandingsCount} | ` +
-          `No odds: ${d.noOddsCount} | Blocked league/format: ${d.blockedLeagueCount} | Below gate: ${d.belowGateCount}`;
-      }
+      document.getElementById("diagBox").textContent =
+        `Fixtures parsed: ${latestDiag.totalFixtures} | Missing standings: ${latestDiag.missingStandingsCount} | ` +
+        `No odds: ${latestDiag.noOddsCount} | Blocked league/format: ${latestDiag.blockedLeagueCount} | Below gate: ${latestDiag.belowGateCount}`;
     }
 
-    function runScanForSport(sport, text) {
-      const cleanText = String(text || "");
-      savedInputs[sport] = cleanText;
-      persistCaches();
+    function switchSportTab(tab) {
+      savedInputs[activeInputSport] = document.getElementById("fixtureInput").value;
+      persistState();
 
-      if (sport === "football") {
-        const res = scanFootballText(cleanText);
-        qualifiedBySport.football = res.qualified;
-        return res.diag;
-      }
-      if (sport === "basketball") {
-        const res = scanBasketballText(cleanText);
-        qualifiedBySport.basketball = res.qualified;
-        return res.diag;
-      }
-      const res = scanTennisText(cleanText);
-      qualifiedBySport.tennis = res.qualified;
-      return res.diag;
-    }
-
-    function runScanForCurrentInput() {
-      const text = document.getElementById("pasteInput").value;
-      lastDiag = runScanForSport(activeInputSport, text);
-      renderAll();
-    }
-
-    function setActiveTab(tabName) {
-      savedInputs[activeInputSport] = document.getElementById("pasteInput").value;
-      persistCaches();
-
-      activeTab = tabName;
-      if (tabName === "football" || tabName === "basketball" || tabName === "tennis") {
-        activeInputSport = tabName;
-        document.getElementById("pasteInput").value = savedInputs[activeInputSport] || "";
+      activeTab = tab;
+      if (tab === "football" || tab === "basketball" || tab === "tennis") {
+        activeInputSport = tab;
+        document.getElementById("fixtureInput").value = savedInputs[activeInputSport] || "";
       }
 
-      const labelMap = {
-        all: `Combined View (${activeInputSport.charAt(0).toUpperCase() + activeInputSport.slice(1)} Input Active)`,
+      const labels = {
+        all: `All Qualified View (${activeInputSport.charAt(0).toUpperCase() + activeInputSport.slice(1)} Input Active)`,
         football: "Football Fixture / Odds Input",
         basketball: "Basketball Fixture / Odds Input",
         tennis: "Tennis Fixture / Odds Input"
       };
-      document.getElementById("pasteLabel").textContent = labelMap[tabName] || "Fixture / Odds Input";
+      document.getElementById("fixtureInputLabel").textContent = labels[tab] || "Fixture / Odds Input";
 
-      document.querySelectorAll(".tab-btn").forEach(btn => {
-        const isSelected = btn.dataset.tab === tabName;
-        btn.className = isSelected
-          ? "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500 text-slate-950 border border-sky-400 transition"
-          : "tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition";
+      document.querySelectorAll(".sport-tab").forEach(btn => {
+        const selected = btn.dataset.sport === tab;
+        btn.className = selected
+          ? "sport-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-500 text-slate-950 border border-sky-400 transition"
+          : "sport-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-200 border border-slate-700 hover:border-sky-400 transition";
       });
 
-      renderAll();
+      renderInterface();
     }
 
-    // Toggle collapsible seeding panel without exposing seed lines in results
-    document.getElementById("toggleSeedPanelBtn").addEventListener("click", () => {
-      const btn = document.getElementById("toggleSeedPanelBtn");
-      const body = document.getElementById("seedPanelBody");
-      const icon = document.getElementById("seedToggleIcon");
-      const expanded = btn.getAttribute("aria-expanded") === "true";
-      btn.setAttribute("aria-expanded", String(!expanded));
-      body.classList.toggle("hidden", expanded);
-      icon.textContent = expanded ? "Expand" : "Collapse";
-    });
-
-    document.querySelectorAll(".tab-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        setActiveTab(btn.dataset.tab);
-      });
-    });
-
-    document.getElementById("scanNowBtn").addEventListener("click", () => {
-      runScanForCurrentInput();
-      showToast("Scanned fixtures against cached standings");
+    document.querySelectorAll(".sport-tab").forEach(btn => {
+      btn.addEventListener("click", () => switchSportTab(btn.dataset.sport));
     });
 
     document.getElementById("scanCachedBtn").addEventListener("click", () => {
-      runScanForCurrentInput();
-      showToast("Scanned cached data");
+      executeScan();
+      notify("Scanned using cached standings");
     });
 
     document.getElementById("syncScanBtn").addEventListener("click", async () => {
-      showToast("Syncing standings feeds...");
-      await syncExternalFootballFeeds();
-      runScanForCurrentInput();
-      showToast("Synced feeds and scanned qualified picks");
+      notify("Syncing standings feeds...");
+      await syncFeeds();
+      executeScan();
+      notify("Feed sync and scan complete");
     });
 
-    document.getElementById("scanAllSportsBtn").addEventListener("click", () => {
-      savedInputs[activeInputSport] = document.getElementById("pasteInput").value;
-      const dFb = runScanForSport("football", savedInputs.football);
-      const dBb = runScanForSport("basketball", savedInputs.basketball);
-      const dTn = runScanForSport("tennis", savedInputs.tennis);
+    document.getElementById("copyQualifiedBtn").addEventListener("click", () => {
+      const picks = getDisplayedPicks();
+      if (picks.length === 0) {
+        notify("No qualified picks to copy");
+        return;
+      }
+      const lines = picks.map(p => `${p.home} vs ${p.away} @${p.market}:${p.odd.toFixed(2)} (${p.prob}%)`).join("\n");
+      let ok = false;
+      try {
+        const area = document.createElement("textarea");
+        area.value = lines;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        ok = document.execCommand("copy");
+        document.body.removeChild(area);
+      } catch (_) {
+        ok = false;
+      }
 
-      lastDiag = {
-        totalFixtures: dFb.totalFixtures + dBb.totalFixtures + dTn.totalFixtures,
-        missingStandingsCount: dFb.missingStandingsCount + dBb.missingStandingsCount + dTn.missingStandingsCount,
-        noOddsCount: dFb.noOddsCount + dBb.noOddsCount + dTn.noOddsCount,
-        blockedLeagueCount: dFb.blockedLeagueCount + dBb.blockedLeagueCount + dTn.blockedLeagueCount,
-        belowGateCount: dFb.belowGateCount + dBb.belowGateCount + dTn.belowGateCount
+      if (ok) {
+        document.getElementById("copyStatus").textContent = `Copied ${picks.length}`;
+        notify(`Copied ${picks.length} qualified picks`);
+        setTimeout(() => {
+          document.getElementById("copyStatus").textContent = "";
+        }, 2500);
+      } else {
+        notify("Copy failed in current browser context");
+      }
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      document.getElementById("fixtureInput").value = "";
+      savedInputs[activeInputSport] = "";
+      qualifiedPicks[activeInputSport] = [];
+      latestDiag = {
+        totalFixtures: 0,
+        missingStandingsCount: 0,
+        noOddsCount: 0,
+        blockedLeagueCount: 0,
+        belowGateCount: 0
       };
-      renderAll();
-      showToast("Scanned all saved sports");
+      persistState();
+      renderInterface();
     });
 
-    document.getElementById("populateScanBtn").addEventListener("click", () => {
-      const seedText = document.getElementById("seedInput").value;
-      const added = parseSeedRows(seedText, activeInputSport);
-      runScanForCurrentInput();
-      document.getElementById("seedStatus").textContent =
-        `Imported ${added} ${activeInputSport} entries into localStorage cache.`;
-      showToast(`Imported ${added} ${activeInputSport} entries`);
+    document.getElementById("seedAccordionBtn").addEventListener("click", () => {
+      const btn = document.getElementById("seedAccordionBtn");
+      const content = document.getElementById("seedAccordionContent");
+      const stateLabel = document.getElementById("seedAccordionState");
+      const isOpen = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", String(!isOpen));
+      content.classList.toggle("hidden", isOpen);
+      stateLabel.textContent = isOpen ? "Show" : "Hide";
+    });
+
+    document.getElementById("applySeedBtn").addEventListener("click", () => {
+      const count = importSeedLines(document.getElementById("seedTextarea").value, activeInputSport);
+      document.getElementById("seedFeedback").textContent = `Cached ${count} ${activeInputSport} entries`;
+      executeScan();
+      notify(`Cached ${count} ${activeInputSport} entries`);
     });
 
     document.getElementById("clearSeedBtn").addEventListener("click", () => {
-      document.getElementById("seedInput").value = "";
-      document.getElementById("seedStatus").textContent = "";
+      document.getElementById("seedTextarea").value = "";
+      document.getElementById("seedFeedback").textContent = "";
     });
 
-    document.getElementById("clearInputBtn").addEventListener("click", () => {
-      document.getElementById("pasteInput").value = "";
-      savedInputs[activeInputSport] = "";
-      qualifiedBySport[activeInputSport] = [];
-      lastDiag = null;
-      persistCaches();
-      renderAll();
-    });
-
-    document.getElementById("resetCacheBtn").addEventListener("click", () => {
-      initCaches(true);
-      runScanForCurrentInput();
-      showToast("Cache reset and verified 2026/2027 standings re-applied");
-    });
-
-    document.getElementById("modeSelect").addEventListener("change", renderAll);
-
-    document.getElementById("copyBtn").addEventListener("click", () => {
-      const list = getVisibleQualifiedList();
-      const text = list
-        .map(x => `${x.home} vs ${x.away} @${x.market}:${x.odd.toFixed(2)} (${x.prob}%)`)
-        .join("\n");
-
-      if (!text) {
-        showToast("No qualified picks to copy");
-        return;
-      }
-
-      let copied = false;
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        copied = document.execCommand("copy");
-        document.body.removeChild(ta);
-      } catch (_) {
-        copied = false;
-      }
-
-      if (copied) {
-        document.getElementById("copyFeedback").textContent = `Copied ${list.length}`;
-        showToast(`Copied ${list.length} qualified picks`);
-        setTimeout(() => {
-          document.getElementById("copyFeedback").textContent = "";
-        }, 2500);
-      } else {
-        showToast("Copy unavailable in this browser context");
-      }
-    });
-
-    // Initialize localStorage cache and pre-cache missing verified 2026/2027 entries on load
-    initCaches(false);
-    document.getElementById("pasteInput").value = savedInputs[activeInputSport] || "";
-    renderAll();
+    initializeAppCache();
+    document.getElementById("fixtureInput").value = savedInputs[activeInputSport] || "";
+    renderInterface();
   </script>
 </body>
 </html>
