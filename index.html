@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v6.4)</title>
+  <title>Multi-Sport Match Scanner (v6.5)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,8 +187,8 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v6.4)</h1>
-        <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Men &amp; Women • Shrinkage + Margin + Odds &ge; 1.30) &bull; Tennis (Men Singles No-Vig &ge; 1.30)</div>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v6.5)</h1>
+        <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0 • 1 / 1X / Over 1.5 • Odds &ge; 1.28) &bull; Basketball (Men &amp; Women • Shrinkage + Margin + Odds &ge; 1.28) &bull; Tennis (Men Singles No-Vig &ge; 1.28)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
     </div>
@@ -379,7 +379,16 @@
         { code: "uefa.europa", label: "EUROPE: UEFA Europa League" },
         { code: "uefa.europa.conf", label: "EUROPE: UEFA Conference League" },
         { code: "conmebol.libertadores", label: "SOUTH AMERICA: Copa Libertadores" },
-        { code: "conmebol.sudamericana", label: "SOUTH AMERICA: Copa Sudamericana" }
+        { code: "conmebol.sudamericana", label: "SOUTH AMERICA: Copa Sudamericana" },
+        { code: "sco.3", label: "SCOTLAND: League One" },
+        { code: "sco.4", label: "SCOTLAND: League Two" },
+        { code: "ita.3", label: "ITALY: Serie C" },
+        { code: "por.3", label: "PORTUGAL: Liga 3" },
+        { code: "gre.2", label: "GREECE: Super League 2" },
+        { code: "nir.1", label: "NORTHERN IRELAND: Premiership" },
+        { code: "wal.1", label: "WALES: Cymru Premier" },
+        { code: "hun.1", label: "HUNGARY: NB I" },
+        { code: "sui.2", label: "SWITZERLAND: Challenge League" }
       ];
 
       const SPORTSDB_FB_FEEDS = [
@@ -420,7 +429,14 @@
         { id: "4356", label: "AUSTRALIA: A-League" },
         { id: "4480", label: "EUROPE: UEFA Champions League" },
         { id: "4481", label: "EUROPE: UEFA Europa League" },
-        { id: "5071", label: "EUROPE: UEFA Conference League" }
+        { id: "5071", label: "EUROPE: UEFA Conference League" },
+        { id: "4396", label: "ENGLAND: League One" },
+        { id: "4397", label: "ENGLAND: League Two" },
+        { id: "4398", label: "ENGLAND: National League" },
+        { id: "4401", label: "FRANCE: Ligue 2" },
+        { id: "4403", label: "NETHERLANDS: Eerste Divisie" },
+        { id: "4404", label: "BRAZIL: Serie B" },
+        { id: "4406", label: "ARGENTINA: Liga Profesional" }
       ];
 
       let fbCache = loadJsonCache(FB_STORAGE_KEY);
@@ -558,13 +574,76 @@
         }
       }
 
+      const FB_RULES = Object.freeze({
+        MIN_ODDS: 1.28,
+        MIN_SPREAD_1X: 2,
+        MIN_SPREAD_1: 3,
+        MIN_SPREAD_O15: 2,
+        MIN_PROB_1X: 70,
+        MIN_PROB_1: 68,
+        MIN_PROB_O15: 74
+      });
+
+      const OPENFOOTBALL_JSON_FEEDS = [
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/en.1.json", label: "ENGLAND: Premier League" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/es.1.json", label: "SPAIN: LaLiga" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/de.1.json", label: "GERMANY: Bundesliga" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/it.1.json", label: "ITALY: Serie A" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/fr.1.json", label: "FRANCE: Ligue 1" }
+      ];
+
+      function parseOpenFootballMatches(json, leagueLabel) {
+        const matches = Array.isArray(json?.matches) ? json.matches : [];
+        if (!matches.length) return;
+        const table = new Map();
+        const ensure = (name) => {
+          const k = fbNormalize(name);
+          if (!k || fbBlocked(name)) return null;
+          if (!table.has(k)) table.set(k, { team: name.trim(), gp: 0, gf: 0, ga: 0, pts: 0 });
+          return table.get(k);
+        };
+        for (const m of matches) {
+          const ft = m?.score?.ft;
+          if (!Array.isArray(ft) || ft.length < 2) continue;
+          const g1 = Number(ft[0]), g2 = Number(ft[1]);
+          if (!Number.isFinite(g1) || !Number.isFinite(g2)) continue;
+          const t1 = ensure(m.team1), t2 = ensure(m.team2);
+          if (!t1 || !t2) continue;
+          t1.gp += 1; t2.gp += 1;
+          t1.gf += g1; t1.ga += g2;
+          t2.gf += g2; t2.ga += g1;
+          if (g1 > g2) { t1.pts += 3; }
+          else if (g2 > g1) { t2.pts += 3; }
+          else { t1.pts += 1; t2.pts += 1; }
+        }
+        const sorted = Array.from(table.values())
+          .filter(r => r.gp > 0)
+          .sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
+        sorted.forEach((r, idx) => {
+          fbSaveTeam(r.team, r.gf - r.ga, { pos: idx + 1, pts: r.pts, gp: r.gp, league: leagueLabel });
+        });
+      }
+
+      function extractThreeWayOdds(str) {
+        const s = String(str || "");
+        const m = s.match(/\[\s*([0-9]+(?:\.[0-9]+)?)\s*\|\s*([0-9]+(?:\.[0-9]+)?)\s*\|\s*([0-9]+(?:\.[0-9]+)?)\s*\]/);
+        if (!m) return null;
+        const o1 = Number(m[1]), ox = Number(m[2]), o2 = Number(m[3]);
+        if (![o1, ox, o2].every(v => Number.isFinite(v) && v > 1)) return null;
+        const odds1X = (o1 > 1 && ox > 1) ? (1 / ((1 / o1) + (1 / ox))) : null;
+        return { o1, ox, o2, odds1X };
+      }
+
       async function syncFootballTables() {
         await Promise.all([
           ...ESPN_FB_FEEDS.map(async f => {
             try { const r = await fetch(`https://site.api.espn.com/apis/v2/sports/soccer/${f.code}/standings`, { cache: "no-store" }); if (r.ok) parseEspnFb(await r.json(), f.label); } catch (_) {}
           }),
           ...SPORTSDB_FB_FEEDS.map(async f => {
-            try { const r = await fetch(`https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${f.id}`, { cache: "no-store" }); if (r.ok) parseSportsDbFb(await r.json(), f.label); } catch (_) {}
+            try { const r = await fetch(`https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=${f.id}`, { cache: "no-store" }); if (r.ok) parseSportsDbFb(await r.json(), f.label); } catch (_) {}
+          }),
+          ...OPENFOOTBALL_JSON_FEEDS.map(async f => {
+            try { const r = await fetch(f.url, { cache: "no-store" }); if (r.ok) parseOpenFootballMatches(await r.json(), f.label); } catch (_) {}
           })
         ]);
         saveFbCache();
@@ -627,6 +706,7 @@
           let s = line, kickoff = "";
           const ko = s.match(/^(\d{1,2}:\d{2})\s*(.+)$/);
           if (ko) { kickoff = ko[1]; s = ko[2].trim(); }
+          const threeWay = extractThreeWayOdds(s);
           s = extractBracketOrTrailingOdds(s).text;
 
           const m = s.match(/^(.+?)\s+(?:-|–|vs\.?|v)\s+(.+?)(?:\s+(\d+-\d+|-))?$/i);
@@ -634,7 +714,7 @@
           const homeTeam = m[1].replace(/\s*[\[\(]?[+-]\d+[\]\)]?\s*$/, "").trim();
           const awayTeam = m[2].replace(/\s*[\[\(]?[+-]\d+[\]\)]?\s*$/, "").trim();
           if (homeTeam.length < 2 || awayTeam.length < 2) { unmatched.push(line); continue; }
-          fixtures.push({ kickoff, homeTeam, awayTeam, league: currentLeague });
+          fixtures.push({ kickoff, homeTeam, awayTeam, league: currentLeague, threeWay });
         }
 
         const qualified = [];
@@ -649,7 +729,7 @@
           if (leagueLabel === "__BLOCKED_CUP__" || fbBlocked(leagueLabel) || isCupWithoutStandings(leagueLabel)) continue;
 
           const spread = h.gd - a.gd;
-          if (spread < 3) continue;
+          if (spread < FB_RULES.MIN_SPREAD_1X) continue;
           const hPPG = (h.pts && h.gp) ? (h.pts / h.gp) : null;
           const aPPG = (a.pts && a.gp) ? (a.pts / a.gp) : null;
           const ppgEdge = (hPPG !== null && aPPG !== null) ? (hPPG - aPPG) : (spread * 0.04);
@@ -663,21 +743,56 @@
           const gdProb = 1 / (1 + Math.exp(-z));
           const blendedProb = 0.75 * gdProb + 0.25 * eloProb;
           const pct = Math.max(62, Math.min(95, Math.round(blendedProb * 100)));
-          const isStraightOne = (spread >= 14 && (h.pos === null || h.pos <= 5));
-          if (isStraightOne ? pct < 68 : pct < 65) continue;
+
+          const tw = fx.threeWay;
+          const isStraightOneCandidate = (spread >= 14 && (h.pos === null || h.pos <= 5) && pct >= FB_RULES.MIN_PROB_1);
+          const oneOddsOk = !tw || tw.o1 >= FB_RULES.MIN_ODDS;
+
+          const can1X = (
+            spread >= FB_RULES.MIN_SPREAD_1X &&
+            pct >= FB_RULES.MIN_PROB_1X &&
+            eloH >= (eloA - 25) &&
+            (h.pos === null || h.pos <= 10) &&
+            (!tw || !tw.odds1X || tw.odds1X >= FB_RULES.MIN_ODDS)
+          );
+
+          const o15Pct = Math.min(95, pct + 4);
+          const canOver15 = (
+            spread >= FB_RULES.MIN_SPREAD_O15 &&
+            o15Pct >= FB_RULES.MIN_PROB_O15 &&
+            eloH >= (eloA - 15) &&
+            (!tw || tw.o1 >= FB_RULES.MIN_ODDS)
+          );
+
+          let market = null;
+          let finalPct = pct;
+          let priceTag = "";
+
+          if (isStraightOneCandidate && oneOddsOk) {
+            market = "1";
+            priceTag = tw ? ` @1:${tw.o1.toFixed(2)}` : "";
+          } else if (can1X) {
+            market = "1X";
+            priceTag = (tw && tw.odds1X) ? ` @1X:${tw.odds1X.toFixed(2)}` : "";
+          } else if (canOver15) {
+            market = "Over 1.5";
+            finalPct = o15Pct;
+            priceTag = tw ? ` @1:${tw.o1.toFixed(2)}` : "";
+          } else {
+            continue;
+          }
 
           const koMins = parseKickoffMinutes(fx.kickoff);
           if (koMins !== null && (koMins + 15) < getNowMinutes()) continue;
 
-          const market = isStraightOne ? "1" : "1X";
           const hSign = h.gd > 0 ? `+${h.gd}` : `${h.gd}`;
           const aSign = a.gd > 0 ? `+${a.gd}` : `${a.gd}`;
           qualified.push({
             match: `${fx.homeTeam} vs ${fx.awayTeam}`,
-            meta: `${fx.kickoff ? fx.kickoff + " • " : ""}${leagueLabel} • GD ${hSign} vs ${aSign} • Elo ${Math.round(eloH)} vs ${Math.round(eloA)}`,
+            meta: `${fx.kickoff ? fx.kickoff + " • " : ""}${leagueLabel}${priceTag} • GD ${hSign} vs ${aSign} • Elo ${Math.round(eloH)} vs ${Math.round(eloA)}`,
             market,
-            probability: pct,
-            copyText: `${fx.homeTeam} vs ${fx.awayTeam} — ${market} (${pct}%) | ${leagueLabel} [GD ${hSign} vs ${aSign}]`,
+            probability: finalPct,
+            copyText: `${fx.homeTeam} vs ${fx.awayTeam} — ${market}${priceTag} (${finalPct}%) | ${leagueLabel} [GD ${hSign} vs ${aSign}]`,
             koMins,
             spread
           });
@@ -693,7 +808,7 @@
       // ============================================================
       const BB_RULES = Object.freeze({
         MIN_FAV_NET: 1.8, MAX_DOG_NET: 0.0, MIN_NET_SPREAD: 4.5, MIN_PROJ_MARGIN: 4.5,
-        MIN_PROBABILITY: 68, FALLBACK_MIN_PROBABILITY: 70, MAX_PROBABILITY: 94, MIN_FAV_ODDS: 1.30, MIN_IMPLIED_EDGE_PCT: 1.5,
+        MIN_PROBABILITY: 68, FALLBACK_MIN_PROBABILITY: 70, MAX_PROBABILITY: 94, MIN_FAV_ODDS: 1.28, MIN_IMPLIED_EDGE_PCT: 1.5,
         HOME_COURT_BONUS: 2.6, PRIOR_GP_SHRINKAGE: 12, PYTHAGOREAN_EXP: 13.91,
         GAUSSIAN_SIGMA: 11.4, MARGIN_BLEND_WEIGHT: 0.65, PYTH_BLEND_WEIGHT: 0.35,
         ALT_HANDICAP_MIN_MARGIN: 9.5, ALT_HANDICAP_FACTOR: 0.55, PAST_KICKOFF_GRACE_MINS: 15
@@ -1186,7 +1301,7 @@
 
           const favName = isP1Fav ? p1.replace(/\s*\([A-Za-z]{2,4}\)\s*$/, "") : p2.replace(/\s*\([A-Za-z]{2,4}\)\s*$/, "");
           const favOdds = isP1Fav ? p1Odds : p2Odds;
-          if (favOdds < 1.30) continue;
+          if (favOdds < 1.28) continue;
           const market = `${isP1Fav ? "1" : "2"} (${favName}) @${favOdds.toFixed(2)}`;
           const catLabel = currentCat || "Men Singles";
 
