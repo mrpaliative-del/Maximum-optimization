@@ -40,6 +40,9 @@
         <button id="copyQualifiedBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
           Copy Qualified
         </button>
+        <button id="resetCacheBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+          Reset Cache
+        </button>
         <button id="clearBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700 transition">
           Clear
         </button>
@@ -83,7 +86,7 @@
     </nav>
 
     <!-- Workspace Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="grid grid-cols-1 lg:col-span-12 lg:grid-cols-12 gap-4">
       <!-- Fixture Input & Collapsible Cache Seed Box -->
       <div class="lg:col-span-7 flex flex-col gap-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
@@ -345,6 +348,22 @@
       saveJson(STORAGE_KEYS.tnElo, tnElo);
       saveJson(STORAGE_KEYS.inputs, savedInputs);
       saveJson(STORAGE_KEYS.feedUrls, feedUrls);
+    }
+
+    function resetStandingsCache() {
+      fbCache = {};
+      fbElo = {};
+      bbCache = {};
+      tnElo = {};
+      for (const k of [STORAGE_KEYS.fbCache, STORAGE_KEYS.fbElo, STORAGE_KEYS.bbCache, STORAGE_KEYS.tnElo]) {
+        try {
+          localStorage.removeItem(k);
+        } catch (_) {
+          // Storage blocked
+        }
+      }
+      renderInterface();
+      notify("Standings & Elo cache reset");
     }
 
     function stripAccents(text) {
@@ -1177,6 +1196,10 @@
       await syncFeeds();
       executeScan();
       notify("Feed sync and scan complete");
+    });
+
+    document.getElementById("resetCacheBtn").addEventListener("click", () => {
+      resetStandingsCache();
     });
 
     document.getElementById("copyQualifiedBtn").addEventListener("click", () => {
