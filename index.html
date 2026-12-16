@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,7 +26,7 @@
       </div>
       <p class="text-xs sm:text-sm text-slate-400 mb-4">
         Football (GD &ge; 0 vs GD &lt; 0 &bull; 1 / 1X / Over 1.5 &bull; Odds &ge; 1.28) &bull;
-        Basketball (Shrinkage + Margin + Odds &ge; 1.28) &bull;
+        Basketball (Shrinkage + Margin + Odds &ge; 1.28 + Near-Miss A/B/C 0–10 Rating) &bull;
         Tennis (Men Singles No-Vig &ge; 1.28)
       </p>
 
@@ -101,7 +100,7 @@
           </div>
         </div>
 
-        <!-- Collapsible Optional Cache Seed Box -->
+        <!-- Collapsible Feed Config & Cache Seed Box -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
           <button
             id="seedAccordionBtn"
@@ -110,29 +109,48 @@
             aria-controls="seedAccordionContent"
             class="w-full flex items-center justify-between text-left text-sm font-semibold text-white"
           >
-            <span>Seed Standings / Elo</span>
+            <span>Remote Feed URL &amp; Seed Standings / Elo</span>
             <span id="seedAccordionState" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
               Show
             </span>
           </button>
 
-          <div id="seedAccordionContent" class="hidden mt-3 pt-3 border-t border-slate-800">
-            <label for="seedTextarea" class="block text-xs text-slate-400 mb-1.5">
-              Format: Team | GD | GP | Pts | Pos | Elo (saves directly into cache)
-            </label>
-            <textarea
-              id="seedTextarea"
-              class="w-full min-h-[110px] rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none p-3 text-xs font-mono text-slate-100"
-              placeholder="Team Name | GD | GP | Pts | Pos | Elo"
-            ></textarea>
-            <div class="flex flex-wrap items-center gap-2 mt-2.5">
-              <button id="applySeedBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
-                Save to Cache &amp; Scan
-              </button>
-              <button id="clearSeedBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-                Clear Seed
-              </button>
-              <span id="seedFeedback" class="text-xs text-emerald-400"></span>
+          <div id="seedAccordionContent" class="hidden mt-3 pt-3 border-t border-slate-800 space-y-3">
+            <div>
+              <label for="remoteFeedUrlInput" class="block text-xs text-slate-400 mb-1">
+                Remote Standings / Ratings Feed URL (JSON array or pipe-delimited lines, fetched on Sync)
+              </label>
+              <div class="flex flex-wrap gap-2">
+                <input
+                  id="remoteFeedUrlInput"
+                  type="url"
+                  class="flex-1 min-w-[200px] rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none px-3 py-1.5 text-xs font-mono text-slate-100"
+                  placeholder="https://<your-service>.onrender.com/api/standings/basketball"
+                />
+                <button id="saveFeedUrlBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+                  Save Feed URL
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="seedTextarea" class="block text-xs text-slate-400 mb-1.5">
+                Format: Team | GD | GP | Pts | Pos | Elo (Basketball: Team | NetRating)
+              </label>
+              <textarea
+                id="seedTextarea"
+                class="w-full min-h-[110px] rounded-xl bg-slate-950 border border-slate-800 focus:border-sky-500 focus:outline-none p-3 text-xs font-mono text-slate-100"
+                placeholder="Team Name | GD | GP | Pts | Pos | Elo"
+              ></textarea>
+              <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                <button id="applySeedBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
+                  Save to Cache &amp; Scan
+                </button>
+                <button id="clearSeedBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                  Clear Seed
+                </button>
+                <span id="seedFeedback" class="text-xs text-emerald-400"></span>
+              </div>
             </div>
           </div>
         </div>
@@ -149,6 +167,26 @@
             <div class="text-sm text-slate-400 py-6 px-3 text-center rounded-xl bg-slate-950 border border-slate-800/80">
               No qualified picks yet. Paste fixtures and scan to evaluate.
             </div>
+          </div>
+
+          <!-- Basketball-Only Near-Miss & Alternative Market Ratings (0-10) -->
+          <div id="bbNearMissSection" class="hidden mt-4 pt-4 border-t border-slate-800">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                  Basketball Near-Miss &amp; Alt Ratings (0–10)
+                </h3>
+                <span id="bbNearMissCount" class="text-xs text-slate-400">0</span>
+              </div>
+              <button
+                id="copyNearMissBtn"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 transition"
+              >
+                Copy Near-Misses
+              </button>
+            </div>
+            <div id="bbNearMissContainer" class="space-y-2"></div>
           </div>
         </div>
       </div>
@@ -187,161 +225,17 @@
       fbElo: "ms_scanner_v65_fb_elo",
       bbCache: "ms_scanner_v65_bb_cache",
       tnElo: "ms_scanner_v65_tn_elo",
-      inputs: "ms_scanner_v65_sport_inputs"
+      inputs: "ms_scanner_v65_sport_inputs",
+      feedUrls: "ms_scanner_v65_feed_urls"
     };
 
-    // Normalized team alias dictionary for Flashscore / feed variants
     const ALIAS_MAP = {
-      // Germany 3. Liga
-      "viktoria koln": "viktoria koln",
-      "fc viktoria koln": "viktoria koln",
-      "rot weiss essen": "rot weiss essen",
-      "rot-weiss essen": "rot weiss essen",
-      "rw essen": "rot weiss essen",
-      "msv duisburg": "msv duisburg",
-      "duisburg": "msv duisburg",
-      "alemannia aachen": "alemannia aachen",
-      "aachen": "alemannia aachen",
-      "wehen wiesbaden": "wehen wiesbaden",
-      "sv wehen wiesbaden": "wehen wiesbaden",
-      "wehen": "wehen wiesbaden",
-      "saarbrucken": "saarbrucken",
-      "1 fc saarbrucken": "saarbrucken",
-      "hansa rostock": "hansa rostock",
-      "fc hansa rostock": "hansa rostock",
-      "hoffenheim ii": "hoffenheim ii",
-      "tsg hoffenheim ii": "hoffenheim ii",
-      "ingolstadt": "ingolstadt",
-      "fc ingolstadt": "ingolstadt",
-      "waldhof mannheim": "waldhof mannheim",
-      "sv waldhof mannheim": "waldhof mannheim",
-      "stuttgart ii": "stuttgart ii",
-      "vfb stuttgart ii": "stuttgart ii",
-      "fortuna dusseldorf": "fortuna dusseldorf",
-      "dusseldorf": "fortuna dusseldorf",
-      "preussen munster": "preussen munster",
-      "munster": "preussen munster",
-      "meppen": "meppen",
-      "sv meppen": "meppen",
-      "jahn regensburg": "jahn regensburg",
-      "regensburg": "jahn regensburg",
-      "sc verl": "sc verl",
-      "verl": "sc verl",
-      "wurzburger kickers": "wurzburger kickers",
-      "sonnenhof grossaspach": "sonnenhof grossaspach",
-      "grossaspach": "sonnenhof grossaspach",
-      "fortuna koln": "fortuna koln",
-      "tsv havelse": "tsv havelse",
-      "havelse": "tsv havelse",
-
-      // England National League North
-      "hereford": "hereford",
-      "hereford fc": "hereford",
-      "south shields": "south shields",
-      "chester": "chester",
-      "chester fc": "chester",
-      "macclesfield": "macclesfield",
-      "macclesfield fc": "macclesfield",
-      "hednesford": "hednesford",
-      "hednesford town": "hednesford",
-      "oxford city": "oxford city",
-      "afc telford": "afc telford",
-      "afc telford united": "afc telford",
-      "morecambe": "morecambe",
-      "king s lynn": "kings lynn",
-      "kings lynn": "kings lynn",
-      "king's lynn": "kings lynn",
-      "chorley": "chorley",
-      "worksop": "worksop",
-      "worksop town": "worksop",
-      "spalding united": "spalding united",
-      "buxton": "buxton",
-      "marine": "marine",
-      "marine afc": "marine",
-      "brackley town": "brackley town",
-      "bedford": "bedford",
-      "bedford town": "bedford",
-      "hebburn town": "hebburn town",
-      "scarborough": "scarborough",
-      "scarborough athletic": "scarborough",
-      "harborough": "harborough",
-      "harborough town": "harborough",
-      "merthyr town": "merthyr town",
-      "darlington": "darlington",
-      "radcliffe": "radcliffe",
-      "southport": "southport",
-      "spennymoor": "spennymoor",
-      "spennymoor town": "spennymoor",
-
-      // England National League South
-      "ebbsfleet united": "ebbsfleet united",
-      "ebbsfleet": "ebbsfleet united",
-      "truro city": "truro city",
-      "truro": "truro city",
-      "maidstone united": "maidstone united",
-      "maidstone": "maidstone united",
-      "billericay town": "billericay town",
-      "billericay": "billericay town",
-      "farnham town": "farnham town",
-      "farnham": "farnham town",
-      "dorking wanderers": "dorking wanderers",
-      "dorking": "dorking wanderers",
-      "chelmsford city": "chelmsford city",
-      "chelmsford": "chelmsford city",
-      "dagenham redbridge": "dagenham redbridge",
-      "dag red": "dagenham redbridge",
-      "salisbury": "salisbury",
-      "tonbridge angels": "tonbridge angels",
-      "tonbridge": "tonbridge angels",
-      "dover athletic": "dover athletic",
-      "dover": "dover athletic",
-      "torquay united": "torquay united",
-      "torquay": "torquay united",
-      "weston super mare": "weston super mare",
-      "weston-super-mare": "weston super mare",
-      "horsham": "horsham",
-      "horsham fc": "horsham",
-      "afc totton": "afc totton",
-      "folkestone invicta": "folkestone invicta",
-      "folkestone": "folkestone invicta",
-      "braintree town": "braintree town",
-      "braintree": "braintree town",
-      "farnborough": "farnborough",
-      "farnborough town": "farnborough",
-      "maidenhead united": "maidenhead united",
-      "maidenhead": "maidenhead united",
-      "chesham united": "chesham united",
-      "chesham": "chesham united",
-      "hemel hempstead town": "hemel hempstead town",
-      "hemel hempstead": "hemel hempstead town",
-      "slough town": "slough town",
-      "slough": "slough town",
-      "hampton richmond borough": "hampton richmond borough",
-      "hampton richmond": "hampton richmond borough",
-      "walton hersham": "walton hersham",
-      "walton & hersham": "walton hersham",
-
-      // Common top/lower division aliases
-      "fc koln": "koln",
-      "1 fc koln": "koln",
-      "koln": "koln",
-      "karlsruher sc": "karlsruher",
-      "ksc": "karlsruher",
-      "sg dynamo dresden": "dynamo dresden",
-      "arminia bielefeld": "bielefeld",
-      "lr vicenza": "vicenza",
-      "sudtirol": "suedtirol",
-      "afc wimbledon": "wimbledon",
-      "oxford utd": "oxford united",
-      "sheffield wed": "sheffield wednesday",
-      "mk dons": "milton keynes dons",
-      "boreham wood": "boreham wood",
+      "la clippers": "los angeles clippers",
+      "los angeles clippers": "los angeles clippers",
+      "la lakers": "los angeles lakers",
+      "los angeles lakers": "los angeles lakers",
+      "okc": "oklahoma city thunder",
       "fc tokyo": "tokyo",
-      "fagiano okayama": "okayama",
-      "tokyo verdy": "verdy",
-      "v varen nagasaki": "nagasaki",
-      "avispa fukuoka": "fukuoka",
-      "yokohama f marinos": "yokohama marinos",
       "rudes": "nk rudes",
       "lok zagreb": "lokomotiva zagreb"
     };
@@ -352,309 +246,6 @@
       "rovers", "wanderers", "albion", "county", "dynamo", "angels", "borough", "invicta",
       "u18", "u19", "u20", "u21", "u23", "women", "ladies"
     ]);
-
-    // Automatic cache seed containing verified December 2026 standings across target leagues
-    const PRELOADED_FB_STANDINGS = [
-      // 3. Liga (Germany, 2026/2027, 17 GP each)
-      { name: "Viktoria Koln", gd: 30, gp: 17, pts: 41, pos: 1, elo: null },
-      { name: "Rot-Weiss Essen", gd: 15, gp: 17, pts: 39, pos: 2, elo: null },
-      { name: "MSV Duisburg", gd: 19, gp: 17, pts: 38, pos: 3, elo: null },
-      { name: "Alemannia Aachen", gd: 9, gp: 17, pts: 32, pos: 4, elo: null },
-      { name: "Wehen Wiesbaden", gd: 10, gp: 17, pts: 26, pos: 5, elo: null },
-      { name: "Saarbrucken", gd: 6, gp: 17, pts: 26, pos: 6, elo: null },
-      { name: "Hansa Rostock", gd: 1, gp: 17, pts: 26, pos: 7, elo: null },
-      { name: "Hoffenheim II", gd: 4, gp: 17, pts: 25, pos: 8, elo: null },
-      { name: "Ingolstadt", gd: -4, gp: 17, pts: 25, pos: 9, elo: null },
-      { name: "Waldhof Mannheim", gd: -1, gp: 17, pts: 23, pos: 10, elo: null },
-      { name: "Stuttgart II", gd: -2, gp: 17, pts: 22, pos: 11, elo: null },
-      { name: "Fortuna Dusseldorf", gd: -3, gp: 17, pts: 20, pos: 12, elo: null },
-      { name: "Preussen Munster", gd: -7, gp: 17, pts: 20, pos: 13, elo: null },
-      { name: "Meppen", gd: -3, gp: 17, pts: 19, pos: 14, elo: null },
-      { name: "Jahn Regensburg", gd: 0, gp: 17, pts: 18, pos: 15, elo: null },
-      { name: "SC Verl", gd: -12, gp: 17, pts: 17, pos: 16, elo: null },
-      { name: "Wurzburger Kickers", gd: -13, gp: 17, pts: 17, pos: 17, elo: null },
-      { name: "Sonnenhof Grossaspach", gd: -16, gp: 17, pts: 15, pos: 18, elo: null },
-      { name: "Fortuna Koln", gd: -11, gp: 17, pts: 13, pos: 19, elo: null },
-      { name: "TSV Havelse", gd: -22, gp: 17, pts: 13, pos: 20, elo: null },
-
-      // National League North (England, 2026/2027)
-      { name: "Hereford", gd: 20, gp: 22, pts: 42, pos: 1, elo: null },
-      { name: "South Shields", gd: 14, gp: 20, pts: 42, pos: 2, elo: null },
-      { name: "Chester", gd: 17, gp: 21, pts: 40, pos: 3, elo: null },
-      { name: "Macclesfield", gd: 8, gp: 20, pts: 38, pos: 4, elo: null },
-      { name: "Hednesford", gd: 11, gp: 21, pts: 37, pos: 5, elo: null },
-      { name: "Oxford City", gd: 13, gp: 21, pts: 35, pos: 6, elo: null },
-      { name: "AFC Telford", gd: 3, gp: 21, pts: 35, pos: 7, elo: null },
-      { name: "Morecambe", gd: 6, gp: 21, pts: 32, pos: 8, elo: null },
-      { name: "King's Lynn", gd: 4, gp: 21, pts: 32, pos: 9, elo: null },
-      { name: "Chorley", gd: 3, gp: 21, pts: 31, pos: 10, elo: null },
-      { name: "Worksop", gd: 4, gp: 21, pts: 30, pos: 11, elo: null },
-      { name: "Spalding United", gd: 4, gp: 21, pts: 30, pos: 12, elo: null },
-      { name: "Buxton", gd: 0, gp: 21, pts: 30, pos: 12, elo: null },
-      { name: "Marine", gd: 5, gp: 21, pts: 28, pos: 14, elo: null },
-      { name: "Brackley Town", gd: -9, gp: 21, pts: 27, pos: 15, elo: null },
-      { name: "Bedford", gd: -8, gp: 21, pts: 24, pos: 16, elo: null },
-      { name: "Hebburn Town", gd: -10, gp: 20, pts: 24, pos: 17, elo: null },
-      { name: "Scarborough", gd: -4, gp: 21, pts: 23, pos: 18, elo: null },
-      { name: "Harborough", gd: -6, gp: 21, pts: 23, pos: 19, elo: null },
-      { name: "Merthyr Town", gd: -7, gp: 21, pts: 23, pos: 20, elo: null },
-      { name: "Darlington", gd: -8, gp: 21, pts: 21, pos: 21, elo: null },
-      { name: "Radcliffe", gd: -18, gp: 21, pts: 17, pos: 22, elo: null },
-      { name: "Southport", gd: -15, gp: 19, pts: 15, pos: 23, elo: null },
-      { name: "Spennymoor", gd: -27, gp: 21, pts: 14, pos: 24, elo: null },
-
-      // National League South (England, 2026/2027)
-      { name: "Ebbsfleet United", gd: 31, gp: 21, pts: 46, pos: 1, elo: null },
-      { name: "Truro City", gd: 24, gp: 20, pts: 41, pos: 2, elo: null },
-      { name: "Maidstone United", gd: 12, gp: 21, pts: 39, pos: 3, elo: null },
-      { name: "Billericay Town", gd: 23, gp: 20, pts: 38, pos: 4, elo: null },
-      { name: "Farnham Town", gd: 13, gp: 21, pts: 38, pos: 5, elo: null },
-      { name: "Dorking Wanderers", gd: 13, gp: 20, pts: 37, pos: 6, elo: null },
-      { name: "Chelmsford City", gd: 15, gp: 21, pts: 36, pos: 7, elo: null },
-      { name: "Dagenham & Redbridge", gd: 5, gp: 21, pts: 35, pos: 8, elo: null },
-      { name: "Salisbury", gd: 17, gp: 18, pts: 34, pos: 9, elo: null },
-      { name: "Tonbridge Angels", gd: 13, gp: 22, pts: 34, pos: 10, elo: null },
-      { name: "Dover Athletic", gd: 8, gp: 18, pts: 32, pos: 11, elo: null },
-      { name: "Torquay United", gd: 8, gp: 21, pts: 31, pos: 12, elo: null },
-      { name: "Weston-super-Mare", gd: 3, gp: 21, pts: 29, pos: 13, elo: null },
-      { name: "Horsham", gd: 2, gp: 21, pts: 28, pos: 14, elo: null },
-      { name: "AFC Totton", gd: -13, gp: 21, pts: 24, pos: 15, elo: null },
-      { name: "Folkestone Invicta", gd: 1, gp: 20, pts: 23, pos: 16, elo: null },
-      { name: "Braintree Town", gd: -19, gp: 21, pts: 22, pos: 17, elo: null },
-      { name: "Farnborough", gd: -24, gp: 21, pts: 19, pos: 18, elo: null },
-      { name: "Maidenhead United", gd: -14, gp: 21, pts: 17, pos: 19, elo: null },
-      { name: "Chesham United", gd: -16, gp: 20, pts: 17, pos: 20, elo: null },
-      { name: "Hemel Hempstead Town", gd: -18, gp: 21, pts: 17, pos: 21, elo: null },
-      { name: "Slough Town", gd: -27, gp: 21, pts: 13, pos: 22, elo: null },
-      { name: "Hampton & Richmond Borough", gd: -27, gp: 20, pts: 11, pos: 23, elo: null },
-      { name: "Walton & Hersham", gd: -30, gp: 20, pts: 10, pos: 24, elo: null },
-
-      // Previously verified 2026/2027 entries across Championship, League One, League Two, National League,
-      // Scottish divisions, NIFL Premiership, Eredivisie, Liga Portugal, J1 League, HNL, 2. Bundesliga, LaLiga2, Serie B
-      { name: "Middlesbrough", gd: 16, gp: 21, pts: 42, pos: 1, elo: null },
-      { name: "Wolves", gd: 16, gp: 21, pts: 42, pos: 2, elo: null },
-      { name: "Stoke", gd: 7, gp: 21, pts: 41, pos: 3, elo: null },
-      { name: "West Brom", gd: 12, gp: 21, pts: 39, pos: 4, elo: null },
-      { name: "Birmingham", gd: 13, gp: 21, pts: 36, pos: 5, elo: null },
-      { name: "Swansea", gd: 7, gp: 21, pts: 34, pos: 6, elo: null },
-      { name: "Southampton", gd: 12, gp: 21, pts: 32, pos: 7, elo: null },
-      { name: "QPR", gd: 6, gp: 21, pts: 32, pos: 9, elo: null },
-      { name: "West Ham", gd: 14, gp: 21, pts: 31, pos: 10, elo: null },
-      { name: "Bolton", gd: -5, gp: 21, pts: 30, pos: 11, elo: null },
-      { name: "Norwich", gd: 9, gp: 21, pts: 29, pos: 12, elo: null },
-      { name: "Wrexham", gd: 1, gp: 21, pts: 29, pos: 13, elo: null },
-      { name: "Portsmouth", gd: 0, gp: 21, pts: 29, pos: 14, elo: null },
-      { name: "Blackburn", gd: -2, gp: 21, pts: 29, pos: 15, elo: null },
-      { name: "Charlton", gd: -9, gp: 21, pts: 24, pos: 17, elo: null },
-      { name: "Millwall", gd: -6, gp: 21, pts: 23, pos: 18, elo: null },
-      { name: "Lincoln", gd: -15, gp: 21, pts: 20, pos: 19, elo: null },
-      { name: "Bristol City", gd: -18, gp: 21, pts: 19, pos: 20, elo: null },
-      { name: "Derby", gd: -17, gp: 21, pts: 18, pos: 21, elo: null },
-      { name: "Watford", gd: -17, gp: 21, pts: 17, pos: 22, elo: null },
-      { name: "Burnley", gd: -13, gp: 21, pts: 16, pos: 23, elo: null },
-      { name: "Preston", gd: -16, gp: 21, pts: 14, pos: 24, elo: null },
-
-      { name: "Huddersfield", gd: 18, gp: 18, pts: 38, pos: 1, elo: null },
-      { name: "Oxford United", gd: 14, gp: 19, pts: 37, pos: 2, elo: null },
-      { name: "Stockport", gd: 18, gp: 19, pts: 36, pos: 3, elo: null },
-      { name: "Luton", gd: 7, gp: 18, pts: 31, pos: 4, elo: null },
-      { name: "Bradford", gd: 6, gp: 18, pts: 31, pos: 5, elo: null },
-      { name: "Leicester", gd: 4, gp: 18, pts: 29, pos: 6, elo: null },
-      { name: "Reading", gd: 12, gp: 19, pts: 28, pos: 7, elo: null },
-      { name: "Milton Keynes Dons", gd: 9, gp: 19, pts: 28, pos: 8, elo: null },
-      { name: "Sheffield Wednesday", gd: 6, gp: 19, pts: 27, pos: 9, elo: null },
-      { name: "Cambridge", gd: -2, gp: 18, pts: 27, pos: 10, elo: null },
-      { name: "Leyton Orient", gd: 9, gp: 17, pts: 26, pos: 11, elo: null },
-      { name: "Plymouth", gd: -4, gp: 19, pts: 25, pos: 12, elo: null },
-      { name: "Wycombe", gd: -2, gp: 18, pts: 24, pos: 13, elo: null },
-      { name: "Stevenage", gd: 4, gp: 17, pts: 22, pos: 14, elo: null },
-      { name: "Notts County", gd: 2, gp: 17, pts: 22, pos: 15, elo: null },
-      { name: "Wigan", gd: -7, gp: 19, pts: 22, pos: 16, elo: null },
-      { name: "Burton", gd: -8, gp: 19, pts: 21, pos: 17, elo: null },
-      { name: "Mansfield", gd: -2, gp: 17, pts: 20, pos: 18, elo: null },
-      { name: "Doncaster", gd: -7, gp: 18, pts: 20, pos: 19, elo: null },
-      { name: "Wimbledon", gd: -13, gp: 18, pts: 20, pos: 20, elo: null },
-      { name: "Peterborough", gd: -12, gp: 19, pts: 15, pos: 21, elo: null },
-      { name: "Bromley", gd: -22, gp: 18, pts: 15, pos: 22, elo: null },
-      { name: "Blackpool", gd: -10, gp: 18, pts: 14, pos: 23, elo: null },
-      { name: "Barnsley", gd: -17, gp: 18, pts: 11, pos: 24, elo: null },
-
-      { name: "Barnet", gd: 14, gp: 18, pts: 36, pos: 1, elo: null },
-      { name: "Salford", gd: 9, gp: 19, pts: 36, pos: 2, elo: null },
-      { name: "Chesterfield", gd: 12, gp: 19, pts: 34, pos: 3, elo: null },
-      { name: "Tranmere", gd: 7, gp: 19, pts: 31, pos: 4, elo: null },
-      { name: "Walsall", gd: 12, gp: 18, pts: 30, pos: 5, elo: null },
-      { name: "Grimsby", gd: 10, gp: 19, pts: 30, pos: 6, elo: null },
-      { name: "Port Vale", gd: 1, gp: 19, pts: 28, pos: 7, elo: null },
-      { name: "York", gd: 4, gp: 19, pts: 27, pos: 8, elo: null },
-      { name: "Fleetwood", gd: 3, gp: 19, pts: 27, pos: 9, elo: null },
-      { name: "Exeter", gd: 3, gp: 19, pts: 27, pos: 10, elo: null },
-      { name: "Crewe", gd: -1, gp: 19, pts: 27, pos: 11, elo: null },
-      { name: "Gillingham", gd: -1, gp: 19, pts: 27, pos: 12, elo: null },
-      { name: "Cheltenham", gd: -3, gp: 19, pts: 27, pos: 13, elo: null },
-      { name: "Newport", gd: 4, gp: 19, pts: 24, pos: 14, elo: null },
-      { name: "Accrington", gd: 4, gp: 19, pts: 24, pos: 15, elo: null },
-      { name: "Colchester", gd: -6, gp: 19, pts: 21, pos: 16, elo: null },
-      { name: "Rochdale", gd: -10, gp: 19, pts: 21, pos: 17, elo: null },
-      { name: "Shrewsbury", gd: -13, gp: 19, pts: 21, pos: 18, elo: null },
-      { name: "Oldham", gd: -8, gp: 19, pts: 20, pos: 19, elo: null },
-      { name: "Bristol Rovers", gd: -9, gp: 19, pts: 20, pos: 20, elo: null },
-      { name: "Northampton", gd: -5, gp: 19, pts: 19, pos: 21, elo: null },
-      { name: "Swindon", gd: -12, gp: 19, pts: 19, pos: 22, elo: null },
-      { name: "Crawley", gd: -8, gp: 18, pts: 18, pos: 23, elo: null },
-      { name: "Rotherham", gd: -7, gp: 18, pts: 16, pos: 24, elo: null },
-
-      { name: "Boreham Wood", gd: 33, gp: 21, pts: 55, pos: 1, elo: null },
-      { name: "Southend", gd: 15, gp: 22, pts: 42, pos: 2, elo: null },
-      { name: "Barrow", gd: 14, gp: 21, pts: 40, pos: 3, elo: null },
-      { name: "Harrogate", gd: 15, gp: 21, pts: 39, pos: 4, elo: null },
-      { name: "Carlisle", gd: 17, gp: 21, pts: 38, pos: 5, elo: null },
-      { name: "Yeovil", gd: 15, gp: 21, pts: 36, pos: 6, elo: null },
-      { name: "Worthing", gd: 7, gp: 22, pts: 36, pos: 7, elo: null },
-      { name: "Fylde", gd: 5, gp: 21, pts: 36, pos: 8, elo: null },
-      { name: "Altrincham", gd: -3, gp: 22, pts: 33, pos: 9, elo: null },
-      { name: "Halifax Town", gd: 13, gp: 21, pts: 32, pos: 10, elo: null },
-      { name: "Aldershot", gd: -3, gp: 22, pts: 30, pos: 11, elo: null },
-      { name: "Sutton", gd: -5, gp: 21, pts: 29, pos: 12, elo: null },
-      { name: "Eastleigh", gd: -5, gp: 22, pts: 28, pos: 13, elo: null },
-      { name: "Hornchurch", gd: -12, gp: 22, pts: 28, pos: 14, elo: null },
-      { name: "Woking", gd: -4, gp: 21, pts: 27, pos: 15, elo: null },
-      { name: "Forest Green", gd: 0, gp: 20, pts: 26, pos: 16, elo: null },
-      { name: "Kidderminster", gd: -1, gp: 21, pts: 26, pos: 17, elo: null },
-      { name: "Hartlepool", gd: -4, gp: 22, pts: 26, pos: 18, elo: null },
-      { name: "Wealdstone", gd: -7, gp: 22, pts: 26, pos: 19, elo: null },
-      { name: "Solihull Moors", gd: -18, gp: 22, pts: 25, pos: 20, elo: null },
-      { name: "Tamworth", gd: -14, gp: 21, pts: 21, pos: 21, elo: null },
-      { name: "Boston United", gd: -17, gp: 22, pts: 18, pos: 22, elo: null },
-      { name: "Scunthorpe", gd: -12, gp: 20, pts: 14, pos: 23, elo: null },
-      { name: "Gateshead", gd: -29, gp: 21, pts: 11, pos: 24, elo: null },
-
-      { name: "Partick Thistle", gd: 17, gp: 18, pts: 38, pos: 1, elo: null },
-      { name: "Dunfermline", gd: 16, gp: 18, pts: 35, pos: 2, elo: null },
-      { name: "Livingston", gd: 12, gp: 18, pts: 30, pos: 3, elo: null },
-      { name: "Stenhousemuir", gd: -4, gp: 18, pts: 29, pos: 4, elo: null },
-      { name: "Inverness", gd: 4, gp: 18, pts: 27, pos: 5, elo: null },
-      { name: "Raith Rovers", gd: 4, gp: 18, pts: 25, pos: 6, elo: null },
-      { name: "Ayr", gd: -1, gp: 17, pts: 22, pos: 7, elo: null },
-      { name: "Arbroath", gd: -13, gp: 18, pts: 20, pos: 8, elo: null },
-      { name: "Morton", gd: -10, gp: 17, pts: 16, pos: 9, elo: null },
-      { name: "Queen's Park", gd: -25, gp: 18, pts: 7, pos: 10, elo: null },
-
-      { name: "Ross County", gd: 49, gp: 18, pts: 50, pos: 1, elo: null },
-      { name: "Hamilton", gd: 18, gp: 18, pts: 38, pos: 2, elo: null },
-      { name: "East Kilbride", gd: 11, gp: 18, pts: 31, pos: 3, elo: null },
-      { name: "Airdrieonians", gd: -1, gp: 18, pts: 28, pos: 4, elo: null },
-      { name: "Montrose", gd: -8, gp: 18, pts: 22, pos: 5, elo: null },
-      { name: "Cove Rangers", gd: -4, gp: 18, pts: 19, pos: 6, elo: null },
-      { name: "East Fife", gd: -10, gp: 18, pts: 18, pos: 7, elo: null },
-      { name: "Peterhead", gd: -16, gp: 18, pts: 17, pos: 8, elo: null },
-      { name: "Queen of South", gd: -28, gp: 18, pts: 15, pos: 9, elo: null },
-      { name: "Alloa", gd: -11, gp: 18, pts: 13, pos: 10, elo: null },
-
-      { name: "Clyde", gd: 18, gp: 17, pts: 37, pos: 1, elo: null },
-      { name: "Stranraer", gd: 25, gp: 16, pts: 36, pos: 2, elo: null },
-      { name: "Edinburgh City", gd: 0, gp: 17, pts: 26, pos: 3, elo: null },
-      { name: "Elgin City", gd: 6, gp: 17, pts: 25, pos: 4, elo: null },
-      { name: "Kelty Hearts", gd: -4, gp: 17, pts: 25, pos: 5, elo: null },
-      { name: "Spartans", gd: 4, gp: 17, pts: 24, pos: 6, elo: null },
-      { name: "Stirling", gd: -14, gp: 17, pts: 18, pos: 7, elo: null },
-      { name: "Dumbarton", gd: -13, gp: 17, pts: 17, pos: 8, elo: null },
-      { name: "Forfar", gd: -13, gp: 16, pts: 16, pos: 9, elo: null },
-      { name: "Annan", gd: -9, gp: 17, pts: 13, pos: 10, elo: null },
-
-      { name: "Linfield", gd: 26, gp: 20, pts: 49, pos: 1, elo: null },
-      { name: "Coleraine", gd: 26, gp: 20, pts: 47, pos: 2, elo: null },
-      { name: "Larne", gd: 18, gp: 19, pts: 37, pos: 3, elo: null },
-      { name: "Glentoran", gd: 10, gp: 19, pts: 30, pos: 4, elo: null },
-      { name: "Cliftonville", gd: 6, gp: 20, pts: 27, pos: 5, elo: null },
-      { name: "Dungannon", gd: -4, gp: 20, pts: 27, pos: 6, elo: null },
-      { name: "Carrick Rangers", gd: -7, gp: 20, pts: 24, pos: 7, elo: null },
-      { name: "Ballymena", gd: -3, gp: 18, pts: 23, pos: 8, elo: null },
-      { name: "Limavady", gd: -16, gp: 20, pts: 21, pos: 9, elo: null },
-      { name: "Crusaders", gd: -18, gp: 20, pts: 20, pos: 10, elo: null },
-      { name: "Bangor", gd: -14, gp: 20, pts: 16, pos: 11, elo: null },
-      { name: "Portadown", gd: -24, gp: 20, pts: 10, pos: 12, elo: null },
-
-      { name: "PSV", gd: 36, gp: 16, pts: 38, pos: 1, elo: null },
-      { name: "Ajax", gd: 25, gp: 16, pts: 35, pos: 2, elo: null },
-      { name: "Heerenveen", gd: 15, gp: 16, pts: 33, pos: 3, elo: null },
-      { name: "Twente", gd: 19, gp: 15, pts: 30, pos: 4, elo: null },
-      { name: "AZ Alkmaar", gd: 10, gp: 16, pts: 27, pos: 5, elo: null },
-      { name: "Feyenoord", gd: 16, gp: 16, pts: 26, pos: 6, elo: null },
-      { name: "Sittard", gd: -1, gp: 16, pts: 24, pos: 7, elo: null },
-      { name: "Excelsior", gd: -9, gp: 15, pts: 20, pos: 8, elo: null },
-      { name: "Groningen", gd: 0, gp: 16, pts: 20, pos: 9, elo: null },
-      { name: "NEC", gd: -1, gp: 16, pts: 20, pos: 10, elo: null },
-      { name: "Go Ahead Eagles", gd: -10, gp: 16, pts: 20, pos: 11, elo: null },
-      { name: "Cambuur", gd: -3, gp: 16, pts: 19, pos: 12, elo: null },
-      { name: "Utrecht", gd: -16, gp: 16, pts: 18, pos: 13, elo: null },
-      { name: "Zwolle", gd: -11, gp: 16, pts: 17, pos: 14, elo: null },
-      { name: "Sparta Rotterdam", gd: -15, gp: 15, pts: 13, pos: 15, elo: null },
-      { name: "Telstar", gd: -13, gp: 16, pts: 11, pos: 16, elo: null },
-      { name: "Den Haag", gd: -13, gp: 15, pts: 10, pos: 17, elo: null },
-      { name: "Willem II", gd: -29, gp: 16, pts: 8, pos: 18, elo: null },
-
-      { name: "Porto", gd: 25, gp: 14, pts: 40, pos: 1, elo: null },
-      { name: "Benfica", gd: 29, gp: 14, pts: 37, pos: 2, elo: null },
-      { name: "Sporting Lisbon", gd: 16, gp: 14, pts: 30, pos: 3, elo: null },
-      { name: "Santa Clara", gd: 8, gp: 14, pts: 25, pos: 4, elo: null },
-      { name: "Arouca", gd: 4, gp: 14, pts: 22, pos: 5, elo: null },
-      { name: "Braga", gd: 2, gp: 14, pts: 21, pos: 6, elo: null },
-      { name: "Gil Vicente", gd: 0, gp: 14, pts: 21, pos: 7, elo: null },
-      { name: "Academico Viseu", gd: -1, gp: 14, pts: 21, pos: 8, elo: null },
-      { name: "Alverca", gd: 1, gp: 14, pts: 18, pos: 9, elo: null },
-      { name: "Famalicao", gd: -1, gp: 14, pts: 17, pos: 10, elo: null },
-      { name: "Nacional", gd: -10, gp: 14, pts: 16, pos: 11, elo: null },
-      { name: "Moreirense", gd: -9, gp: 14, pts: 15, pos: 12, elo: null },
-      { name: "Vitoria Guimaraes", gd: 0, gp: 14, pts: 14, pos: 13, elo: null },
-      { name: "Estrela Amadora", gd: -5, gp: 14, pts: 14, pos: 14, elo: null },
-      { name: "Rio Ave", gd: -14, gp: 14, pts: 12, pos: 15, elo: null },
-      { name: "Casa Pia", gd: -15, gp: 14, pts: 10, pos: 16, elo: null },
-      { name: "Maritimo", gd: -15, gp: 13, pts: 8, pos: 17, elo: null },
-      { name: "Estoril", gd: -15, gp: 13, pts: 6, pos: 18, elo: null },
-
-      { name: "Tokyo", gd: 9, gp: 18, pts: 34, pos: 3, elo: null },
-      { name: "Okayama", gd: -2, gp: 18, pts: 23, pos: 11, elo: null },
-      { name: "Verdy", gd: -4, gp: 18, pts: 22, pos: 13, elo: null },
-      { name: "Nagasaki", gd: -8, gp: 18, pts: 18, pos: 16, elo: null },
-      { name: "Fukuoka", gd: -7, gp: 18, pts: 19, pos: 15, elo: null },
-      { name: "Yokohama Marinos", gd: -11, gp: 18, pts: 16, pos: 18, elo: null },
-
-      { name: "NK Rudes", gd: -9, gp: 18, pts: 17, pos: 9, elo: null },
-      { name: "Lokomotiva Zagreb", gd: -6, gp: 18, pts: 21, pos: 7, elo: null },
-
-      { name: "Hertha", gd: 24, gp: 15, pts: 39, pos: 1, elo: null },
-      { name: "Magdeburg", gd: 16, gp: 15, pts: 30, pos: 2, elo: null },
-      { name: "Wolfsburg", gd: 12, gp: 15, pts: 26, pos: 3, elo: null },
-      { name: "Bochum", gd: 2, gp: 15, pts: 23, pos: 6, elo: null },
-      { name: "Bielefeld", gd: 1, gp: 15, pts: 20, pos: 7, elo: null },
-      { name: "Dresden", gd: -1, gp: 15, pts: 19, pos: 8, elo: null },
-      { name: "St. Pauli", gd: -1, gp: 15, pts: 19, pos: 9, elo: null },
-      { name: "KSC", gd: -16, gp: 15, pts: 12, pos: 18, elo: null },
-
-      { name: "Almeria", gd: 15, gp: 18, pts: 39, pos: 2, elo: null },
-      { name: "Girona", gd: 13, gp: 17, pts: 30, pos: 4, elo: null },
-      { name: "Burgos CF", gd: 2, gp: 17, pts: 30, pos: 5, elo: null },
-      { name: "Cordoba", gd: 8, gp: 17, pts: 29, pos: 6, elo: null },
-      { name: "Las Palmas", gd: -1, gp: 18, pts: 27, pos: 9, elo: null },
-      { name: "Valladolid", gd: 1, gp: 17, pts: 22, pos: 13, elo: null },
-      { name: "Sabadell", gd: -1, gp: 18, pts: 22, pos: 14, elo: null },
-      { name: "Real Sociedad B", gd: -11, gp: 18, pts: 16, pos: 20, elo: null },
-      { name: "Ceuta", gd: -25, gp: 18, pts: 16, pos: 22, elo: null },
-
-      { name: "Palermo", gd: 17, gp: 17, pts: 38, pos: 1, elo: null },
-      { name: "Modena", gd: 17, gp: 17, pts: 36, pos: 2, elo: null },
-      { name: "Mantova", gd: 14, gp: 17, pts: 33, pos: 3, elo: null },
-      { name: "Ascoli", gd: 12, gp: 17, pts: 31, pos: 4, elo: null },
-      { name: "Padova", gd: -10, gp: 17, pts: 17, pos: 17, elo: null },
-      { name: "Vicenza", gd: -16, gp: 17, pts: 12, pos: 19, elo: null },
-      { name: "Empoli", gd: -16, gp: 17, pts: 11, pos: 20, elo: null },
-
-      { name: "Bayer Leverkusen", gd: 13, gp: 14, pts: 28, pos: 3, elo: 1710 },
-      { name: "Eintracht Frankfurt", gd: -3, gp: 14, pts: 20, pos: 9, elo: 1540 },
-      { name: "Almere City", gd: 18, gp: 18, pts: 36, pos: 1, elo: 1621 },
-      { name: "Vitesse", gd: -4, gp: 18, pts: 20, pos: 14, elo: 1460 }
-    ];
 
     const SPORTSDB_LEAGUES = [
       { id: "4328", name: "ENGLAND: Premier League" },
@@ -693,7 +284,9 @@
     let bbCache = {};
     let tnElo = {};
     let savedInputs = { football: "", basketball: "", tennis: "" };
+    let feedUrls = { football: "", basketball: "", tennis: "" };
     let qualifiedPicks = { football: [], basketball: [], tennis: [] };
+    let bbNearMisses = [];
     let latestDiag = {
       totalFixtures: 0,
       missingStandingsCount: 0,
@@ -709,6 +302,23 @@
       el.classList.remove("hidden");
       clearTimeout(notify._timer);
       notify._timer = setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const area = document.createElement("textarea");
+        area.value = text;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(area);
+        return ok;
+      } catch (_) {
+        return false;
+      }
     }
 
     function loadJson(key, fallback) {
@@ -734,6 +344,7 @@
       saveJson(STORAGE_KEYS.bbCache, bbCache);
       saveJson(STORAGE_KEYS.tnElo, tnElo);
       saveJson(STORAGE_KEYS.inputs, savedInputs);
+      saveJson(STORAGE_KEYS.feedUrls, feedUrls);
     }
 
     function stripAccents(text) {
@@ -762,32 +373,6 @@
       return ALIAS_MAP[reduced] || reduced;
     }
 
-    function seedPreloadedFootballStandings() {
-      let seededCount = 0;
-      for (const row of PRELOADED_FB_STANDINGS) {
-        const key = normalizeTeamKey(row.name);
-        if (!key) continue;
-        if (!fbCache[key]) {
-          fbCache[key] = {
-            name: row.name,
-            gd: row.gd,
-            gp: row.gp,
-            pts: row.pts,
-            pos: row.pos,
-            elo: typeof row.elo === "number" ? row.elo : 1500
-          };
-          if (typeof row.elo === "number") {
-            fbElo[key] = row.elo;
-          }
-          seededCount++;
-        } else if (typeof row.elo === "number" && typeof fbElo[key] !== "number") {
-          fbElo[key] = row.elo;
-          fbCache[key].elo = row.elo;
-        }
-      }
-      return seededCount;
-    }
-
     function initializeAppCache() {
       fbCache = loadJson(STORAGE_KEYS.fbCache, {}) || {};
       fbElo = loadJson(STORAGE_KEYS.fbElo, {}) || {};
@@ -801,8 +386,15 @@
           tennis: String(storedInputs.tennis || "")
         };
       }
-      seedPreloadedFootballStandings();
-      persistState();
+      const storedFeeds = loadJson(STORAGE_KEYS.feedUrls, null);
+      if (storedFeeds && typeof storedFeeds === "object") {
+        feedUrls = {
+          football: String(storedFeeds.football || ""),
+          basketball: String(storedFeeds.basketball || ""),
+          tennis: String(storedFeeds.tennis || "")
+        };
+      }
+      document.getElementById("remoteFeedUrlInput").value = feedUrls[activeInputSport] || "";
     }
 
     function lookupFootballTeam(rawName) {
@@ -889,7 +481,6 @@
       const hGd = Number(homeTeam.gd ?? 0);
       const aGd = Number(awayTeam.gd ?? 0);
 
-      // Directional gate: home team has GD >= 0 while away team has GD < 0
       if (!(hGd >= 0 && aGd < 0)) return null;
 
       const spread = hGd - aGd;
@@ -1001,9 +592,52 @@
       };
     }
 
+    // Basketball-only near-miss A/B/C + 0-10 rating without altering BB_GATES
+    function rateBasketballNearMiss(hTeam, aTeam, favHome, favOdd, oppOdd, shrunkMargin, prob, spreadLine, totalLine) {
+      const nvFav = (1 / favOdd) / ((1 / favOdd) + (1 / oppOdd));
+      const noVigEdgePct = (prob / 100 - nvFav) * 100;
+
+      let altMarket = "Watch / Alt Spread";
+      if (shrunkMargin >= 3.0 && noVigEdgePct >= 1.0) {
+        altMarket = spreadLine ? `Spread (${spreadLine}) / Alt` : "Spread / Alt-Spread";
+      } else if (noVigEdgePct < 0) {
+        altMarket = totalLine ? `Watch / Total (${totalLine})` : "Watch Only (Neg Edge)";
+      } else if (shrunkMargin < 3.0) {
+        altMarket = "Log / No-Action";
+      } else {
+        altMarket = totalLine ? `Spread / Total (${totalLine})` : "Alt Spread / Total";
+      }
+
+      let grade = "C";
+      if (shrunkMargin >= 3.0 && noVigEdgePct >= 1.0 && prob >= 61) {
+        grade = "A";
+      } else if (shrunkMargin >= 3.0 || (prob >= 64 && noVigEdgePct >= -2.5)) {
+        grade = "B";
+      }
+
+      let rawScore = 4.5
+        + Math.max(-1.5, Math.min(2.2, (shrunkMargin - 3.0) * 0.7))
+        + Math.max(-1.2, Math.min(2.0, noVigEdgePct * 0.12))
+        + Math.max(-0.8, Math.min(1.2, (prob - 60) * 0.12));
+
+      if (grade === "A") rawScore = Math.max(7.8, Math.min(9.0, rawScore));
+      else if (grade === "B") rawScore = Math.max(6.4, Math.min(7.6, rawScore));
+      else rawScore = Math.max(4.5, Math.min(6.1, rawScore));
+
+      return {
+        grade,
+        rating: Number(rawScore.toFixed(1)),
+        altMarket,
+        noVigEdgePct: Number(noVigEdgePct.toFixed(1)),
+        shrunkMargin: Number(shrunkMargin.toFixed(2)),
+        sideLabel: favHome ? `@1 (${hTeam.name})` : `@2 (${aTeam.name})`
+      };
+    }
+
     function runBasketballScan(text) {
       const lines = String(text || "").split(/\r?\n/);
       const qualified = [];
+      const nearMisses = [];
       let totalFixtures = 0;
       let missingStandingsCount = 0;
       let noOddsCount = 0;
@@ -1036,15 +670,33 @@
         const o2 = parseFloat(nums[1]);
         const favHome = o1 <= o2;
         const favOdd = Math.min(o1, o2);
+        const oppOdd = Math.max(o1, o2);
         const rawMargin = favHome ? (hTeam.net - aTeam.net) : (aTeam.net - hTeam.net);
         const shrunkMargin = rawMargin * BB_GATES.SHRINKAGE;
+        const prob = Math.min(92, Math.max(50, Math.round(60 + shrunkMargin * 1.15)));
 
-        if (favOdd < BB_GATES.MIN_ODDS || shrunkMargin < BB_GATES.MIN_MARGIN) {
+        const sprMatch = line.match(/\bspr(?:ead)?\s*([+-]?\d+(?:\.\d+)?)/i);
+        const totMatch = line.match(/\btot(?:al)?\s*(\d+(?:\.\d+)?)/i);
+        const spreadLine = sprMatch ? sprMatch[1] : null;
+        const totalLine = totMatch ? totMatch[1] : null;
+
+        if (favOdd < BB_GATES.MIN_ODDS || shrunkMargin < BB_GATES.MIN_MARGIN || prob < BB_GATES.MIN_PROB) {
           belowGateCount++;
+          if (favOdd >= BB_GATES.MIN_ODDS && prob >= 58) {
+            const rated = rateBasketballNearMiss(
+              hTeam, aTeam, favHome, favOdd, oppOdd, shrunkMargin, prob, spreadLine, totalLine
+            );
+            nearMisses.push({
+              home: hTeam.name,
+              away: aTeam.name,
+              odd: favOdd,
+              prob,
+              ...rated
+            });
+          }
           continue;
         }
 
-        const prob = Math.min(92, Math.max(BB_GATES.MIN_PROB, Math.round(60 + shrunkMargin * 1.15)));
         qualified.push({
           sport: "basketball",
           home: hTeam.name,
@@ -1060,6 +712,9 @@
           aElo: 1500 + aTeam.net * 8
         });
       }
+
+      nearMisses.sort((a, b) => b.rating - a.rating);
+      bbNearMisses = nearMisses;
 
       return {
         qualified,
@@ -1194,7 +849,69 @@
       return imported;
     }
 
+    function ingestRemotePayload(rawText, sport) {
+      const trimmed = String(rawText || "").trim();
+      if (!trimmed) return 0;
+
+      if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
+        const parsed = JSON.parse(trimmed);
+        const rows = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.teams) ? parsed.teams : []);
+        let count = 0;
+
+        for (const r of rows) {
+          const name = r.name || r.team;
+          const key = normalizeTeamKey(name);
+          if (!name || !key) continue;
+
+          if (sport === "basketball") {
+            const net = Number(r.net ?? r.netRating ?? r.nrtg ?? 0);
+            bbCache[key] = { name, net: Number.isNaN(net) ? 0 : net };
+            count++;
+          } else if (sport === "football") {
+            const gd = Number(r.gd ?? 0);
+            const gp = Number(r.gp ?? 0);
+            const pts = Number(r.pts ?? 0);
+            const pos = Number(r.pos ?? 0);
+            const elo = typeof r.elo === "number" ? r.elo : (fbElo[key] ?? 1500);
+            fbCache[key] = {
+              name,
+              gd: Number.isNaN(gd) ? 0 : gd,
+              gp: Number.isNaN(gp) ? 0 : gp,
+              pts: Number.isNaN(pts) ? 0 : pts,
+              pos: Number.isNaN(pos) ? 0 : pos,
+              elo
+            };
+            if (typeof r.elo === "number") fbElo[key] = elo;
+            count++;
+          } else if (sport === "tennis") {
+            const elo = Number(r.elo ?? 1500);
+            tnElo[key] = Number.isNaN(elo) ? 1500 : elo;
+            count++;
+          }
+        }
+        persistState();
+        return count;
+      }
+
+      return importSeedLines(trimmed, sport);
+    }
+
+    async function syncCustomFeed(sport) {
+      const url = (feedUrls[sport] || "").trim();
+      if (!url) return 0;
+      try {
+        const resp = await fetch(url);
+        if (!resp.ok) return 0;
+        const text = await resp.text();
+        return ingestRemotePayload(text, sport);
+      } catch (_) {
+        return 0;
+      }
+    }
+
     async function syncFeeds() {
+      await syncCustomFeed(activeInputSport);
+
       for (const league of SPORTSDB_LEAGUES) {
         try {
           const resp = await fetch(`https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${league.id}&s=2026-2027`);
@@ -1298,6 +1015,44 @@
       return qualifiedPicks[activeTab] || [];
     }
 
+    function renderBasketballNearMisses() {
+      const sectionEl = document.getElementById("bbNearMissSection");
+      const countEl = document.getElementById("bbNearMissCount");
+      const listEl = document.getElementById("bbNearMissContainer");
+      const showSection = (activeTab === "basketball" || activeTab === "all") && bbNearMisses.length > 0;
+
+      if (!showSection) {
+        sectionEl.classList.add("hidden");
+        listEl.innerHTML = "";
+        return;
+      }
+
+      sectionEl.classList.remove("hidden");
+      countEl.textContent = `${bbNearMisses.length} items`;
+
+      listEl.innerHTML = bbNearMisses.map(item => {
+        const edgeStr = `${item.noVigEdgePct >= 0 ? "+" : ""}${item.noVigEdgePct}%`;
+        const gradeBadge = item.grade === "A"
+          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+          : item.grade === "B"
+            ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+            : "bg-slate-800 text-slate-300 border-slate-700";
+
+        return `
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5 flex items-start justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">${item.home} vs ${item.away} &bull; ${item.sideLabel}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${item.altMarket} &bull; Edge ${edgeStr} &bull; Prob ${item.prob}%</div>
+            </div>
+            <div class="flex flex-col items-end shrink-0 gap-1">
+              <span class="text-xs font-bold text-amber-300">${item.rating.toFixed(1)} / 10</span>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${gradeBadge}">Grade ${item.grade}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
     function renderInterface() {
       const fbCount = qualifiedPicks.football.length;
       const bbCount = qualifiedPicks.basketball.length;
@@ -1309,9 +1064,9 @@
       document.getElementById("combinedQualifiedCount").textContent = String(fbCount + bbCount + tnCount);
 
       const totalFbTeams = Object.keys(fbCache).length;
-      const totalElo = Object.keys(fbElo).length;
+      const totalBbTeams = Object.keys(bbCache).length;
       document.getElementById("cacheStatusBadge").textContent =
-        `${totalFbTeams} football teams cached \u2022 ${totalElo} Elo`;
+        `${totalFbTeams} football teams \u2022 ${totalBbTeams} basketball cached`;
 
       const displayed = getDisplayedPicks();
       document.getElementById("resultsHeading").textContent = `Qualified Picks (${displayed.length})`;
@@ -1350,6 +1105,8 @@
         }).join("");
       }
 
+      renderBasketballNearMisses();
+
       document.getElementById("diagBox").textContent =
         `Fixtures parsed: ${latestDiag.totalFixtures} | Missing standings: ${latestDiag.missingStandingsCount} | ` +
         `No odds: ${latestDiag.noOddsCount} | Blocked league/format: ${latestDiag.blockedLeagueCount} | Below gate: ${latestDiag.belowGateCount}`;
@@ -1357,12 +1114,14 @@
 
     function switchSportTab(tab) {
       savedInputs[activeInputSport] = document.getElementById("fixtureInput").value;
+      feedUrls[activeInputSport] = document.getElementById("remoteFeedUrlInput").value.trim();
       persistState();
 
       activeTab = tab;
       if (tab === "football" || tab === "basketball" || tab === "tennis") {
         activeInputSport = tab;
         document.getElementById("fixtureInput").value = savedInputs[activeInputSport] || "";
+        document.getElementById("remoteFeedUrlInput").value = feedUrls[activeInputSport] || "";
       }
 
       const labels = {
@@ -1387,6 +1146,12 @@
       btn.addEventListener("click", () => switchSportTab(btn.dataset.sport));
     });
 
+    document.getElementById("saveFeedUrlBtn").addEventListener("click", () => {
+      feedUrls[activeInputSport] = document.getElementById("remoteFeedUrlInput").value.trim();
+      persistState();
+      notify(`Saved ${activeInputSport} remote feed URL`);
+    });
+
     document.getElementById("scanCachedBtn").addEventListener("click", () => {
       executeScan();
       notify("Scanned using cached standings");
@@ -1406,20 +1171,7 @@
         return;
       }
       const lines = picks.map(p => `${p.home} vs ${p.away} @${p.market}:${p.odd.toFixed(2)} (${p.prob}%)`).join("\n");
-      let ok = false;
-      try {
-        const area = document.createElement("textarea");
-        area.value = lines;
-        area.setAttribute("readonly", "");
-        area.style.position = "fixed";
-        area.style.opacity = "0";
-        document.body.appendChild(area);
-        area.select();
-        ok = document.execCommand("copy");
-        document.body.removeChild(area);
-      } catch (_) {
-        ok = false;
-      }
+      const ok = copyTextToClipboard(lines);
 
       if (ok) {
         document.getElementById("copyStatus").textContent = `Copied ${picks.length}`;
@@ -1432,10 +1184,35 @@
       }
     });
 
+    document.getElementById("copyNearMissBtn").addEventListener("click", () => {
+      if (bbNearMisses.length === 0) {
+        notify("No near-misses to copy");
+        return;
+      }
+      const lines = bbNearMisses.map(item => {
+        const edgeStr = `${item.noVigEdgePct >= 0 ? "+" : ""}${item.noVigEdgePct}%`;
+        return `${item.home} vs ${item.away} | ${item.sideLabel} | ${item.altMarket} | ${item.rating.toFixed(1)}/10 (Grade ${item.grade}) | Edge ${edgeStr} | Prob ${item.prob}%`;
+      }).join("\n");
+      const ok = copyTextToClipboard(lines);
+
+      if (ok) {
+        document.getElementById("copyStatus").textContent = `Copied ${bbNearMisses.length} near-misses`;
+        notify(`Copied ${bbNearMisses.length} basketball near-misses`);
+        setTimeout(() => {
+          document.getElementById("copyStatus").textContent = "";
+        }, 2500);
+      } else {
+        notify("Copy failed in current browser context");
+      }
+    });
+
     document.getElementById("clearBtn").addEventListener("click", () => {
       document.getElementById("fixtureInput").value = "";
       savedInputs[activeInputSport] = "";
       qualifiedPicks[activeInputSport] = [];
+      if (activeInputSport === "basketball") {
+        bbNearMisses = [];
+      }
       latestDiag = {
         totalFixtures: 0,
         missingStandingsCount: 0,
@@ -1475,4 +1252,3 @@
   </script>
 </body>
 </html>
-```
