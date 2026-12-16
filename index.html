@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v5.6)</title>
+  <title>Multi-Sport Match Scanner (v5.7)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v5.6)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v5.7)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Men &amp; Women • Shrinkage + Margin + Odds &ge; 1.30) &bull; Tennis (Men Singles No-Vig &ge; 1.30)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -226,9 +226,9 @@
     (function () {
       const FB_STORAGE_KEY = "multisport_v43_fb_standings";
       const BB_STORAGE_KEY = "multisport_v43_bb_standings";
-      const FB_ELO_KEY = "multisport_v56_fb_elo";
-      const BB_ELO_KEY = "multisport_v56_bb_elo";
-      const TN_ELO_KEY = "multisport_v56_tn_elo";
+      const FB_ELO_KEY = "multisport_v57_fb_elo";
+      const BB_ELO_KEY = "multisport_v57_bb_elo";
+      const TN_ELO_KEY = "multisport_v57_tn_elo";
       const CACHE_TTL_MS = 30 * 60 * 1000;
 
       let activeSport = "football";
@@ -565,9 +565,14 @@
             continue;
           }
           if (!/\d{1,2}:\d{2}/.test(line) && !/\s+(?:-|–|vs\.?|v)\s+/i.test(line)) {
-            if (fbBlocked(line)) { currentLeague = ""; continue; }
-            if (line.includes(":") || /league|liga|serie|bundesliga|ligue|premiership|division|eredivisie|ekstraklasa|superliga|cup|copa|coupe|coppa|pokal|trophy|champions|europa|conference|libertadores|sudamericana|women|play/i.test(line)) {
+            if (fbBlocked(line) || isCupWithoutStandings(line)) {
+              currentLeague = "__BLOCKED_CUP__";
+              continue;
+            }
+            if (line.includes(":") || /league|liga|serie|bundesliga|ligue|premiership|division|eredivisie|ekstraklasa|superliga|champions|europa|conference|libertadores|sudamericana|women|play/i.test(line)) {
               currentLeague = line.replace(/\s+Standings$/i, "").trim();
+            } else {
+              currentLeague = "";
             }
             continue;
           }
@@ -603,14 +608,14 @@
 
         const qualified = [];
         for (const fx of fixtures) {
-          if (fbBlocked(fx.league) || isCupWithoutStandings(fx.league) || fbBlocked(fx.homeTeam) || fbBlocked(fx.awayTeam)) continue;
+          if (fx.league === "__BLOCKED_CUP__" || fbBlocked(fx.league) || isCupWithoutStandings(fx.league) || fbBlocked(fx.homeTeam) || fbBlocked(fx.awayTeam)) continue;
           const h = batchGD.get(fbNormalize(fx.homeTeam)) || fbLookup(fx.homeTeam);
           const a = batchGD.get(fbNormalize(fx.awayTeam)) || fbLookup(fx.awayTeam);
           if (!h || !a) { unmatched.push(`${fx.homeTeam} vs ${fx.awayTeam}`); continue; }
           if (fbBlocked(h.league) || isCupWithoutStandings(h.league) || fbBlocked(a.league) || isCupWithoutStandings(a.league)) continue;
           if (!(h.gd >= 0 && a.gd < 0)) continue;
           const leagueLabel = fx.league || h.league || a.league || "League";
-          if (fbBlocked(leagueLabel) || isCupWithoutStandings(leagueLabel)) continue;
+          if (leagueLabel === "__BLOCKED_CUP__" || fbBlocked(leagueLabel) || isCupWithoutStandings(leagueLabel)) continue;
 
           const spread = h.gd - a.gd;
           if (spread < 3) continue;
