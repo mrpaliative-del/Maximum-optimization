@@ -453,8 +453,8 @@
       function fbNormalize(name) {
         return String(name || "")
           .toLowerCase()
-          .replace(/\b(fc|cf|sc|ac|as|afc|fk|sk|sv|vfb|fsv|rc|cd|ud|sd|rcd|ssc|us|uc|bk|if|ff|1\.|utd|united|city|albion|wanderers|athletic|atletico|sporting|real|deportivo|club)\b/gi, " ")
           .replace(/[\[\]()]/g, " ")
+          .replace(/\b(fc|cf|sc|ac|as|afc|fk|sk|sv|vfb|fsv|rc|cd|ud|sd|rcd|ssc|us|uc|bk|if|ff|1\.|utd|united|city|albion|wanderers|athletic|atletico|sporting|real|deportivo|club|town|rovers|county|argyle|hotspur|albion|ii|b)\b/gi, " ")
           .replace(/[^a-z0-9 ]+/g, " ")
           .replace(/\s+/g, " ")
           .trim();
@@ -586,10 +586,22 @@
 
       const OPENFOOTBALL_JSON_FEEDS = [
         { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/en.1.json", label: "ENGLAND: Premier League" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/en.2.json", label: "ENGLAND: Championship" },
         { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/es.1.json", label: "SPAIN: LaLiga" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/es.2.json", label: "SPAIN: LaLiga2" },
         { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/de.1.json", label: "GERMANY: Bundesliga" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/de.2.json", label: "GERMANY: 2. Bundesliga" },
         { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/it.1.json", label: "ITALY: Serie A" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/fr.1.json", label: "FRANCE: Ligue 1" }
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/it.2.json", label: "ITALY: Serie B" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/fr.1.json", label: "FRANCE: Ligue 1" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/fr.2.json", label: "FRANCE: Ligue 2" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/nl.1.json", label: "NETHERLANDS: Eredivisie" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/pt.1.json", label: "PORTUGAL: Liga Portugal" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/be.1.json", label: "BELGIUM: Pro League" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/tr.1.json", label: "TURKEY: Super Lig" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/mx.1.json", label: "MEXICO: Liga MX" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/br.1.json", label: "BRAZIL: Serie A" },
+        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/ar.1.json", label: "ARGENTINA: Liga Profesional" }
       ];
 
       function parseOpenFootballMatches(json, leagueLabel) {
@@ -655,6 +667,7 @@
         const batchGD = new Map();
         const fixtures = [];
         const unmatched = [];
+        let missingStandingsCount = 0;
 
         for (const line of lines) {
           if (/^(?:m\.flashscore|football\s*\||basketball\s*\||tennis\s*\||today\s*\||yesterday\s*\||tomorrow\s*\||more days|all games\s*\||live\s*\||finished\s*\||odds\s*$|refresh now|football\s*»|advertisement|bet on|odds provided|top$|discover more|live football scores|football betting|sports live scores|sports news|sports betting|shop football|gamble responsibly|gambling therapy|18\+|copyright|m\.flashscore\.com\.ng provides)/i.test(line)) {
@@ -722,7 +735,7 @@
           if (fx.league === "__BLOCKED_CUP__" || fbBlocked(fx.league) || isCupWithoutStandings(fx.league) || fbBlocked(fx.homeTeam) || fbBlocked(fx.awayTeam)) continue;
           const h = batchGD.get(fbNormalize(fx.homeTeam)) || fbLookup(fx.homeTeam);
           const a = batchGD.get(fbNormalize(fx.awayTeam)) || fbLookup(fx.awayTeam);
-          if (!h || !a) { unmatched.push(`${fx.homeTeam} vs ${fx.awayTeam}`); continue; }
+          if (!h || !a) { missingStandingsCount += 1; continue; }
           if (fbBlocked(h.league) || isCupWithoutStandings(h.league) || fbBlocked(a.league) || isCupWithoutStandings(a.league)) continue;
           if (!(h.gd >= 0 && a.gd < 0)) continue;
           const leagueLabel = fx.league || h.league || a.league || "League";
@@ -799,6 +812,9 @@
         }
 
         qualified.sort((a, b) => (b.probability - a.probability) || ((a.koMins ?? 9999) - (b.koMins ?? 9999)) || (b.spread - a.spread));
+        if (missingStandingsCount > 0 && !qualified.length) {
+          unmatched.push(`[${missingStandingsCount} fixtures skipped: team GD not yet in synced standings cache]`);
+        }
         setDiagnostics(unmatched);
         return qualified;
       }
@@ -1066,6 +1082,7 @@
         const batchNet = new Map();
         const fixtures = [];
         const unmatched = [];
+        let missingStandingsCount = 0;
 
         for (const line of lines) {
           const tbl = line.match(/^(\d{1,2})\s+([A-Za-z0-9 .\'\-&]+?)\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d+):(\d+)\s+([+-]?\d+(?:\.\d+)?)/);
@@ -1183,6 +1200,9 @@
           if (a.koMins !== null && b.koMins !== null && a.koMins !== b.koMins) return a.koMins - b.koMins;
           return b.projMargin - a.projMargin;
         });
+        if (missingStandingsCount > 0 && !qualified.length) {
+          unmatched.push(`[${missingStandingsCount} fixtures skipped: team GD not yet in synced standings cache]`);
+        }
         setDiagnostics(unmatched);
         return qualified;
       }
@@ -1204,6 +1224,7 @@
         let currentCat = "";
         const items = [];
         const unmatched = [];
+        let missingStandingsCount = 0;
 
         for (const line of lines) {
           // Boilerplate / promo / footer lines
@@ -1316,6 +1337,9 @@
         }
 
         items.sort((a, b) => (b.probability - a.probability) || ((a.koMins ?? 9999) - (b.koMins ?? 9999)));
+        if (missingStandingsCount > 0 && !qualified.length) {
+          unmatched.push(`[${missingStandingsCount} fixtures skipped: team GD not yet in synced standings cache]`);
+        }
         setDiagnostics(unmatched);
         return items;
       }
@@ -1535,4 +1559,4 @@
     })();
   </script>
 </body>
-</html>
+  </html>
