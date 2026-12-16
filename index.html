@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,1693 +7,1113 @@
   <title>Multi-Sport Match Scanner (v6.5)</title>
   <style>
     :root {
-      --bg: #070b12;
-      --panel: #101725;
-      --panel-2: #162033;
-      --border: #24324c;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --pop: #10b981;
-      --pop-bg: rgba(16, 185, 129, 0.14);
-      --pop-border: rgba(16, 185, 129, 0.55);
+      --accent-2: #22c55e;
       --warn: #f59e0b;
-      --warn-bg: rgba(245, 158, 11, 0.12);
-      --warn-border: rgba(245, 158, 11, 0.45);
+      --bad: #ef4444;
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      padding: 14px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       line-height: 1.45;
+      padding: 16px;
     }
-    .container { max-width: 860px; margin: 0 auto; }
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
     }
-    h1 { font-size: 1.2rem; margin: 0; }
-    .sub { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
-    .sport-tabs {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
     }
-    .sport-tab {
-      background: var(--panel);
+
+    .rules-banner {
       color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 12px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, select {
+      background: var(--panel-2);
+      color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 14px;
-      font-weight: 800;
-      font-size: 0.85rem;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
       cursor: pointer;
     }
-    .sport-tab.active {
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      border-color: rgba(56, 189, 248, 0.55);
+
+    button:hover, select:hover {
+      border-color: var(--accent);
     }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #0284c7;
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      background: #0369a1;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #062033;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+
     textarea {
       width: 100%;
-      min-height: 165px;
+      min-height: 220px;
       background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 0.82rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       resize: vertical;
     }
-    .btn-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+
+    textarea.small {
+      min-height: 115px;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .diag-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
       margin-top: 10px;
     }
-    button {
-      background: var(--accent);
-      color: #05101b;
-      border: 0;
+
+    .pick-item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-2);
       border-radius: 8px;
-      padding: 10px 14px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .pick-title {
       font-weight: 700;
-      font-size: 0.85rem;
-      cursor: pointer;
+      font-size: 0.92rem;
     }
-    button.primary { background: #10b981; color: #04130d; }
-    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
-    button:disabled { opacity: 0.6; cursor: wait; }
 
-    .status-line {
+    .pick-meta {
       font-size: 0.8rem;
-      color: var(--muted);
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .q-card {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14) 0%, rgba(56, 189, 248, 0.08) 100%);
-      border: 1px solid var(--pop-border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 9px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .q-left { min-width: 0; }
-    .q-match {
-      font-size: 0.96rem;
-      font-weight: 800;
-      color: #ffffff;
-    }
-    .q-meta {
-      font-size: 0.78rem;
       color: var(--muted);
       margin-top: 3px;
     }
-    .q-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .mkt-pill {
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      padding: 4px 9px;
-      border-radius: 7px;
-      font-size: 0.82rem;
-      font-weight: 800;
-    }
-    .prob-pill {
-      background: var(--pop-bg);
-      color: #6ee7b7;
-      border: 1px solid var(--pop-border);
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 0.92rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-    .empty {
+
+    .empty-state {
       color: var(--muted);
-      font-size: 0.85rem;
-      padding: 14px;
-      text-align: center;
-      background: var(--panel-2);
-      border-radius: 8px;
-      border: 1px dashed var(--border);
-    }
-    .diag {
-      background: var(--warn-bg);
-      border: 1px solid var(--warn-border);
-      color: #fcd34d;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.78rem;
-      margin-top: 10px;
-      display: none;
+      font-size: 0.88rem;
+      padding: 16px 8px;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="header">
+    <header>
+      <h1>Multi-Sport Match Scanner (v6.5)</h1>
+      <div class="rules-banner">
+        Football (GD &ge; 0 vs -GD &lt; 0 &bull; 1 / 1X / Over 1.5 &bull; Odds &ge; 1.28) &bull;
+        Basketball (Men &amp; Women &bull; Shrinkage + Margin + Odds &ge; 1.28) &bull;
+        Tennis (Men Singles No-Vig &ge; 1.28)
+      </div>
+      <div class="toolbar">
+        <button id="copyBtn">Copy Qualified</button>
+        <button id="syncScanBtn" class="primary">Sync &amp; Scan Qualified</button>
+        <button id="scanCachedBtn">Scan Cached</button>
+        <button id="scanAllSportsBtn">Scan All Saved Sports</button>
+        <select id="modeSelect" aria-label="Mode">
+          <option value="all">Mode: All Qualified</option>
+          <option value="highConf">Mode: High Confidence (&ge; 78%)</option>
+        </select>
+        <button id="resetCacheBtn">Reset Cache</button>
+        <button id="clearInputBtn">Clear</button>
+      </div>
+    </header>
+
+    <div class="summary-strip">
+      <div class="stat-card">
+        <div class="stat-label">Football Qualified</div>
+        <div class="stat-value" id="fbCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Basketball Qualified</div>
+        <div class="stat-value" id="bbCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tennis Qualified</div>
+        <div class="stat-value" id="tnCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Combined Pass</div>
+        <div class="stat-value" id="combinedCount">0</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-sport="football">Football</button>
+      <button class="tab-btn" data-sport="basketball">Basketball</button>
+      <button class="tab-btn" data-sport="tennis">Tennis</button>
+    </div>
+
+    <div class="grid">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v6.5)</h1>
-        <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0 • 1 / 1X / Over 1.5 • Odds &ge; 1.28) &bull; Basketball (Men &amp; Women • Shrinkage + Margin + Odds &ge; 1.28) &bull; Tennis (Men Singles No-Vig &ge; 1.28)</div>
-      </div>
-      <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
-    </div>
-
-    <div class="sport-tabs" role="tablist" aria-label="Sport Scanner Mode">
-      <button type="button" class="sport-tab active" data-sport="football" id="tabFootball">Football <span id="badgeFb" class="sub">(0)</span></button>
-      <button type="button" class="sport-tab" data-sport="basketball" id="tabBasketball">Basketball <span id="badgeBb" class="sub">(0)</span></button>
-      <button type="button" class="sport-tab" data-sport="tennis" id="tabTennis">Tennis <span id="badgeTn" class="sub">(0)</span></button>
-      <button type="button" class="sport-tab" data-sport="all" id="tabAll">Combined Pass <span id="badgeAll" class="sub">(0)</span></button>
-    </div>
-
-    <div class="card">
-      <textarea id="rawInput" aria-label="Fixture input" placeholder="Paste one sport's Flashscore text here, scan it, then switch to the next sport tab and paste that sport's text. Each sport keeps its own saved paste and qualified picks."></textarea>
-      <div class="btn-bar">
-        <button type="button" class="primary" id="scanBtn">Sync &amp; Scan Qualified</button>
-        <button type="button" class="secondary" id="quickScanBtn">Scan Cached</button>
-        <button type="button" class="secondary" id="scanAllBtn">Scan All Saved Sports</button>
-        <button type="button" class="secondary" id="standingsOnlyBtn" aria-pressed="false">Mode: All Qualified</button>
-        <button type="button" class="secondary" id="resetCacheBtn">Reset Cache</button>
-        <button type="button" class="secondary" id="clearBtn">Clear</button>
-        <button type="button" class="secondary" id="toggleSeedBtn" aria-expanded="false">Seed Standings / Elo</button>
-      </div>
-      <div id="seedPanel" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
-        <div class="sub" style="margin-bottom:6px;">
-          Populate missing GD / GP / Pts / Pos / Elo directly into the active sport cache without changing scan rules. Format: <code>Team | GD | GP | Pts | Pos | Elo</code> (or standard standings rows / JSON).
+        <div class="card">
+          <label for="pasteInput" id="pasteLabel">Football Fixture / Odds Input</label>
+          <textarea id="pasteInput" placeholder="Paste one sport's Flashscore text here, scan it, then switch to the next sport tab and paste that sport's text. Each sport keeps its own saved paste and qualified picks."></textarea>
+          <div id="diagBox" class="diag-box">Ready. Paste fixtures or seed standings to scan.</div>
         </div>
-        <textarea id="seedInput" aria-label="Standings and Elo seed input" style="min-height:84px;" placeholder="Example:&#10;Almere City | 18 | 18 | 36 | 1 | 1621&#10;Vitesse | -4 | 18 | 20 | 14 | 1460"></textarea>
-        <div class="btn-bar" style="margin-top:8px;">
-          <button type="button" class="primary" id="applySeedBtn">Populate Cache &amp; Scan</button>
-          <button type="button" class="secondary" id="clearSeedBtn">Clear Seed</button>
+
+        <div class="card">
+          <label for="seedInput">Seed Standings / Elo</label>
+          <textarea id="seedInput" class="small" placeholder="Bayer Leverkusen | 13 | 14 | 28 | 3 | 1710&#10;Eintracht Frankfurt | -3 | 14 | 20 | 9 | 1540"></textarea>
+          <div class="hint">
+            Populate missing GD / GP / Pts / Pos / Elo directly into the active sport cache without changing scan rules. Format: Team | GD | GP | Pts | Pos | Elo (or standard standings rows / JSON).
+          </div>
+          <div class="toolbar" style="margin-top: 10px;">
+            <button id="populateScanBtn" class="primary">Populate Cache &amp; Scan</button>
+            <button id="clearSeedBtn">Clear Seed</button>
+          </div>
+          <div id="seedStatus" class="hint"></div>
         </div>
       </div>
-      <div class="diag" id="diagBox"></div>
-    </div>
 
-    <div class="card">
-      <div class="status-line">
-        <span id="statusText">Copy &amp; scan one sport at a time from m.Flashscore, then open Combined Pass or click Copy Qualified.</span>
-        <span id="countBadge">0 Qualified</span>
-      </div>
-      <div id="resultsList">
-        <div class="empty">No scan executed yet. Paste a sport's fixture text above and scan it.</div>
+      <div>
+        <div class="card">
+          <label id="qualifiedHeading">Qualified Picks (0)</label>
+          <div id="qualifiedList">
+            <div class="empty-state">No matches met all qualification thresholds for this scan.</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    (function () {
-      const FB_STORAGE_KEY = "multisport_v43_fb_standings";
-      const BB_STORAGE_KEY = "multisport_v43_bb_standings";
-      const FB_ELO_KEY = "multisport_v64_fb_elo";
-      const BB_ELO_KEY = "multisport_v64_bb_elo";
-      const TN_ELO_KEY = "multisport_v64_tn_elo";
-      const CACHE_TTL_MS = 30 * 60 * 1000;
+    const FB_RULES = {
+      MIN_ODDS: 1.28,
+      MIN_SPREAD_1X: 2,
+      MIN_SPREAD_1: 3,
+      MIN_SPREAD_O15: 2,
+      MIN_PROB_1X: 70,
+      MIN_PROB_1: 68,
+      MIN_PROB_O15: 74,
+      HIGH_CONF: 78
+    };
 
-      let activeSport = "football";
-      let lastQualified = [];
-      let standingsOnly = false;
-      const sportInputs = { football: "", basketball: "", tennis: "" };
+    const BB_RULES = {
+      MIN_FAV_ODDS: 1.28,
+      MIN_NET_DIFF: 6,
+      MIN_PROB: 68,
+      HIGH_CONF: 78
+    };
 
-      function getNowMinutes() {
-        const now = new Date();
-        return now.getHours() * 60 + now.getMinutes();
-      }
+    const TN_RULES = {
+      MIN_NO_VIG_ODDS: 1.28,
+      MIN_PROB: 68,
+      HIGH_CONF: 78
+    };
 
-      function parseKickoffMinutes(ko) {
-        const m = String(ko || "").trim().match(/^(\d{1,2}):(\d{2})$/);
-        if (!m) return null;
-        const hh = Number(m[1]), mm = Number(m[2]);
-        if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
-        return hh * 60 + mm;
-      }
+    const SPORTSDB_FB_FEEDS = [
+      { id: "4328", league: "ENGLAND: Premier League" },
+      { id: "4329", league: "ENGLAND: Championship" },
+      { id: "4331", league: "GERMANY: Bundesliga" },
+      { id: "4332", league: "ITALY: Serie A" },
+      { id: "4334", league: "FRANCE: Ligue 1" },
+      { id: "4335", league: "SPAIN: LaLiga" },
+      { id: "4337", league: "NETHERLANDS: Eredivisie" },
+      { id: "4344", league: "PORTUGAL: Liga Portugal" },
+      { id: "4346", league: "SCOTLAND: Premiership" },
+      { id: "4351", league: "AUSTRALIA: A-League" },
+      { id: "4396", league: "ENGLAND: League One" },
+      { id: "4397", league: "ENGLAND: League Two" },
+      { id: "4480", league: "ENGLAND: National League" },
+      { id: "4714", league: "GERMANY: 2. Bundesliga" },
+      { id: "4715", league: "GERMANY: 3. Liga" },
+      { id: "4401", league: "ITALY: Serie B" },
+      { id: "4570", league: "NETHERLANDS: Eerste Divisie" },
+      { id: "4698", league: "SPAIN: LaLiga2" },
+      { id: "4700", league: "PORTUGAL: Liga Portugal 2" },
+      { id: "4655", league: "BELGIUM: Jupiler Pro League" },
+      { id: "4656", league: "BELGIUM: Challenger Pro League" },
+      { id: "4671", league: "CROATIA: HNL" },
+      { id: "4676", league: "CYPRUS: Cyprus League" },
+      { id: "4685", league: "JAPAN: J1 League" },
+      { id: "4712", league: "SWITZERLAND: Super League" },
+      { id: "4882", league: "NIGERIA: NPFL" }
+    ];
 
-      function extractBracketOrTrailingOdds(str) {
-        let s = String(str || "").trim();
-        let oddsPair = null;
-        const bm = s.match(/\[\s*([0-9.]+|-)\s*\|\s*([0-9.]+|-)\s*\]\s*$/);
-        if (bm) {
-          const raw1 = Number(bm[1]), raw2 = Number(bm[2]);
-          const o1 = Number.isFinite(raw1) && raw1 > 1.01 && raw1 < 50 ? raw1 : null;
-          const o2 = Number.isFinite(raw2) && raw2 > 1.01 && raw2 < 50 ? raw2 : null;
-          if (o1 !== null || o2 !== null) oddsPair = { homeOdds: o1, awayOdds: o2 };
-          s = s.slice(0, bm.index).trim();
-        } else {
-          const om = s.match(/(?:@\s*)?(\d+(?:\.\d{1,2})?)\s*(?:\/|\||,|\s+-\s+|\s+)\s*(\d+(?:\.\d{1,2})?)\s*$/);
-          if (om) {
-            const o1 = Number(om[1]), o2 = Number(om[2]);
-            if (o1 > 1.01 && o1 < 50 && o2 > 1.01 && o2 < 50) {
-              oddsPair = { homeOdds: o1, awayOdds: o2 };
-              s = s.slice(0, om.index).trim();
-            }
-          }
-        }
-        s = s.replace(/\s+-\s*$/, "").trim();
-        return { text: s, oddsPair };
-      }
+    const OPENFOOTBALL_JSON_FEEDS = [
+      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/en.1.json", league: "ENGLAND: Premier League" },
+      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/de.1.json", league: "GERMANY: Bundesliga" },
+      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/it.1.json", league: "ITALY: Serie A" },
+      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/es.1.json", league: "SPAIN: LaLiga" },
+      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/nl.1.json", league: "NETHERLANDS: Eredivisie" },
+      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/pt.1.json", league: "PORTUGAL: Liga Portugal" },
+      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/be.1.json", league: "BELGIUM: Jupiler Pro League" },
+      { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2026-27/ch.1.json", league: "SWITZERLAND: Super League" }
+    ];
 
+    const GENERIC_CLUB_WORDS = new Set([
+      "fc", "cf", "sc", "ac", "as", "fk", "sk", "nk", "bk", "sv", "bv", "vv", "rc", "cd", "ud", "sd",
+      "utd", "united", "city", "town", "athletic", "atletico", "sporting", "real", "deportivo", "club",
+      "rovers", "wanderers", "albion", "county", "dynamo", "olympic", "olympiacos", "internazionale",
+      "inter", "youth", "reserves", "women", "ladies", "u18", "u19", "u20", "u21", "u23"
+    ]);
 
-      function loadJsonCache(key) {
-        try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch (_) { return {}; }
-      }
-      function saveJsonCache(key, obj) {
-        try { localStorage.setItem(key, JSON.stringify(obj)); } catch (_) {}
-      }
-      function eloExpected(ra, rb, diffBonus = 0) {
-        return 1 / (1 + Math.pow(10, ((rb - (ra + diffBonus)) / 400)));
-      }
-      function applyEloUpdate(map, keyA, keyB, scoreA, kFactor = 24, diffBonusA = 0, marginMult = 1) {
-        if (!keyA || !keyB || keyA === keyB) return;
-        const recA = map[keyA] || { rating: 1500, gp: 0 };
-        const recB = map[keyB] || { rating: 1500, gp: 0 };
-        const expA = eloExpected(recA.rating, recB.rating, diffBonusA);
-        const effK = kFactor * Math.max(0.5, Math.min(2.2, marginMult));
-        map[keyA] = {
-          rating: Number((recA.rating + effK * (scoreA - expA)).toFixed(1)),
-          gp: (recA.gp || 0) + 1,
-          updatedAt: Date.now()
-        };
-        map[keyB] = {
-          rating: Number((recB.rating + effK * ((1 - scoreA) - (1 - expA))).toFixed(1)),
-          gp: (recB.gp || 0) + 1,
-          updatedAt: Date.now()
-        };
-      }
+    const BASE_FB_SEED = {
+      "bayer leverkusen": { name: "Bayer Leverkusen", gd: 13, gp: 14, pts: 28, pos: 3, elo: 1710 },
+      "eintracht frankfurt": { name: "Eintracht Frankfurt", gd: -3, gp: 14, pts: 20, pos: 9, elo: 1540 },
+      "almere city": { name: "Almere City", gd: 18, gp: 18, pts: 36, pos: 1, elo: 1621 },
+      "vitesse": { name: "Vitesse", gd: -4, gp: 18, pts: 20, pos: 14, elo: 1460 }
+    };
 
-      function setDiagnostics(unmatchedList) {
-        const box = document.getElementById("diagBox");
-        if (!unmatchedList || !unmatchedList.length) {
-          box.style.display = "none";
-          box.textContent = "";
-          return;
-        }
-        const unique = Array.from(new Set(unmatchedList));
-        box.style.display = "block";
-        box.textContent = `Unmatched / skipped lines (${unique.length}): ${unique.slice(0, 12).join(" | ")}${unique.length > 12 ? " ..." : ""}`;
-      }
+    let activeSport = "football";
+    let fbCache = {};
+    let fbElo = {};
+    let bbCache = {};
+    let tnElo = {};
+    let lastDiag = null;
 
-      // ============================================================
-      // FOOTBALL ENGINE
-      // ============================================================
-      const ESPN_FB_FEEDS = [
-        { code: "eng.1", label: "ENGLAND: Premier League" },
-        { code: "eng.2", label: "ENGLAND: Championship" },
-        { code: "eng.3", label: "ENGLAND: League One" },
-        { code: "eng.4", label: "ENGLAND: League Two" },
-        { code: "eng.5", label: "ENGLAND: National League" },
-        { code: "sco.1", label: "SCOTLAND: Premiership" },
-        { code: "sco.2", label: "SCOTLAND: Championship" },
-        { code: "esp.1", label: "SPAIN: LaLiga" },
-        { code: "esp.2", label: "SPAIN: LaLiga2" },
-        { code: "ita.1", label: "ITALY: Serie A" },
-        { code: "ita.2", label: "ITALY: Serie B" },
-        { code: "ger.1", label: "GERMANY: Bundesliga" },
-        { code: "ger.2", label: "GERMANY: 2. Bundesliga" },
-        { code: "ger.3", label: "GERMANY: 3. Liga" },
-        { code: "fra.1", label: "FRANCE: Ligue 1" },
-        { code: "fra.2", label: "FRANCE: Ligue 2" },
-        { code: "ned.1", label: "NETHERLANDS: Eredivisie" },
-        { code: "ned.2", label: "NETHERLANDS: Eerste Divisie" },
-        { code: "por.1", label: "PORTUGAL: Liga Portugal" },
-        { code: "por.2", label: "PORTUGAL: Liga Portugal 2" },
-        { code: "bel.1", label: "BELGIUM: Pro League" },
-        { code: "sui.1", label: "SWITZERLAND: Super League" },
-        { code: "aut.1", label: "AUSTRIA: Bundesliga" },
-        { code: "gre.1", label: "GREECE: Super League" },
-        { code: "tur.1", label: "TURKEY: Super Lig" },
-        { code: "tur.2", label: "TURKEY: 1. Lig" },
-        { code: "den.1", label: "DENMARK: Superliga" },
-        { code: "nor.1", label: "NORWAY: Eliteserien" },
-        { code: "swe.1", label: "SWEDEN: Allsvenskan" },
-        { code: "pol.1", label: "POLAND: Ekstraklasa" },
-        { code: "cze.1", label: "CZECH REPUBLIC: Chance Liga" },
-        { code: "cro.1", label: "CROATIA: HNL" },
-        { code: "rou.1", label: "ROMANIA: Superliga" },
-        { code: "ukr.1", label: "UKRAINE: Premier League" },
-        { code: "rus.1", label: "RUSSIA: Premier League" },
-        { code: "arg.1", label: "ARGENTINA: Liga Profesional" },
-        { code: "arg.2", label: "ARGENTINA: Primera Nacional" },
-        { code: "bra.1", label: "BRAZIL: Serie A" },
-        { code: "bra.2", label: "BRAZIL: Serie B" },
-        { code: "col.1", label: "COLOMBIA: Primera A" },
-        { code: "chi.1", label: "CHILE: Liga de Primera" },
-        { code: "mex.1", label: "MEXICO: Liga MX" },
-        { code: "usa.1", label: "USA: MLS" },
-        { code: "nga.1", label: "NIGERIA: NPFL" },
-        { code: "rsa.1", label: "SOUTH AFRICA: Premiership" },
-        { code: "egy.1", label: "EGYPT: Premier League" },
-        { code: "mar.1", label: "MOROCCO: Botola Pro" },
-        { code: "tun.1", label: "TUNISIA: Ligue 1" },
-        { code: "alg.1", label: "ALGERIA: Ligue 1" },
-        { code: "ken.1", label: "KENYA: Premier League" },
-        { code: "uga.1", label: "UGANDA: Premier League" },
-        { code: "ksa.1", label: "SAUDI ARABIA: Pro League" },
-        { code: "ksa.2", label: "SAUDI ARABIA: Division 1" },
-        { code: "jpn.1", label: "JAPAN: J1 League" },
-        { code: "kor.1", label: "SOUTH KOREA: K League 1" },
-        { code: "aus.1", label: "AUSTRALIA: A-League" },
-        { code: "uefa.champions", label: "EUROPE: UEFA Champions League" },
-        { code: "uefa.europa", label: "EUROPE: UEFA Europa League" },
-        { code: "uefa.europa.conf", label: "EUROPE: UEFA Conference League" },
-        { code: "conmebol.libertadores", label: "SOUTH AMERICA: Copa Libertadores" },
-        { code: "conmebol.sudamericana", label: "SOUTH AMERICA: Copa Sudamericana" },
-        { code: "sco.3", label: "SCOTLAND: League One" },
-        { code: "sco.4", label: "SCOTLAND: League Two" },
-        { code: "ita.3", label: "ITALY: Serie C" },
-        { code: "por.3", label: "PORTUGAL: Liga 3" },
-        { code: "gre.2", label: "GREECE: Super League 2" },
-        { code: "nir.1", label: "NORTHERN IRELAND: Premiership" },
-        { code: "wal.1", label: "WALES: Cymru Premier" },
-        { code: "hun.1", label: "HUNGARY: NB I" },
-        { code: "sui.2", label: "SWITZERLAND: Challenge League" }
-      ];
+    const savedInputs = {
+      football: "",
+      basketball: "",
+      tennis: ""
+    };
 
-      const SPORTSDB_FB_FEEDS = [
-        { id: "4328", label: "ENGLAND: Premier League" },
-        { id: "4329", label: "ENGLAND: Championship" },
-        { id: "4396", label: "ENGLAND: League One" },
-        { id: "4397", label: "ENGLAND: League Two" },
-        { id: "4398", label: "ENGLAND: National League" },
-        { id: "4335", label: "SPAIN: LaLiga" },
-        { id: "4400", label: "SPAIN: LaLiga2" },
-        { id: "4332", label: "ITALY: Serie A" },
-        { id: "4394", label: "ITALY: Serie B" },
-        { id: "4331", label: "GERMANY: Bundesliga" },
-        { id: "4399", label: "GERMANY: 2. Bundesliga" },
-        { id: "4334", label: "FRANCE: Ligue 1" },
-        { id: "4401", label: "FRANCE: Ligue 2" },
-        { id: "4337", label: "NETHERLANDS: Eredivisie" },
-        { id: "4403", label: "NETHERLANDS: Eerste Divisie" },
-        { id: "4344", label: "PORTUGAL: Liga Portugal" },
-        { id: "4338", label: "BELGIUM: Pro League" },
-        { id: "4330", label: "SCOTLAND: Premiership" },
-        { id: "4395", label: "SCOTLAND: Championship" },
-        { id: "4339", label: "TURKEY: Super Lig" },
-        { id: "4422", label: "POLAND: Ekstraklasa" },
-        { id: "4424", label: "AUSTRIA: Bundesliga" },
-        { id: "4425", label: "SWITZERLAND: Super League" },
-        { id: "4426", label: "DENMARK: Superliga" },
-        { id: "4427", label: "NORWAY: Eliteserien" },
-        { id: "4428", label: "SWEDEN: Allsvenskan" },
-        { id: "4429", label: "GREECE: Super League" },
-        { id: "4351", label: "BRAZIL: Serie A" },
-        { id: "4404", label: "BRAZIL: Serie B" },
-        { id: "4406", label: "ARGENTINA: Liga Profesional" },
-        { id: "4346", label: "USA: MLS" },
-        { id: "4350", label: "MEXICO: Liga MX" },
-        { id: "4668", label: "SAUDI ARABIA: Pro League" },
-        { id: "4635", label: "JAPAN: J1 League" },
-        { id: "4356", label: "AUSTRALIA: A-League" },
-        { id: "4480", label: "EUROPE: UEFA Champions League" },
-        { id: "4481", label: "EUROPE: UEFA Europa League" },
-        { id: "5071", label: "EUROPE: UEFA Conference League" },
-        { id: "4396", label: "ENGLAND: League One" },
-        { id: "4397", label: "ENGLAND: League Two" },
-        { id: "4398", label: "ENGLAND: National League" },
-        { id: "4401", label: "FRANCE: Ligue 2" },
-        { id: "4403", label: "NETHERLANDS: Eerste Divisie" },
-        { id: "4404", label: "BRAZIL: Serie B" },
-        { id: "4406", label: "ARGENTINA: Liga Profesional" }
-      ];
+    const qualifiedBySport = {
+      football: [],
+      basketball: [],
+      tennis: []
+    };
 
-      let fbCache = loadJsonCache(FB_STORAGE_KEY);
-      let fbElo = loadJsonCache(FB_ELO_KEY);
-      function saveFbCache() { saveJsonCache(FB_STORAGE_KEY, fbCache); saveJsonCache(FB_ELO_KEY, fbElo); }
-      function getFbElo(teamKey, entry) {
-        if (fbElo[teamKey] && Number.isFinite(Number(fbElo[teamKey].rating))) return Number(fbElo[teamKey].rating);
-        const gd = Number(entry?.gd) || 0;
-        const ppg = (entry?.pts && entry?.gp) ? (entry.pts / entry.gp) : null;
-        const seeded = 1500 + gd * 4.5 + (ppg !== null ? (ppg - 1.35) * 90 : 0);
-        return Math.max(1250, Math.min(1850, Number(seeded.toFixed(1))));
-      }
-
-      function fbNormalize(name) {
-        return String(name || "")
-          .toLowerCase()
-          .replace(/[\[\]()]/g, " ")
-          .replace(/\b(fc|cf|sc|ac|as|afc|fk|sk|sv|vfb|fsv|rc|cd|ud|sd|rcd|ssc|us|uc|bk|if|ff|1\.|utd|united|city|albion|wanderers|athletic|atletico|sporting|real|deportivo|club|town|rovers|county|argyle|hotspur|albion|ii|b)\b/gi, " ")
-          .replace(/[^a-z0-9 ]+/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-      }
-
-      function hasStandingsTableCompetition(text) {
-        const raw = String(text || "").toLowerCase();
-        if (!raw.trim()) return false;
-        // Only competitions with active league/group table standings in configured feeds
-        return /\b(uefa\s+champions\s*league|champions\s*league|uefa\s+europa\s*league|europa\s*league|uefa\s+conference\s*league|conference\s*league|copa\s*libertadores|libertadores|copa\s*sudamericana|sudamericana|league\s+phase)\b/i.test(raw);
-      }
-
-      function isCupWithoutStandings(text) {
-        const raw = String(text || "").toLowerCase();
-        const s = ` ${raw} `;
-        const cupPattern = /(?:\b|[_-])(cup|cups|copa|coupe|coppa|pokal|pokalen|taça|taca|puchar|kupa|beker|boka|shield|supercup|supercoppa|supercopa|supertaça|supertaca|trophy|fa\s*trophy|efl\s*trophy|league\s*cup|carabao|fa\s*cup|dfb|knvb|toto\s*knvb|coppa\s*italia|copa\s*del\s*rey|coupe\s*de\s*france)(?:\b|[_-])/i;
-        if (!cupPattern.test(s)) return false;
-        // Knockout rounds (quarter-final, semi-final, final, round of N) never have standings tables
-        if (/\b(round\s+of\s+\d+|quarter[- ]?final|semi[- ]?final|final|finals|knockout)\b/i.test(s)) return true;
-        return !hasStandingsTableCompetition(raw);
-      }
-
-      function fbBlocked(text) {
-        const raw = String(text || "").toLowerCase();
-        const s = ` ${raw} `;
-        if (/\b(women|womens|women's|ladies|femenina|femminile|frauen|feminine|wsl|nwsl)\b/i.test(s)) return true;
-        if (isCupWithoutStandings(raw)) return true;
-        if (hasStandingsTableCompetition(raw)) return false;
-        if (/(?:\b|[_-])(cup|cups|copa|coupe|coppa|pokal|pokalen|taça|taca|puchar|kupa|beker|boka|shield|supercup|supercoppa|supercopa|supertaça|supertaca|trophy|concacaf|afc\s*champions|caf\s*champions|fa\s*trophy|efl\s*trophy|league\s*cup|carabao|fa\s*cup|dfb|knvb|toto\s*knvb|coppa\s*italia|copa\s*del\s*rey|coupe\s*de\s*france|play[- ]?offs?|playoff|promotion|relegation|friendly|friendlies|u17|u18|u19|u20|u21|u22|u23|baller\s*league)(?:\b|[_-])/i.test(s)) return true;
-        if (/\b(round\s+of\s+\d+|quarter[- ]?final|semi[- ]?final|final|group\s+[a-h]|matchday\s+\d+\s*-\s*group)\b/i.test(s)) return true;
-        if (/\s+w\s*$/i.test(String(text || "").trim())) return true;
-        return false;
-      }
-
-      function fbFormPts(formStr) {
-        const s = String(formStr || "").toUpperCase().replace(/[^WDL]/g, "");
-        if (!s) return null;
-        let pts = 0;
-        for (const ch of s) { if (ch === "W") pts += 3; else if (ch === "D") pts += 1; }
-        return pts / s.length;
-      }
-
-      function fbSaveTeam(team, gd, meta = {}) {
-        const clean = String(team || "").trim();
-        if (!clean || fbBlocked(clean) || fbBlocked(meta.league || "") || isCupWithoutStandings(meta.league || "")) return;
-        const key = fbNormalize(clean);
-        const numGd = Number(gd);
-        if (!key || key.length < 2 || !Number.isFinite(numGd) || Math.abs(numGd) > 120) return;
-        const prev = fbCache[key] || {};
-        fbCache[key] = {
-          team: clean,
-          gd: numGd,
-          pos: Number.isFinite(Number(meta.pos)) ? Number(meta.pos) : (prev.pos ?? null),
-          pts: Number.isFinite(Number(meta.pts)) ? Number(meta.pts) : (prev.pts ?? null),
-          gp: Number.isFinite(Number(meta.gp)) ? Number(meta.gp) : (prev.gp ?? null),
-          form: String(meta.form || prev.form || "").toUpperCase().replace(/[^WDL]/g, "").slice(-5) || null,
-          league: meta.league || prev.league || null,
-          updatedAt: Date.now()
-        };
-      }
-
-      function fbLookup(team) {
-        if (fbBlocked(team)) return null;
-        const key = fbNormalize(team);
-        if (!key || key.length < 2) return null;
-        if (fbCache[key]) return fbCache[key];
-        const generic = new Set(["police", "sporting", "athletic", "atletico", "deportivo", "olympic", "universidad", "nacional"]);
-        const tokens = key.split(" ").filter(t => t.length >= 7 && !generic.has(t));
-        if (!tokens.length) return null;
-        for (const [k, entry] of Object.entries(fbCache)) {
-          if (fbBlocked(entry?.team || k)) continue;
-          if (tokens.some(t => k.split(" ").includes(t))) return entry;
-        }
-        return null;
-      }
-
-      function parseEspnFb(json, leagueLabel) {
-        const groups = Array.isArray(json?.children) && json.children.length ? json.children : (json?.standings ? [{ standings: json.standings }] : []);
-        for (const grp of groups) {
-          for (const row of (grp?.standings?.entries || [])) {
-            const name = row?.team?.displayName || row?.team?.shortDisplayName || row?.team?.name || "";
-            if (!name) continue;
-            let rank = null, pts = null, gd = null, gf = null, ga = null, gp = null;
-            for (const st of (row?.stats || [])) {
-              const n = String(st?.name || st?.abbreviation || "").toLowerCase();
-              const v = Number(st?.value);
-              if (!Number.isFinite(v)) continue;
-              if (n === "rank" || n === "position" || n === "pos") rank = v;
-              else if (n === "points" || n === "pts") pts = v;
-              else if (n === "gamesplayed" || n === "gp") gp = v;
-              else if (n === "pointdifferential" || n === "gd" || n === "diff" || n === "goaldifference") gd = v;
-              else if (n === "pointsfor" || n === "gf") gf = v;
-              else if (n === "pointsagainst" || n === "ga") ga = v;
-            }
-            if (gd === null && gf !== null && ga !== null) gd = gf - ga;
-            if (gd !== null) fbSaveTeam(name, gd, { pos: rank, pts, gp, league: leagueLabel });
-          }
-        }
-      }
-
-      function parseSportsDbFb(json, leagueLabel) {
-        for (const row of (Array.isArray(json?.table) ? json.table : [])) {
-          const name = row?.strTeam || "";
-          if (!name) continue;
-          const gdRaw = Number(row?.intGoalDifference);
-          const gf = Number(row?.intGoalsFor);
-          const ga = Number(row?.intGoalsAgainst);
-          const gd = Number.isFinite(gdRaw) ? gdRaw : ((Number.isFinite(gf) && Number.isFinite(ga)) ? gf - ga : null);
-          if (gd !== null) {
-            fbSaveTeam(name, gd, {
-              pos: Number.isFinite(Number(row?.intRank)) ? Number(row.intRank) : null,
-              pts: Number.isFinite(Number(row?.intPoints)) ? Number(row.intPoints) : null,
-              gp: Number.isFinite(Number(row?.intPlayed)) ? Number(row.intPlayed) : null,
-              league: leagueLabel
-            });
-          }
-        }
-      }
-
-      const FB_RULES = Object.freeze({
-        MIN_ODDS: 1.28,
-        MIN_SPREAD_1X: 2,
-        MIN_SPREAD_1: 3,
-        MIN_SPREAD_O15: 2,
-        MIN_PROB_1X: 70,
-        MIN_PROB_1: 68,
-        MIN_PROB_O15: 74
+    function initCaches() {
+      fbCache = {};
+      fbElo = {};
+      Object.entries(BASE_FB_SEED).forEach(([key, val]) => {
+        fbCache[key] = { ...val };
+        if (typeof val.elo === "number") fbElo[key] = val.elo;
       });
+      bbCache = {};
+      tnElo = {};
+    }
 
-      const OPENFOOTBALL_JSON_FEEDS = [
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/en.1.json", label: "ENGLAND: Premier League" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/en.2.json", label: "ENGLAND: Championship" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/es.1.json", label: "SPAIN: LaLiga" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/es.2.json", label: "SPAIN: LaLiga2" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/de.1.json", label: "GERMANY: Bundesliga" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/de.2.json", label: "GERMANY: 2. Bundesliga" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/it.1.json", label: "ITALY: Serie A" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/it.2.json", label: "ITALY: Serie B" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/fr.1.json", label: "FRANCE: Ligue 1" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/fr.2.json", label: "FRANCE: Ligue 2" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/nl.1.json", label: "NETHERLANDS: Eredivisie" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/pt.1.json", label: "PORTUGAL: Liga Portugal" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/be.1.json", label: "BELGIUM: Pro League" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/tr.1.json", label: "TURKEY: Super Lig" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/mx.1.json", label: "MEXICO: Liga MX" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/br.1.json", label: "BRAZIL: Serie A" },
-        { url: "https://raw.githubusercontent.com/openfootball/football.json/master/2025-26/ar.1.json", label: "ARGENTINA: Liga Profesional" }
-      ];
+    function stripDiacritics(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
 
-      function parseOpenFootballMatches(json, leagueLabel) {
-        const matches = Array.isArray(json?.matches) ? json.matches : [];
-        if (!matches.length) return;
-        const table = new Map();
-        const ensure = (name) => {
-          const k = fbNormalize(name);
-          if (!k || fbBlocked(name)) return null;
-          if (!table.has(k)) table.set(k, { team: name.trim(), gp: 0, gf: 0, ga: 0, pts: 0 });
-          return table.get(k);
-        };
-        for (const m of matches) {
-          const ft = m?.score?.ft;
-          if (!Array.isArray(ft) || ft.length < 2) continue;
-          const g1 = Number(ft[0]), g2 = Number(ft[1]);
-          if (!Number.isFinite(g1) || !Number.isFinite(g2)) continue;
-          const t1 = ensure(m.team1), t2 = ensure(m.team2);
-          if (!t1 || !t2) continue;
-          t1.gp += 1; t2.gp += 1;
-          t1.gf += g1; t1.ga += g2;
-          t2.gf += g2; t2.ga += g1;
-          if (g1 > g2) { t1.pts += 3; }
-          else if (g2 > g1) { t2.pts += 3; }
-          else { t1.pts += 1; t2.pts += 1; }
+    function fbNormalize(rawName) {
+      let s = stripDiacritics(String(rawName || "").toLowerCase())
+        .replace(/\([^)]*\)/g, " ")
+        .replace(/\b(w|women|ladies|u18|u19|u20|u21|u23|ii|b)\b$/g, " ")
+        .replace(/^1\.\s*/g, "")
+        .replace(/\bst\.\s*/g, "saint ")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const cleanedTokens = s
+        .split(" ")
+        .filter(tok => tok && !GENERIC_CLUB_WORDS.has(tok));
+
+      return cleanedTokens.length > 0 ? cleanedTokens.join(" ") : s;
+    }
+
+    function fbLookup(rawName) {
+      if (!rawName) return null;
+      const directKey = stripDiacritics(String(rawName).toLowerCase()).replace(/\s+/g, " ").trim();
+      if (fbCache[directKey]) return fbCache[directKey];
+
+      const normKey = fbNormalize(rawName);
+      if (!normKey) return null;
+      if (fbCache[normKey]) return fbCache[normKey];
+
+      for (const [k, v] of Object.entries(fbCache)) {
+        if (fbNormalize(k) === normKey) return v;
+      }
+
+      const queryTokens = normKey
+        .split(" ")
+        .filter(t => t.length >= 5 && !GENERIC_CLUB_WORDS.has(t));
+
+      if (queryTokens.length === 0) return null;
+
+      let bestMatch = null;
+      let bestScore = 0;
+
+      for (const [k, v] of Object.entries(fbCache)) {
+        const candNorm = fbNormalize(k);
+        if (!candNorm) continue;
+        const candTokens = candNorm.split(" ");
+        let score = 0;
+        for (const qt of queryTokens) {
+          if (candTokens.includes(qt)) score += 2;
+          else if (candNorm.includes(qt)) score += 1;
         }
-        const sorted = Array.from(table.values())
-          .filter(r => r.gp > 0)
-          .sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || (b.gf - a.gf));
-        sorted.forEach((r, idx) => {
-          fbSaveTeam(r.team, r.gf - r.ga, { pos: idx + 1, pts: r.pts, gp: r.gp, league: leagueLabel });
+        if (score > bestScore) {
+          bestScore = score;
+          bestMatch = v;
+        }
+      }
+
+      return bestScore >= 2 ? bestMatch : null;
+    }
+
+    function isBlockedFootballLeague(leagueName, homeName, awayName) {
+      const l = String(leagueName || "").toLowerCase();
+      const h = String(homeName || "").toLowerCase();
+      const a = String(awayName || "").toLowerCase();
+
+      if (/\bwomen\b|\bwsl\b|\bprimera a women\b|\bmulan\b|\bcopa de la reina women\b/.test(l)) return true;
+      if (/\bu18\b|\bu19\b|\bu20\b|\bu21\b|\bu23\b|\bprimavera\b|\bpremier league 2\b/.test(l)) return true;
+      if (/\bclub friendly\b|\bfriendly\b|\bplay offs\b|\bplay-offs\b|\btrofeo de campeones\b|\bsuper cup\b|\bking's cup\b|\bfa trophy\b|\bqsl cup\b|\bcoupe de france\b|\bcopa colombia\b|\bjordan cup\b/.test(l)) {
+        return true;
+      }
+      if (/\b(w|u18|u19|u20|u21|u23)\b/.test(h) || /\b(w|u18|u19|u20|u21|u23)\b/.test(a)) {
+        return true;
+      }
+      return false;
+    }
+
+    function parseOddsBracket(line) {
+      const m = line.match(/\[\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\|\s*([0-9.]+)\s*\]/);
+      if (!m) return null;
+      const o1 = parseFloat(m[1]);
+      const ox = parseFloat(m[2]);
+      const o2 = parseFloat(m[3]);
+      if ([o1, ox, o2].some(n => Number.isNaN(n) || n <= 1)) return null;
+      return { o1, ox, o2 };
+    }
+
+    function parseFixtureLine(line) {
+      const trimmed = line.trim();
+      if (!trimmed) return null;
+
+      const odds = parseOddsBracket(trimmed);
+      const withoutOdds = trimmed.replace(/\[[^\]]*\]/, "").trim();
+      const matchPart = withoutOdds.replace(/\s*-\s*$/, "").trim();
+
+      const timeMatch = matchPart.match(/^(\d{2}:\d{2})\s*(.+)$/);
+      const kickoff = timeMatch ? timeMatch[1] : "";
+      const teamsRaw = timeMatch ? timeMatch[2] : matchPart;
+
+      if (/\b(postponed|cancelled|canceled|abandoned|awarded)\b/i.test(teamsRaw)) {
+        return { skippedStatus: true };
+      }
+
+      const vsSplit = teamsRaw.split(/\s+-\s+|\s+vs\.?\s+/i);
+      if (vsSplit.length < 2) return null;
+
+      const home = vsSplit[0].trim();
+      const away = vsSplit.slice(1).join(" - ").trim();
+      if (!home || !away) return null;
+
+      return { kickoff, home, away, odds };
+    }
+
+    function computeFootballSelection(homeObj, awayObj, odds, leagueName) {
+      const hGd = Number(homeObj.gd ?? 0);
+      const aGd = Number(awayObj.gd ?? 0);
+      if (!(hGd >= 0 && aGd < 0)) return null;
+
+      const gdSpread = hGd - aGd;
+      const hElo = typeof homeObj.elo === "number" ? homeObj.elo : fbElo[fbNormalize(homeObj.name)] ?? 1500;
+      const aElo = typeof awayObj.elo === "number" ? awayObj.elo : fbElo[fbNormalize(awayObj.name)] ?? 1500;
+
+      const gdProbRaw = 50 + gdSpread * 2.2 + (hGd * 0.6);
+      const gdProb = Math.max(52, Math.min(95, gdProbRaw));
+      const eloProb = 100 / (1 + Math.pow(10, -(hElo - aElo) / 400));
+      const blendedProb = Math.round(gdProb * 0.72 + eloProb * 0.28);
+
+      const candidates = [];
+
+      if (odds.o1 >= FB_RULES.MIN_ODDS && gdSpread >= FB_RULES.MIN_SPREAD_1 && blendedProb >= FB_RULES.MIN_PROB_1) {
+        candidates.push({ market: "1", odd: odds.o1, prob: blendedProb });
+      }
+
+      const implied1X = 1 / ((1 / odds.o1) + (1 / odds.ox));
+      if (implied1X >= FB_RULES.MIN_ODDS && gdSpread >= FB_RULES.MIN_SPREAD_1X && blendedProb >= FB_RULES.MIN_PROB_1X) {
+        candidates.push({ market: "1X", odd: Number(implied1X.toFixed(2)), prob: blendedProb });
+      }
+
+      const overProb = Math.min(94, blendedProb + 2);
+      if (odds.o1 >= FB_RULES.MIN_ODDS && gdSpread >= FB_RULES.MIN_SPREAD_O15 && overProb >= FB_RULES.MIN_PROB_O15) {
+        candidates.push({ market: "Over 1.5", odd: odds.o1, prob: overProb });
+      }
+
+      if (candidates.length === 0) return null;
+
+      candidates.sort((x, y) => y.prob - x.prob || y.odd - x.odd);
+      const best = candidates[0];
+
+      return {
+        sport: "football",
+        home: homeObj.name,
+        away: awayObj.name,
+        league: leagueName || "FOOTBALL",
+        kickoff: "",
+        odds,
+        market: best.market,
+        odd: best.odd,
+        prob: best.prob,
+        hGd,
+        aGd,
+        hElo,
+        aElo
+      };
+    }
+
+    function scanFootballText(text) {
+      const lines = String(text || "").split(/\r?\n/);
+      let currentLeague = "FOOTBALL";
+      const qualified = [];
+
+      let totalFixtures = 0;
+      let noOddsCount = 0;
+      let blockedLeagueCount = 0;
+      let missingStandingsCount = 0;
+      let belowGateCount = 0;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        if (/^[A-Z0-9\s&'./()-]+:\s*.+/.test(line) && !/^\d{2}:\d{2}/.test(line) && !line.includes(" - ")) {
+          currentLeague = line.replace(/\s+Standings$/i, "").trim();
+          continue;
+        }
+
+        const parsed = parseFixtureLine(line);
+        if (!parsed || parsed.skippedStatus) continue;
+        totalFixtures++;
+
+        if (isBlockedFootballLeague(currentLeague, parsed.home, parsed.away)) {
+          blockedLeagueCount++;
+          continue;
+        }
+
+        if (!parsed.odds) {
+          noOddsCount++;
+          continue;
+        }
+
+        const homeObj = fbLookup(parsed.home);
+        const awayObj = fbLookup(parsed.away);
+
+        if (!homeObj || !awayObj) {
+          missingStandingsCount++;
+          continue;
+        }
+
+        const pick = computeFootballSelection(homeObj, awayObj, parsed.odds, currentLeague);
+        if (!pick) {
+          belowGateCount++;
+          continue;
+        }
+
+        pick.kickoff = parsed.kickoff;
+        qualified.push(pick);
+      }
+
+      return {
+        qualified,
+        diag: {
+          totalFixtures,
+          blockedLeagueCount,
+          noOddsCount,
+          missingStandingsCount,
+          belowGateCount
+        }
+      };
+    }
+
+    function scanBasketballText(text) {
+      const lines = String(text || "").split(/\r?\n/);
+      const qualified = [];
+      let totalFixtures = 0;
+      let noOddsCount = 0;
+      let missingStandingsCount = 0;
+      let belowGateCount = 0;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        const nums = line.match(/\b\d+\.\d+\b/g);
+        const parts = line.split(/\s+-\s+|\s+vs\.?\s+/i);
+        if (parts.length < 2) continue;
+        totalFixtures++;
+
+        if (!nums || nums.length < 2) {
+          noOddsCount++;
+          continue;
+        }
+
+        const hKey = fbNormalize(parts[0]);
+        const aKey = fbNormalize(parts[1].replace(/\[[^\]]*\].*$/, ""));
+        const hTeam = bbCache[hKey];
+        const aTeam = bbCache[aKey];
+
+        if (!hTeam || !aTeam) {
+          missingStandingsCount++;
+          continue;
+        }
+
+        const o1 = parseFloat(nums[0]);
+        const o2 = parseFloat(nums[1]);
+        const favOdd = Math.min(o1, o2);
+        const favIsHome = o1 <= o2;
+        const favNet = favIsHome ? hTeam.net : aTeam.net;
+        const dogNet = favIsHome ? aTeam.net : hTeam.net;
+        const netDiff = favNet - dogNet;
+
+        if (favOdd < BB_RULES.MIN_FAV_ODDS || !(favNet > 0 && dogNet <= 0) || netDiff < BB_RULES.MIN_NET_DIFF) {
+          belowGateCount++;
+          continue;
+        }
+
+        const prob = Math.min(92, Math.max(BB_RULES.MIN_PROB, Math.round(62 + netDiff * 1.1)));
+        qualified.push({
+          sport: "basketball",
+          home: hTeam.name,
+          away: aTeam.name,
+          league: "BASKETBALL",
+          kickoff: "",
+          market: favIsHome ? "1" : "2",
+          odd: favOdd,
+          prob,
+          hGd: hTeam.net,
+          aGd: aTeam.net,
+          hElo: 1500 + hTeam.net * 10,
+          aElo: 1500 + aTeam.net * 10
         });
       }
 
-      function extractThreeWayOdds(str) {
-        const s = String(str || "");
-        const m = s.match(/\[\s*([0-9]+(?:\.[0-9]+)?)\s*\|\s*([0-9]+(?:\.[0-9]+)?)\s*\|\s*([0-9]+(?:\.[0-9]+)?)\s*\]/);
-        if (!m) return null;
-        const o1 = Number(m[1]), ox = Number(m[2]), o2 = Number(m[3]);
-        if (![o1, ox, o2].every(v => Number.isFinite(v) && v > 1)) return null;
-        const odds1X = (o1 > 1 && ox > 1) ? (1 / ((1 / o1) + (1 / ox))) : null;
-        return { o1, ox, o2, odds1X };
-      }
+      return {
+        qualified,
+        diag: {
+          totalFixtures,
+          blockedLeagueCount: 0,
+          noOddsCount,
+          missingStandingsCount,
+          belowGateCount
+        }
+      };
+    }
 
-      async function syncFootballTables() {
-        await Promise.all([
-          ...ESPN_FB_FEEDS.map(async f => {
-            try { const r = await fetch(`https://site.api.espn.com/apis/v2/sports/soccer/${f.code}/standings`, { cache: "no-store" }); if (r.ok) parseEspnFb(await r.json(), f.label); } catch (_) {}
-          }),
-          ...SPORTSDB_FB_FEEDS.map(async f => {
-            try { const r = await fetch(`https://www.thesportsdb.com/api/v1/json/123/lookuptable.php?l=${f.id}`, { cache: "no-store" }); if (r.ok) parseSportsDbFb(await r.json(), f.label); } catch (_) {}
-          }),
-          ...OPENFOOTBALL_JSON_FEEDS.map(async f => {
-            try { const r = await fetch(f.url, { cache: "no-store" }); if (r.ok) parseOpenFootballMatches(await r.json(), f.label); } catch (_) {}
-          })
-        ]);
-        saveFbCache();
-      }
+    function scanTennisText(text) {
+      const lines = String(text || "").split(/\r?\n/);
+      const qualified = [];
+      let totalFixtures = 0;
+      let noOddsCount = 0;
+      let missingStandingsCount = 0;
+      let belowGateCount = 0;
 
-      function scanFootball(rawText) {
-        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        let currentLeague = "";
-        const batchGD = new Map();
-        const fixtures = [];
-        const unmatched = [];
-        let missingStandingsCount = 0;
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || /\b(wta|women|doubles|qualifying)\b/i.test(line)) continue;
+        const parts = line.split(/\s+-\s+|\s+vs\.?\s+/i);
+        const nums = line.match(/\b\d+\.\d+\b/g);
+        if (parts.length < 2) continue;
+        totalFixtures++;
 
-        for (const line of lines) {
-          if (/^(?:m\.flashscore|football\s*\||basketball\s*\||tennis\s*\||today\s*\||yesterday\s*\||tomorrow\s*\||more days|all games\s*\||live\s*\||finished\s*\||odds\s*$|refresh now|football\s*»|advertisement|bet on|odds provided|top$|discover more|live football scores|football betting|sports live scores|sports news|sports betting|shop football|gamble responsibly|gambling therapy|18\+|copyright|m\.flashscore\.com\.ng provides)/i.test(line)) {
-            continue;
-          }
-          if (/\bstandings$/i.test(line) && !/\d{1,2}:\d{2}/.test(line) && !/\b\d{1,2}\s*-\s*\d{1,2}\b/.test(line) && !/\[\s*[0-9.]+/.test(line)) {
-            if (fbBlocked(line) || isCupWithoutStandings(line)) {
-              currentLeague = "__BLOCKED_CUP__";
-            } else {
-              currentLeague = line.replace(/\s+Standings$/i, "").trim();
-            }
-            continue;
-          }
-          const tbl = line.match(/^(\d{1,2})\s+([A-Za-z0-9 .\'\-&]+?)\s+(\d{1,2})\s+\d{1,2}\s+\d{1,2}\s+\d{1,2}\s+(\d+):(\d+)\s+(-?\d+)\s+(\d{1,3})/);
-          if (tbl) {
-            const item = { team: tbl[2].trim(), gp: Number(tbl[3]), gd: Number(tbl[6]), pts: Number(tbl[7]), pos: Number(tbl[1]), league: currentLeague };
-            batchGD.set(fbNormalize(item.team), item);
-            fbSaveTeam(item.team, item.gd, item);
-            continue;
-          }
-          if (!/\d{1,2}:\d{2}/.test(line) && !/\s+(?:-|–|vs\.?|v)\s+/i.test(line)) {
-            if (fbBlocked(line) || isCupWithoutStandings(line)) {
-              currentLeague = "__BLOCKED_CUP__";
-              continue;
-            }
-            if (line.includes(":") || /\b(league|liga|serie|bundesliga|ligue|premiership|championship|division|eredivisie|ekstraklasa|superliga|champions|europa|conference|libertadores|sudamericana|women|play)\b/i.test(line)) {
-              currentLeague = line.replace(/\s+Standings$/i, "").trim();
-            }
-            // Keep currentLeague sticky across UI status lines (e.g. Halftime, Penalties, Draw, Set)
-            continue;
-          }
-          if (/postponed/i.test(line)) continue;
-          const finFb = line.match(/^(?:\d{1,2}:\d{2}\s*)?(.+?)\s+(?:-|–|vs\.?|v)\s+(.+?)\s+(\d{1,2})\s*-\s*(\d{1,2})(?:\s*\([^)]+\))?(?:\s+\b(?:ft|finished|aet|pen)\b)?$/i);
-          if (finFb) {
-            const k1 = fbNormalize(finFb[1]), k2 = fbNormalize(finFb[2]);
-            const g1 = Number(finFb[3]), g2 = Number(finFb[4]);
-            if (k1 && k2 && !fbBlocked(finFb[1]) && !fbBlocked(finFb[2])) {
-              if (!fbElo[k1]) fbElo[k1] = { rating: getFbElo(k1, fbCache[k1]), gp: fbCache[k1]?.gp || 0 };
-              if (!fbElo[k2]) fbElo[k2] = { rating: getFbElo(k2, fbCache[k2]), gp: fbCache[k2]?.gp || 0 };
-              const scoreA = g1 > g2 ? 1 : (g1 < g2 ? 0 : 0.5);
-              const gdMult = 1 + Math.min(0.75, Math.abs(g1 - g2) * 0.2);
-              applyEloUpdate(fbElo, k1, k2, scoreA, 22, 45, gdMult);
-              saveJsonCache(FB_ELO_KEY, fbElo);
-            }
-            continue;
-          }
-          if (/(?:\s+\d{1,2}\s*-\s*\d{1,2}(?:\s*\([^)]+\))?|\b(?:ft|ht|live|finished|aet|pen)\b)/i.test(line)) continue;
-
-          let s = line, kickoff = "";
-          const ko = s.match(/^(\d{1,2}:\d{2})\s*(.+)$/);
-          if (ko) { kickoff = ko[1]; s = ko[2].trim(); }
-          const threeWay = extractThreeWayOdds(s);
-          s = extractBracketOrTrailingOdds(s).text;
-
-          const m = s.match(/^(.+?)\s+(?:-|–|vs\.?|v)\s+(.+?)(?:\s+(\d+-\d+|-))?$/i);
-          if (!m) { unmatched.push(line); continue; }
-          const homeTeam = m[1].replace(/\s*[\[\(]?[+-]\d+[\]\)]?\s*$/, "").trim();
-          const awayTeam = m[2].replace(/\s*[\[\(]?[+-]\d+[\]\)]?\s*$/, "").trim();
-          if (homeTeam.length < 2 || awayTeam.length < 2) { unmatched.push(line); continue; }
-          fixtures.push({ kickoff, homeTeam, awayTeam, league: currentLeague, threeWay });
+        if (!nums || nums.length < 2) {
+          noOddsCount++;
+          continue;
         }
 
-        const qualified = [];
-        for (const fx of fixtures) {
-          if (fx.league === "__BLOCKED_CUP__" || fbBlocked(fx.league) || isCupWithoutStandings(fx.league) || fbBlocked(fx.homeTeam) || fbBlocked(fx.awayTeam)) continue;
-          const h = batchGD.get(fbNormalize(fx.homeTeam)) || fbLookup(fx.homeTeam);
-          const a = batchGD.get(fbNormalize(fx.awayTeam)) || fbLookup(fx.awayTeam);
-          if (!h || !a) { missingStandingsCount += 1; continue; }
-          if (fbBlocked(h.league) || isCupWithoutStandings(h.league) || fbBlocked(a.league) || isCupWithoutStandings(a.league)) continue;
-          if (!(h.gd >= 0 && a.gd < 0)) continue;
-          const leagueLabel = fx.league || h.league || a.league || "League";
-          if (leagueLabel === "__BLOCKED_CUP__" || fbBlocked(leagueLabel) || isCupWithoutStandings(leagueLabel)) continue;
+        const p1Odd = parseFloat(nums[0]);
+        const p2Odd = parseFloat(nums[1]);
+        const overround = (1 / p1Odd) + (1 / p2Odd);
+        const noVig1 = p1Odd * overround;
+        const noVig2 = p2Odd * overround;
 
-          const spread = h.gd - a.gd;
-          if (spread < FB_RULES.MIN_SPREAD_1X) continue;
-          const hPPG = (h.pts && h.gp) ? (h.pts / h.gp) : null;
-          const aPPG = (a.pts && a.gp) ? (a.pts / a.gp) : null;
-          const ppgEdge = (hPPG !== null && aPPG !== null) ? (hPPG - aPPG) : (spread * 0.04);
-          const hForm = fbFormPts(h.form);
-          const aForm = fbFormPts(a.form);
-          const formEdge = (hForm !== null && aForm !== null) ? (hForm - aForm) : 0;
-          const kH = fbNormalize(fx.homeTeam), kA = fbNormalize(fx.awayTeam);
-          const eloH = getFbElo(kH, h), eloA = getFbElo(kA, a);
-          const eloProb = eloExpected(eloH, eloA, 45);
-          const z = 0.72 + (spread * 0.068) + (ppgEdge * 0.40) + (formEdge * 0.24);
-          const gdProb = 1 / (1 + Math.exp(-z));
-          const blendedProb = 0.75 * gdProb + 0.25 * eloProb;
-          const pct = Math.max(62, Math.min(95, Math.round(blendedProb * 100)));
+        const p1Name = parts[0].trim();
+        const p2Name = parts[1].replace(/\[[^\]]*\].*$/, "").trim();
+        const e1 = tnElo[fbNormalize(p1Name)] ?? 1500;
+        const e2 = tnElo[fbNormalize(p2Name)] ?? 1500;
 
-          const tw = fx.threeWay;
-          const isStraightOneCandidate = (spread >= 14 && (h.pos === null || h.pos <= 5) && pct >= FB_RULES.MIN_PROB_1);
-          const oneOddsOk = !tw || tw.o1 >= FB_RULES.MIN_ODDS;
-
-          const can1X = (
-            spread >= FB_RULES.MIN_SPREAD_1X &&
-            pct >= FB_RULES.MIN_PROB_1X &&
-            eloH >= (eloA - 25) &&
-            (h.pos === null || h.pos <= 10) &&
-            (!tw || !tw.odds1X || tw.odds1X >= FB_RULES.MIN_ODDS)
-          );
-
-          const o15Pct = Math.min(95, pct + 4);
-          const canOver15 = (
-            spread >= FB_RULES.MIN_SPREAD_O15 &&
-            o15Pct >= FB_RULES.MIN_PROB_O15 &&
-            eloH >= (eloA - 15) &&
-            (!tw || tw.o1 >= FB_RULES.MIN_ODDS)
-          );
-
-          let market = null;
-          let finalPct = pct;
-          let priceTag = "";
-
-          if (isStraightOneCandidate && oneOddsOk) {
-            market = "1";
-            priceTag = tw ? ` @1:${tw.o1.toFixed(2)}` : "";
-          } else if (can1X) {
-            market = "1X";
-            priceTag = (tw && tw.odds1X) ? ` @1X:${tw.odds1X.toFixed(2)}` : "";
-          } else if (canOver15) {
-            market = "Over 1.5";
-            finalPct = o15Pct;
-            priceTag = tw ? ` @1:${tw.o1.toFixed(2)}` : "";
-          } else {
-            continue;
-          }
-
-          const koMins = parseKickoffMinutes(fx.kickoff);
-          if (koMins !== null && (koMins + 15) < getNowMinutes()) continue;
-
-          const hSign = h.gd > 0 ? `+${h.gd}` : `${h.gd}`;
-          const aSign = a.gd > 0 ? `+${a.gd}` : `${a.gd}`;
-          qualified.push({
-            match: `${fx.homeTeam} vs ${fx.awayTeam}`,
-            meta: `${fx.kickoff ? fx.kickoff + " • " : ""}${leagueLabel}${priceTag} • GD ${hSign} vs ${aSign} • Elo ${Math.round(eloH)} vs ${Math.round(eloA)}`,
-            market,
-            probability: finalPct,
-            copyText: `${fx.homeTeam} vs ${fx.awayTeam} — ${market}${priceTag} (${finalPct}%) | ${leagueLabel} [GD ${hSign} vs ${aSign}]`,
-            koMins,
-            spread
-          });
+        if (Math.abs(e1 - e2) < 10 && Object.keys(tnElo).length > 0) {
+          missingStandingsCount++;
+          continue;
         }
 
-        qualified.sort((a, b) => (b.probability - a.probability) || ((a.koMins ?? 9999) - (b.koMins ?? 9999)) || (b.spread - a.spread));
-        if (missingStandingsCount > 0 && !qualified.length) {
-          unmatched.push(`[${missingStandingsCount} fixtures skipped: team GD not yet in synced standings cache]`);
-        }
-        setDiagnostics(unmatched);
-        return qualified;
-      }
+        const pickP1 = noVig1 <= noVig2;
+        const chosenNoVig = pickP1 ? noVig1 : noVig2;
+        const prob = Math.round(100 / chosenNoVig);
 
-      // ============================================================
-      // BASKETBALL ENGINE
-      // ============================================================
-      const BB_RULES = Object.freeze({
-        MIN_FAV_NET: 1.8, MAX_DOG_NET: 0.0, MIN_NET_SPREAD: 4.5, MIN_PROJ_MARGIN: 4.5,
-        MIN_PROBABILITY: 68, FALLBACK_MIN_PROBABILITY: 70, MAX_PROBABILITY: 94, MIN_FAV_ODDS: 1.28, MIN_IMPLIED_EDGE_PCT: 1.5,
-        HOME_COURT_BONUS: 2.6, PRIOR_GP_SHRINKAGE: 12, PYTHAGOREAN_EXP: 13.91,
-        GAUSSIAN_SIGMA: 11.4, MARGIN_BLEND_WEIGHT: 0.65, PYTH_BLEND_WEIGHT: 0.35,
-        ALT_HANDICAP_MIN_MARGIN: 9.5, ALT_HANDICAP_FACTOR: 0.55, PAST_KICKOFF_GRACE_MINS: 15
-      });
-
-      const ESPN_BB_FEEDS = [
-        { code: "nba", label: "USA: NBA" },
-        { code: "wnba", label: "USA: WNBA" },
-        { code: "mens-college-basketball", label: "USA: NCAA Division I" },
-        { code: "womens-college-basketball", label: "USA: NCAA Women" },
-        { code: "nba-development", label: "USA: NBA G League" },
-        { code: "fiba", label: "WORLD: FIBA" },
-        { code: "nbl", label: "AUSTRALIA: NBL" }
-      ];
-
-      const SPORTSDB_BB_FEEDS = [
-        { id: "4387", label: "USA: NBA" },
-        { id: "4347", label: "USA: WNBA" },
-        { id: "4408", label: "SPAIN: Liga ACB" },
-        { id: "4423", label: "EUROPE: EuroLeague" },
-        { id: "4546", label: "EUROPE: EuroCup" },
-        { id: "4475", label: "TURKEY: BSL" },
-        { id: "4476", label: "ITALY: Lega A" },
-        { id: "4477", label: "GERMANY: BBL" },
-        { id: "4478", label: "FRANCE: LNB Pro A" },
-        { id: "4479", label: "GREECE: Basket League" },
-        { id: "4547", label: "AUSTRALIA: NBL" }
-      ];
-
-      let bbCache = loadJsonCache(BB_STORAGE_KEY);
-      let bbElo = loadJsonCache(BB_ELO_KEY);
-      function saveBbCache() { saveJsonCache(BB_STORAGE_KEY, bbCache); saveJsonCache(BB_ELO_KEY, bbElo); }
-      function getBbElo(teamKey, entry) {
-        if (bbElo[teamKey] && Number.isFinite(Number(bbElo[teamKey].rating))) return Number(bbElo[teamKey].rating);
-        const net = Number(entry?.netDiff) || 0;
-        const seeded = 1500 + net * 18;
-        return Math.max(1200, Math.min(1900, Number(seeded.toFixed(1))));
-      }
-
-      function bbNormalize(name) {
-        return String(name || "")
-          .toLowerCase()
-          .replace(/\b(bc|bk|kk|cb|sk|as|csp|ldlc|ea7|fc|real|club|basketball|basket|baloncesto|pallacanestro)\b/gi, " ")
-          .replace(/[\[\]()]/g, " ")
-          .replace(/[^a-z0-9 ]+/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-      }
-
-      function bbBlocked(text) {
-        const raw = String(text || "").toLowerCase();
-        const s = ` ${raw} `;
-        if (/(?:\b|[_-])(cup|cups|copa|coupe|coppa|pokal|supercup|supercopa|trophy|all[- ]?star|summer\s*league|preseason|exhibition|friendly|friendlies|play[- ]?offs?|playoff|play[- ]?in|u16|u17|u18|u19|u20|u21|u23|3x3)(?:\b|[_-])/i.test(s)) return true;
-        if (/\b(quarter[- ]?final|semi[- ]?final|final|finals|round\s+of\s+\d+)\b/i.test(s)) return true;
-        return false;
-      }
-
-      function parseSplit(str) {
-        const m = String(str || "").match(/^(\d{1,3})-(\d{1,3})$/);
-        if (!m) return null;
-        const w = Number(m[1]), l = Number(m[2]);
-        return (w + l) > 0 ? { w, l, pct: w / (w + l), gp: w + l } : null;
-      }
-
-      function computePyth(ppg, oppg, netDiff) {
-        const exp = BB_RULES.PYTHAGOREAN_EXP;
-        if (Number.isFinite(ppg) && Number.isFinite(oppg) && ppg > 40 && oppg > 40) {
-          const pfE = Math.pow(ppg, exp), paE = Math.pow(oppg, exp);
-          return pfE / (pfE + paE);
-        }
-        const pfE = Math.pow(Math.max(50, 108 + netDiff / 2), exp);
-        const paE = Math.pow(Math.max(50, 108 - netDiff / 2), exp);
-        return pfE / (pfE + paE);
-      }
-
-      function bbSaveTeam(team, netDiff, meta = {}) {
-        const clean = String(team || "").trim();
-        if (!clean || bbBlocked(clean) || bbBlocked(meta.league || "")) return;
-        const key = bbNormalize(clean);
-        const numDiff = Number(netDiff);
-        if (!key || key.length < 2 || !Number.isFinite(numDiff) || Math.abs(numDiff) > 60) return;
-        const prev = bbCache[key] || {};
-        const gp = Number.isFinite(Number(meta.gp)) ? Number(meta.gp) : (prev.gp ?? null);
-        const wins = Number.isFinite(Number(meta.wins)) ? Number(meta.wins) : (prev.wins ?? null);
-        const losses = Number.isFinite(Number(meta.losses)) ? Number(meta.losses) : (prev.losses ?? null);
-        const ppg = Number.isFinite(Number(meta.ppg)) ? Number(meta.ppg) : (prev.ppg ?? null);
-        const oppg = Number.isFinite(Number(meta.oppg)) ? Number(meta.oppg) : (prev.oppg ?? null);
-        bbCache[key] = {
-          team: clean,
-          netDiff: Number(numDiff.toFixed(2)),
-          pos: Number.isFinite(Number(meta.pos)) ? Number(meta.pos) : (prev.pos ?? null),
-          gp, wins, losses, ppg, oppg,
-          pythPct: Number(computePyth(ppg, oppg, numDiff).toFixed(4)),
-          homeSplit: meta.homeSplit || prev.homeSplit || null,
-          awaySplit: meta.awaySplit || prev.awaySplit || null,
-          l10Split: meta.l10Split || prev.l10Split || null,
-          league: meta.league || prev.league || null,
-          updatedAt: Date.now()
-        };
-      }
-
-      function bbLookup(team) {
-        if (bbBlocked(team)) return null;
-        const key = bbNormalize(team);
-        if (!key || key.length < 2) return null;
-        if (bbCache[key]) return bbCache[key];
-        const generic = new Set(["state", "city", "united", "tech", "college", "university", "olympic", "sporting", "maccabi", "hapoel", "virtus", "olympiacos"]);
-        const tokens = key.split(" ").filter(t => t.length >= 6 && !generic.has(t));
-        if (!tokens.length) return null;
-        for (const [k, entry] of Object.entries(bbCache)) {
-          if (bbBlocked(entry?.team || k)) continue;
-          if (tokens.some(t => k.split(" ").includes(t))) return entry;
-        }
-        return null;
-      }
-
-      function parseEspnBb(json, leagueLabel) {
-        const groups = Array.isArray(json?.children) && json.children.length ? json.children : (json?.standings ? [{ standings: json.standings }] : []);
-        const walk = (grp) => {
-          if (Array.isArray(grp?.children)) for (const sub of grp.children) walk(sub);
-          for (const row of (grp?.standings?.entries || [])) {
-            const name = row?.team?.displayName || row?.team?.shortDisplayName || row?.team?.name || "";
-            if (!name) continue;
-            let rank = null, wins = null, losses = null, diff = null, ppg = null, oppg = null;
-            let homeSplit = null, awaySplit = null, l10Split = null;
-            for (const st of (row?.stats || [])) {
-              const n = String(st?.name || st?.abbreviation || "").toLowerCase();
-              const v = Number(st?.value);
-              const disp = String(st?.displayValue || st?.summary || "").trim();
-              if (n === "home" || n === "homerecord") { homeSplit = parseSplit(disp); continue; }
-              if (n === "road" || n === "away" || n === "awayrecord") { awaySplit = parseSplit(disp); continue; }
-              if (n === "last ten" || n === "l10" || n === "lastten") { l10Split = parseSplit(disp); continue; }
-              if (!Number.isFinite(v)) continue;
-              if (n === "playoffseed" || n === "rank" || n === "position") rank = v;
-              else if (n === "wins" || n === "w") wins = v;
-              else if (n === "losses" || n === "l") losses = v;
-              else if (n === "differential" || n === "pointdifferential" || n === "diff" || n === "avgpointdifferential") diff = v;
-              else if (n === "avgpointsfor" || n === "ppg") ppg = v;
-              else if (n === "avgpointsagainst" || n === "oppg") oppg = v;
-            }
-            if (diff === null && ppg !== null && oppg !== null) diff = ppg - oppg;
-            if (diff !== null) {
-              bbSaveTeam(name, diff, { pos: rank, wins, losses, gp: (wins !== null && losses !== null) ? wins + losses : null, ppg, oppg, homeSplit, awaySplit, l10Split, league: leagueLabel });
-            }
-          }
-        };
-        for (const grp of groups) walk(grp);
-      }
-
-      function parseSportsDbBb(json, leagueLabel) {
-        for (const row of (Array.isArray(json?.table) ? json.table : [])) {
-          const name = row?.strTeam || "";
-          if (!name) continue;
-          const wins = Number(row?.intWin), losses = Number(row?.intLoss);
-          const gp = Number(row?.intPlayed) || ((Number.isFinite(wins) && Number.isFinite(losses)) ? wins + losses : null);
-          const gf = Number(row?.intGoalsFor), ga = Number(row?.intGoalsAgainst), gdRaw = Number(row?.intGoalDifference);
-          let perGameDiff = null, ppg = null, oppg = null;
-          if (Number.isFinite(gf) && Number.isFinite(ga) && gp && gp > 0) { ppg = gf / gp; oppg = ga / gp; perGameDiff = ppg - oppg; }
-          else if (Number.isFinite(gdRaw) && gp && gp > 0) { perGameDiff = gdRaw / gp; }
-          else if (Number.isFinite(gdRaw) && Math.abs(gdRaw) <= 45) { perGameDiff = gdRaw; }
-          if (perGameDiff !== null) {
-            bbSaveTeam(name, perGameDiff, { pos: Number.isFinite(Number(row?.intRank)) ? Number(row.intRank) : null, wins: Number.isFinite(wins) ? wins : null, losses: Number.isFinite(losses) ? losses : null, gp, ppg, oppg, league: leagueLabel });
-          }
-        }
-      }
-
-      async function syncBasketballTables() {
-        await Promise.all([
-          ...ESPN_BB_FEEDS.map(async f => {
-            try { const r = await fetch(`https://site.api.espn.com/apis/v2/sports/basketball/${f.code}/standings`, { cache: "no-store" }); if (r.ok) parseEspnBb(await r.json(), f.label); } catch (_) {}
-          }),
-          ...SPORTSDB_BB_FEEDS.map(async f => {
-            try { const r = await fetch(`https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${f.id}`, { cache: "no-store" }); if (r.ok) parseSportsDbBb(await r.json(), f.label); } catch (_) {}
-          })
-        ]);
-        saveBbCache();
-      }
-
-      function bbImpliedEdge(modelProbDecimal, favOdds, dogOdds) {
-        const oFav = Number(favOdds), oDog = Number(dogOdds);
-        const rawFav = (Number.isFinite(oFav) && oFav > 1.01 && oFav <= 50) ? (1 / oFav) : null;
-        const rawDog = (Number.isFinite(oDog) && oDog > 1.01 && oDog <= 50) ? (1 / oDog) : null;
-        if (rawFav === null && rawDog === null) return null;
-        let effFavOdds = rawFav !== null ? oFav : null;
-        let baseFav = rawFav;
-        if (baseFav === null && rawDog !== null) {
-          baseFav = Math.max(0.51, Math.min(0.98, 1 - rawDog));
-          effFavOdds = Number((1 / baseFav).toFixed(2));
-        }
-        let fairFav = baseFav;
-        if (rawFav !== null && rawDog !== null) {
-          const sum = baseFav + rawDog;
-          if (sum > 1.0) fairFav = baseFav / sum;
-        }
-        return {
-          favOdds: effFavOdds,
-          impliedPct: Math.round(fairFav * 100),
-          edgePct: Number(((modelProbDecimal - fairFav) * 100).toFixed(1)),
-          evPct: Number((((modelProbDecimal * effFavOdds) - 1) * 100).toFixed(1))
-        };
-      }
-
-      function evaluateBasketball(h, a, oddsPair) {
-        const hAdj = Number.isFinite(Number(h.gp)) && h.gp > 0 ? h.netDiff * (h.gp / (h.gp + BB_RULES.PRIOR_GP_SHRINKAGE)) : h.netDiff * 0.85;
-        const aAdj = Number.isFinite(Number(a.gp)) && a.gp > 0 ? a.netDiff * (a.gp / (a.gp + BB_RULES.PRIOR_GP_SHRINKAGE)) : a.netDiff * 0.85;
-        const homeQ = hAdj >= BB_RULES.MIN_FAV_NET && aAdj < BB_RULES.MAX_DOG_NET;
-        const awayQ = aAdj >= BB_RULES.MIN_FAV_NET && hAdj < BB_RULES.MAX_DOG_NET;
-        if (!homeQ && !awayQ) return null;
-
-        const isHomeFav = homeQ;
-        const fav = isHomeFav ? h : a;
-        const dog = isHomeFav ? a : h;
-        const rawSpread = (isHomeFav ? hAdj : aAdj) - (isHomeFav ? aAdj : hAdj);
-        if (rawSpread < BB_RULES.MIN_NET_SPREAD) return null;
-
-        let venueEdge = 0;
-        if (isHomeFav) {
-          if (fav.homeSplit && fav.homeSplit.gp >= 4) venueEdge += (fav.homeSplit.pct - 0.55) * 4.0;
-          if (dog.awaySplit && dog.awaySplit.gp >= 4) venueEdge += (0.45 - dog.awaySplit.pct) * 4.0;
-        } else {
-          if (fav.awaySplit && fav.awaySplit.gp >= 4) venueEdge += (fav.awaySplit.pct - 0.48) * 4.0;
-          if (dog.homeSplit && dog.homeSplit.gp >= 4) venueEdge += (0.52 - dog.homeSplit.pct) * 4.0;
-        }
-        venueEdge = Math.max(-2.5, Math.min(2.5, venueEdge));
-        const l10Edge = (fav.l10Split && dog.l10Split && fav.l10Split.gp >= 5 && dog.l10Split.gp >= 5) ? (fav.l10Split.pct - dog.l10Split.pct) * 3.5 : 0;
-        const projMargin = rawSpread + (isHomeFav ? BB_RULES.HOME_COURT_BONUS : -BB_RULES.HOME_COURT_BONUS) + venueEdge + l10Edge;
-        if (projMargin < BB_RULES.MIN_PROJ_MARGIN) return null;
-
-        const marginProb = 1 / (1 + Math.exp(-1.702 * (projMargin / BB_RULES.GAUSSIAN_SIGMA)));
-        const pFav = fav.pythPct || 0.60, pDog = dog.pythPct || 0.40;
-        const log5Base = (pFav - pFav * pDog) / (pFav + pDog - 2 * pFav * pDog);
-        const pythProb = Math.max(0.05, Math.min(0.97, log5Base + (isHomeFav ? 0.055 : -0.055)));
-        const kFav = bbNormalize(fav.team), kDog = bbNormalize(dog.team);
-        const eloFav = getBbElo(kFav, fav), eloDog = getBbElo(kDog, dog);
-        const eloBonus = isHomeFav ? 55 : -55;
-        const eloProb = eloExpected(eloFav, eloDog, eloBonus);
-        const blendedBbProb = 0.85 * (BB_RULES.MARGIN_BLEND_WEIGHT * marginProb + BB_RULES.PYTH_BLEND_WEIGHT * pythProb) + 0.15 * eloProb;
-        const pct = Math.max(60, Math.min(BB_RULES.MAX_PROBABILITY, Math.round(blendedBbProb * 100)));
-        if (pct < BB_RULES.MIN_PROBABILITY) return null;
-
-        const favOdds = oddsPair ? (isHomeFav ? oddsPair.homeOdds : oddsPair.awayOdds) : null;
-        const dogOdds = oddsPair ? (isHomeFav ? oddsPair.awayOdds : oddsPair.homeOdds) : null;
-        if (favOdds !== null && favOdds < BB_RULES.MIN_FAV_ODDS) return null;
-        const oddsEval = favOdds ? bbImpliedEdge(pct / 100, favOdds, dogOdds) : null;
-        if (oddsEval && (oddsEval.favOdds < BB_RULES.MIN_FAV_ODDS || oddsEval.edgePct < BB_RULES.MIN_IMPLIED_EDGE_PCT || oddsEval.evPct <= 0)) return null;
-
-        const sideNum = isHomeFav ? "1" : "2";
-        const market = projMargin >= BB_RULES.ALT_HANDICAP_MIN_MARGIN ? `${sideNum} -${(Math.floor(projMargin * BB_RULES.ALT_HANDICAP_FACTOR) + 0.5).toFixed(1)}` : `${sideNum} (ML)`;
-        return { pct, market, projMargin: Number(projMargin.toFixed(1)), oddsEval };
-      }
-
-      function scanBasketball(rawText) {
-        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        let currentLeague = "";
-        const batchNet = new Map();
-        const fixtures = [];
-        const unmatched = [];
-        let missingStandingsCount = 0;
-
-        for (const line of lines) {
-          const tbl = line.match(/^(\d{1,2})\s+([A-Za-z0-9 .\'\-&]+?)\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d+):(\d+)\s+([+-]?\d+(?:\.\d+)?)/);
-          if (tbl) {
-            const gp = Number(tbl[3]), wins = Number(tbl[4]), losses = Number(tbl[5]);
-            const pf = Number(tbl[6]), pa = Number(tbl[7]), rawDiff = Number(tbl[8]);
-            const ppg = gp > 0 ? pf / gp : null, oppg = gp > 0 ? pa / gp : null;
-            const netDiff = (ppg !== null && oppg !== null) ? (ppg - oppg) : rawDiff;
-            const item = { team: tbl[2].trim(), pos: Number(tbl[1]), gp, wins, losses, ppg, oppg, pythPct: computePyth(ppg, oppg, netDiff), netDiff, league: currentLeague };
-            batchNet.set(bbNormalize(item.team), item);
-            bbSaveTeam(item.team, item.netDiff, item);
-            continue;
-          }
-          if (/^(?:m\.flashscore|football\s*\||basketball\s*\||tennis\s*\||today\s*\||yesterday\s*\||tomorrow\s*\||more days|all games\s*\||live\s*\||finished\s*\||odds\s*$|refresh now|basketball\s*»|advertisement|bet on|odds provided|top$|discover more|live scores|basketball betting|flashscore premium|gamble responsibly|copyright|m\.flashscore\.com\.ng provides|scan complete for|unmatched \/ skipped lines|\d+\s+qualified$)/i.test(line)) continue;
-          if (!/\d{1,2}:\d{2}/.test(line) && !/\s+(?:-|–|vs\.?|v|@)\s+/i.test(line)) {
-            if (bbBlocked(line)) { currentLeague = "__BLOCKED_BB__"; continue; }
-            const isHeader = line.includes(":") || /\bstandings$/i.test(line) || /\b(nba|wnba|ncaa|euroleague|eurocup|acb|bbl|lega|serie\s*a2|lnb|lbbl|nbl|bsl|fiba|wkbl|waba|korisliiga|first\s*league|league|liga|division|basketball|cup|play|women|womens|women's|femenina|femminile)\b/i.test(line) || /\s+w$/i.test(line);
-            if (isHeader) {
-              currentLeague = line.replace(/\s+Standings$/i, "").trim();
-            } else if (/^(?:1st|2nd|3rd|4th)\s+quarter$|^half\s*time$|^overtime$|^break\s*time$/i.test(line)) {
-              // Keep currentLeague intact on live quarter/halftime status lines
-            } else {
-              currentLeague = "";
-            }
-            continue;
-          }
-          if (/^(?:\d+(?:st|nd|rd|th)\s+quarter|quarter|halftime|overtime|finished|postponed|cancelled)/i.test(line)) continue;
-          const finBb = line.match(/^(?:\d{1,2}:\d{2}\s*)?(.+?)\s+(?:-|–|vs\.?|v)\s+(.+?)\s+(\d{2,3})\s*-\s*(\d{2,3})(?:\s*\([^)]+\))?(?:\s+\b(?:ft|final|finished|ot|aet)\b)?$/i);
-          if (finBb) {
-            const k1 = bbNormalize(finBb[1]), k2 = bbNormalize(finBb[2]);
-            const s1 = Number(finBb[3]), s2 = Number(finBb[4]);
-            if (k1 && k2 && s1 !== s2 && !bbBlocked(finBb[1]) && !bbBlocked(finBb[2])) {
-              if (!bbElo[k1]) bbElo[k1] = { rating: getBbElo(k1, bbCache[k1]), gp: bbCache[k1]?.gp || 0 };
-              if (!bbElo[k2]) bbElo[k2] = { rating: getBbElo(k2, bbCache[k2]), gp: bbCache[k2]?.gp || 0 };
-              const marginMult = 1 + Math.min(0.8, Math.abs(s1 - s2) / 25);
-              applyEloUpdate(bbElo, k1, k2, s1 > s2 ? 1 : 0, 20, 40, marginMult);
-              saveJsonCache(BB_ELO_KEY, bbElo);
-            }
-            continue;
-          }
-          if (/\b\d{2,3}\s*-\s*\d{2,3}\b/.test(line) || /•\s*Net\s+[+-]?\d+/.test(line) || /•\s*Odds\s+@/.test(line) || /^\d{1,2}%$/.test(line) || /^[12]\s*[-+]\d+(?:\.\d+)?$/.test(line) || /^[12]\s*\(ML\)$/i.test(line)) continue;
-
-          let s = line, kickoff = "";
-          const ko = s.match(/^(\d{1,2}:\d{2})\s*(.+)$/);
-          if (ko) { kickoff = ko[1]; s = ko[2].trim(); }
-          const extracted = extractBracketOrTrailingOdds(s);
-          const m = extracted.text.match(/^(.+?)\s+(?:-|–|vs\.?|v)\s+(.+?)$/);
-          if (!m || m[1].trim().length < 2 || m[2].trim().length < 2) { unmatched.push(line); continue; }
-          fixtures.push({ kickoff, homeTeam: m[1].trim(), awayTeam: m[2].trim(), oddsPair: extracted.oddsPair, league: currentLeague });
+        if (chosenNoVig < TN_RULES.MIN_NO_VIG_ODDS || prob < TN_RULES.MIN_PROB) {
+          belowGateCount++;
+          continue;
         }
 
-        const qualified = [];
-        for (const fx of fixtures) {
-          if (fx.league === "__BLOCKED_BB__" || bbBlocked(fx.league) || bbBlocked(fx.homeTeam) || bbBlocked(fx.awayTeam)) continue;
-          const h = batchNet.get(bbNormalize(fx.homeTeam)) || bbLookup(fx.homeTeam);
-          const a = batchNet.get(bbNormalize(fx.awayTeam)) || bbLookup(fx.awayTeam);
-          const koMins = parseKickoffMinutes(fx.kickoff);
-          if (koMins !== null && (koMins + BB_RULES.PAST_KICKOFF_GRACE_MINS) < getNowMinutes()) continue;
-
-          if (!h || !a) {
-            if (fx.oddsPair && fx.oddsPair.homeOdds && fx.oddsPair.awayOdds) {
-              const imp1 = 1 / fx.oddsPair.homeOdds, imp2 = 1 / fx.oddsPair.awayOdds;
-              const tot = imp1 + imp2;
-              const fair1 = imp1 / tot, fair2 = imp2 / tot;
-              const isHomeFav = fair1 >= fair2;
-              const favOdds = isHomeFav ? fx.oddsPair.homeOdds : fx.oddsPair.awayOdds;
-              const pct = Math.round((isHomeFav ? fair1 : fair2) * 100);
-              if (!standingsOnly && favOdds >= BB_RULES.MIN_FAV_ODDS && pct >= BB_RULES.FALLBACK_MIN_PROBABILITY) {
-                const leagueLabel = fx.league || "Basketball League";
-                if (bbBlocked(leagueLabel)) continue;
-                const market = `${isHomeFav ? "1" : "2"} (ML) @${favOdds.toFixed(2)}`;
-                qualified.push({
-                  match: `${fx.homeTeam} vs ${fx.awayTeam}`,
-                  meta: `${fx.kickoff ? fx.kickoff + " • " : ""}${leagueLabel} • No-Vig Fallback [${fx.oddsPair.homeOdds.toFixed(2)} | ${fx.oddsPair.awayOdds.toFixed(2)}]`,
-                  market,
-                  probability: pct,
-                  copyText: `${fx.homeTeam} vs ${fx.awayTeam} — ${market} (${pct}% no-vig) | ${leagueLabel}`,
-                  edgePct: 0,
-                  koMins,
-                  projMargin: 0
-                });
-              }
-            } else if (fx.oddsPair) {
-              unmatched.push(`${fx.homeTeam} vs ${fx.awayTeam}`);
-            }
-            continue;
-          }
-          if (!fx.league && (bbBlocked(h.league) || bbBlocked(a.league))) continue;
-          const leagueLabel = fx.league || h.league || a.league || "Basketball League";
-          if (bbBlocked(leagueLabel)) continue;
-
-          const rating = evaluateBasketball(h, a, fx.oddsPair);
-          if (!rating) continue;
-
-          const hSign = h.netDiff > 0 ? `+${h.netDiff}` : `${h.netDiff}`;
-          const aSign = a.netDiff > 0 ? `+${a.netDiff}` : `${a.netDiff}`;
-          const oddsTag = rating.oddsEval ? ` • Odds @${rating.oddsEval.favOdds.toFixed(2)} (Imp ${rating.oddsEval.impliedPct}% | Edge ${rating.oddsEval.edgePct >= 0 ? "+" : ""}${rating.oddsEval.edgePct}% | EV ${rating.oddsEval.evPct >= 0 ? "+" : ""}${rating.oddsEval.evPct}%)` : "";
-          const copyOdds = rating.oddsEval ? ` [@${rating.oddsEval.favOdds.toFixed(2)} Imp ${rating.oddsEval.impliedPct}% Edge ${rating.oddsEval.edgePct >= 0 ? "+" : ""}${rating.oddsEval.edgePct}%]` : "";
-
-          qualified.push({
-            match: `${fx.homeTeam} vs ${fx.awayTeam}`,
-            meta: `${fx.kickoff ? fx.kickoff + " • " : ""}${leagueLabel} • Net ${hSign} vs ${aSign} (Proj Edge ${rating.projMargin > 0 ? "+" + rating.projMargin : rating.projMargin})${oddsTag}`,
-            market: rating.market,
-            probability: rating.pct,
-            copyText: `${fx.homeTeam} vs ${fx.awayTeam} — ${rating.market} (${rating.pct}%)${copyOdds} | ${leagueLabel} [Net ${hSign} vs ${aSign}]`,
-            edgePct: rating.oddsEval ? rating.oddsEval.edgePct : -999,
-            koMins,
-            projMargin: rating.projMargin
-          });
-        }
-
-        qualified.sort((a, b) => {
-          if (a.edgePct !== -999 || b.edgePct !== -999) { if (b.edgePct !== a.edgePct) return b.edgePct - a.edgePct; }
-          if (b.probability !== a.probability) return b.probability - a.probability;
-          if (a.koMins !== null && b.koMins !== null && a.koMins !== b.koMins) return a.koMins - b.koMins;
-          return b.projMargin - a.projMargin;
+        qualified.push({
+          sport: "tennis",
+          home: p1Name,
+          away: p2Name,
+          league: "TENNIS: ATP Singles",
+          kickoff: "",
+          market: pickP1 ? "1" : "2",
+          odd: Number(chosenNoVig.toFixed(2)),
+          prob,
+          hGd: 0,
+          aGd: 0,
+          hElo: e1,
+          aElo: e2
         });
-        if (missingStandingsCount > 0 && !qualified.length) {
-          unmatched.push(`[${missingStandingsCount} fixtures skipped: team GD not yet in synced standings cache]`);
-        }
-        setDiagnostics(unmatched);
-        return qualified;
       }
 
-      // ============================================================
-      // TENNIS ENGINE
-      // ============================================================
-      let tnElo = loadJsonCache(TN_ELO_KEY);
-      function tnNormalizePlayer(name) {
-        return String(name || "")
-          .replace(/\s*\([A-Za-z]{2,4}\)\s*$/, "")
-          .toLowerCase()
-          .replace(/[^a-z0-9 ]+/g, " ")
-          .replace(/\s+/g, " ")
-          .trim();
-      }
-      function scanTennis(rawText) {
-        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        let currentCat = "";
-        const items = [];
-        const unmatched = [];
-        let missingStandingsCount = 0;
-
-        for (const line of lines) {
-          // Boilerplate / promo / footer lines
-          if (/^(?:m\.flashscore|football\s*\||basketball\s*\||tennis\s*\||today\s*\||yesterday\s*\||tomorrow\s*\||more days|all games\s*\||live\s*\||finished\s*\||odds\s*$|refresh now|tennis\s*»|advertisement|bet on|odds provided|top$|discover more|tennis equipment|gamble responsibly|copyright|m\.flashscore\.com\.ng provides|scan complete for|unmatched \/ skipped lines|\d+\s+qualified$)/i.test(line)) {
-            continue;
-          }
-          // Tournament / category header lines (e.g. CHALLENGER MEN - SINGLES: Blumenau (Brazil), clay)
-          if (/^(?:CHALLENGER|ITF|ATP|WTA)\b/i.test(line) && !/\s+(?:-|–|vs\.?|v)\s+/i.test(line.replace(/\[[^\]]+\]/g, ""))) {
-            currentCat = line.trim();
-            continue;
-          }
-          if (/\b(women|womens|women's|wta|itf\s+women|doubles|qualification|qualifying)\b/i.test(currentCat)) {
-            continue;
-          }
-          if (/^set\s+\d+/i.test(line)) continue;
-          if (/\bcancelled\b|\bretired\b|\bwo\b/i.test(line)) continue;
-          const finTn = line.match(/^(?:\d{1,2}:\d{2}\s*)?(.+?)\s+(?:-|–|vs\.?)\s+(.+?)\s+(\d+-\d+(?:\s+\d+-\d+)*)(?:\s|$)/i);
-          if (finTn) {
-            const pAKey = tnNormalizePlayer(finTn[1]), pBKey = tnNormalizePlayer(finTn[2]);
-            const sets = finTn[3].trim().split(/\s+/);
-            let setsA = 0, setsB = 0;
-            for (const st of sets) {
-              const sp = st.split("-");
-              const gA = Number(sp[0]), gB = Number(sp[1]);
-              if (Number.isFinite(gA) && Number.isFinite(gB)) {
-                if (gA > gB) setsA++; else if (gB > gA) setsB++;
-              }
-            }
-            if (pAKey && pBKey && (setsA + setsB) > 0) {
-              applyEloUpdate(tnElo, pAKey, pBKey, setsA > setsB ? 1 : 0, 24, 0, 1);
-              saveJsonCache(TN_ELO_KEY, tnElo);
-            }
-            continue;
-          }
-          if (/\)\s*(?:-|vs\.?)\s*[A-Za-z].*?\s+\d+-\d+(?:\s|$)/i.test(line)) continue;
-
-          let kickoff = "";
-          let rest = line;
-          const koMatch = line.match(/^(\d{1,2}:\d{2})\s*(.+)$/);
-          if (koMatch) {
-            kickoff = koMatch[1];
-            rest = koMatch[2].trim();
-          }
-
-          let p1Odds = null, p2Odds = null;
-          const bm = rest.match(/\[\s*([0-9.]+|-)\s*\|\s*([0-9.]+|-)\s*\]\s*$/);
-          if (bm) {
-            const o1 = Number(bm[1]), o2 = Number(bm[2]);
-            p1Odds = Number.isFinite(o1) && o1 > 1.0 ? o1 : null;
-            p2Odds = Number.isFinite(o2) && o2 > 1.0 ? o2 : null;
-            rest = rest.slice(0, bm.index).trim();
-          }
-          rest = rest.replace(/\s+-\s*$/, "").trim();
-
-          // Strip any trailing score or status tokens after player names if present
-          const cleanMatchPart = rest
-            .replace(/^(?:Set\s+\d+|\d+(?:st|nd|rd|th)\s+set|Interrupted|Suspended|Cancelled|Postponed)\s+/i, "")
-            .replace(/\s+\d+-\d+(?:\s*\([^)]*\))?\s*$/i, "")
-            .replace(/\s+(?:\d+-\d+(?:\s+\d+-\d+)*|postponed|suspended|walkover|w\.o\.|retired)\s*$/i, "")
-            .trim();
-          const m = cleanMatchPart.match(/^(.+?\s*\([A-Za-z]{2,4}\))\s+(?:-|–|vs\.?|v)\s+(.+?\s*\([A-Za-z]{2,4}\))$/i)
-                 || cleanMatchPart.match(/^([A-Za-z][A-Za-z .\'\-]{1,40}?)\s+vs\.?\s+([A-Za-z][A-Za-z .\'\-]{1,40})$/i);
-          if (!m) {
-            // Only flag as unmatched if it has a bracketed odds pair that failed player extraction
-            if (/\[\s*[0-9.]+\s*\|\s*[0-9.]+\s*\]/.test(line)) {
-              unmatched.push(line);
-            }
-            continue;
-          }
-          // Skip matches without two-sided odds rather than polluting unmatched diagnostics
-          if (!p1Odds || !p2Odds) {
-            continue;
-          }
-
-          const p1 = m[1].trim(), p2 = m[2].trim();
-          const kP1 = tnNormalizePlayer(p1), kP2 = tnNormalizePlayer(p2);
-          const imp1 = 1 / p1Odds, imp2 = 1 / p2Odds;
-          const tot = imp1 + imp2;
-          const fairP1 = imp1 / tot, fairP2 = imp2 / tot;
-          const isP1Fav = fairP1 >= fairP2;
-          const favFairProb = isP1Fav ? fairP1 : fairP2;
-          const r1 = tnElo[kP1]?.rating, r2 = tnElo[kP2]?.rating;
-          let effProb = favFairProb;
-          let eloNote = "";
-          if (Number.isFinite(Number(r1)) && Number.isFinite(Number(r2))) {
-            const favEloProb = isP1Fav ? eloExpected(Number(r1), Number(r2), 0) : eloExpected(Number(r2), Number(r1), 0);
-            effProb = 0.75 * favFairProb + 0.25 * favEloProb;
-            eloNote = ` • Elo ${Math.round(Number(r1))} vs ${Math.round(Number(r2))}`;
-          }
-          const pct = Math.round(effProb * 100);
-          if (pct < 68) continue;
-
-          const koMins = parseKickoffMinutes(kickoff);
-          if (koMins !== null && (koMins + 15) < getNowMinutes()) continue;
-
-          const favName = isP1Fav ? p1.replace(/\s*\([A-Za-z]{2,4}\)\s*$/, "") : p2.replace(/\s*\([A-Za-z]{2,4}\)\s*$/, "");
-          const favOdds = isP1Fav ? p1Odds : p2Odds;
-          if (favOdds < 1.28) continue;
-          const market = `${isP1Fav ? "1" : "2"} (${favName}) @${favOdds.toFixed(2)}`;
-          const catLabel = currentCat || "Men Singles";
-
-          items.push({
-            match: `${p1} vs ${p2}`,
-            meta: `${kickoff ? kickoff + " • " : ""}${catLabel} • Odds [${p1Odds.toFixed(2)} | ${p2Odds.toFixed(2)}]${eloNote}`,
-            market,
-            probability: pct,
-            copyText: `${kickoff ? kickoff + " " : ""}${p1} vs ${p2} — ${market} (${pct}%) | ${catLabel}${eloNote}`,
-            koMins
-          });
+      return {
+        qualified,
+        diag: {
+          totalFixtures,
+          blockedLeagueCount: 0,
+          noOddsCount,
+          missingStandingsCount,
+          belowGateCount
         }
+      };
+    }
 
-        items.sort((a, b) => (b.probability - a.probability) || ((a.koMins ?? 9999) - (b.koMins ?? 9999)));
-        if (missingStandingsCount > 0 && !qualified.length) {
-          unmatched.push(`[${missingStandingsCount} fixtures skipped: team GD not yet in synced standings cache]`);
-        }
-        setDiagnostics(unmatched);
-        return items;
-      }
+    function parseSeedRows(seedText, sport) {
+      const lines = String(seedText || "").split(/\r?\n/);
+      let added = 0;
 
-      // ============================================================
-      // UI CONTROLLER
-      // ============================================================
-      function getCacheCount(sport) {
-        if (sport === "football") return `${Object.keys(fbCache).length} football teams in cache • ${Object.keys(fbElo).length} Elo`;
-        if (sport === "basketball") return `${Object.keys(bbCache).length} basketball teams in cache • ${Object.keys(bbElo).length} Elo`;
-        return `Live odds + Elo evaluation • ${Object.keys(tnElo).length} players in Elo`;
-      }
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        if (/^(example:|format:|seed\b)/i.test(line)) continue;
 
-      function render(items) {
-        lastQualified = items;
-        document.getElementById("countBadge").textContent = `${items.length} Qualified`;
-        const listEl = document.getElementById("resultsList");
-        if (!items.length) {
-          listEl.innerHTML = `<div class="empty">No matches met all qualification thresholds for this scan.</div>`;
-          return;
-        }
-        listEl.innerHTML = items.map(item => `
-          <div class="q-card">
-            <div class="q-left">
-              <div class="q-match">${item.match}</div>
-              <div class="q-meta">${item.meta}</div>
-            </div>
-            <div class="q-right">
-              <span class="mkt-pill">${item.market}</span>
-              <span class="prob-pill">${item.probability}%</span>
-            </div>
-          </div>
-        `).join("");
-      }
-
-      const sportQualified = { football: [], basketball: [], tennis: [] };
-
-      function updateTabBadges() {
-        const fbN = sportQualified.football.length;
-        const bbN = sportQualified.basketball.length;
-        const tnN = sportQualified.tennis.length;
-        document.getElementById("badgeFb").textContent = `(${fbN})`;
-        document.getElementById("badgeBb").textContent = `(${bbN})`;
-        document.getElementById("badgeTn").textContent = `(${tnN})`;
-        document.getElementById("badgeAll").textContent = `(${fbN + bbN + tnN})`;
-      }
-
-      function getCombinedQualified() {
-        return [
-          ...sportQualified.football.map(x => ({ ...x, copyText: `[Football] ${x.copyText}` })),
-          ...sportQualified.basketball.map(x => ({ ...x, copyText: `[Basketball] ${x.copyText}` })),
-          ...sportQualified.tennis.map(x => ({ ...x, copyText: `[Tennis] ${x.copyText}` }))
-        ].sort((a, b) => (b.probability - a.probability) || ((a.koMins ?? 9999) - (b.koMins ?? 9999)));
-      }
-
-      function runScanForSport(sp, txt) {
-        if (sp === "football") return scanFootball(txt);
-        if (sp === "basketball") return scanBasketball(txt);
-        return scanTennis(txt);
-      }
-
-      function runScanForCurrentText() {
-        if (activeSport === "all") {
-          if (sportInputs.football) sportQualified.football = scanFootball(sportInputs.football);
-          if (sportInputs.basketball) sportQualified.basketball = scanBasketball(sportInputs.basketball);
-          if (sportInputs.tennis) sportQualified.tennis = scanTennis(sportInputs.tennis);
-          updateTabBadges();
-          setDiagnostics([]);
-          return getCombinedQualified();
-        }
-        const txt = document.getElementById("rawInput").value;
-        sportInputs[activeSport] = txt;
-        const res = runScanForSport(activeSport, txt);
-        sportQualified[activeSport] = res;
-        updateTabBadges();
-        return res;
-      }
-
-      function switchSport(nextSport) {
-        if (activeSport !== "all") {
-          sportInputs[activeSport] = document.getElementById("rawInput").value;
-        }
-        activeSport = nextSport;
-        document.querySelectorAll(".sport-tab").forEach(btn => {
-          btn.classList.toggle("active", btn.dataset.sport === nextSport);
-        });
-        const ta = document.getElementById("rawInput");
-        if (nextSport === "all") {
-          ta.value = [
-            sportInputs.football ? `--- FOOTBALL ---\n${sportInputs.football}` : "",
-            sportInputs.basketball ? `--- BASKETBALL ---\n${sportInputs.basketball}` : "",
-            sportInputs.tennis ? `--- TENNIS ---\n${sportInputs.tennis}` : ""
-          ].filter(Boolean).join("\n\n");
-          setDiagnostics([]);
-          const combined = getCombinedQualified();
-          render(combined);
-          document.getElementById("statusText").textContent = `Combined Pass: ${sportQualified.football.length} FB • ${sportQualified.basketball.length} BB • ${sportQualified.tennis.length} TN.`;
-          return;
-        }
-        ta.value = sportInputs[nextSport] || "";
-        const items = runScanForCurrentText();
-        render(items);
-        document.getElementById("statusText").textContent = `Active sport: ${nextSport.toUpperCase()} (${getCacheCount(nextSport)}).`;
-      }
-
-      document.getElementById("tabFootball").addEventListener("click", () => switchSport("football"));
-      document.getElementById("tabBasketball").addEventListener("click", () => switchSport("basketball"));
-      document.getElementById("tabTennis").addEventListener("click", () => switchSport("tennis"));
-      document.getElementById("tabAll").addEventListener("click", () => switchSport("all"));
-
-      document.getElementById("scanBtn").addEventListener("click", async () => {
-        const btn = document.getElementById("scanBtn");
-        const status = document.getElementById("statusText");
-        btn.disabled = true;
-        btn.textContent = "Syncing & Scanning...";
-        if (activeSport === "all") {
-          status.textContent = "Syncing football & basketball standings across all saved sports...";
-          await Promise.all([syncFootballTables(), syncBasketballTables()]);
-        } else if (activeSport === "football") {
-          status.textContent = "Syncing football standings...";
-          await syncFootballTables();
-        } else if (activeSport === "basketball") {
-          status.textContent = "Syncing basketball standings...";
-          await syncBasketballTables();
-        }
-        const qualified = runScanForCurrentText();
-        render(qualified);
-        status.textContent = activeSport === "all"
-          ? `Combined scan complete (${sportQualified.football.length} FB • ${sportQualified.basketball.length} BB • ${sportQualified.tennis.length} TN).`
-          : `Scan complete for ${activeSport.toUpperCase()} (${getCacheCount(activeSport)}).`;
-        btn.disabled = false;
-        btn.textContent = "Sync & Scan Qualified";
-      });
-
-      document.getElementById("quickScanBtn").addEventListener("click", () => {
-        const qualified = runScanForCurrentText();
-        render(qualified);
-        document.getElementById("statusText").textContent = activeSport === "all"
-          ? `Combined cached scan complete (${sportQualified.football.length} FB • ${sportQualified.basketball.length} BB • ${sportQualified.tennis.length} TN).`
-          : `Cached scan complete for ${activeSport.toUpperCase()} (${getCacheCount(activeSport)}).`;
-      });
-
-      document.getElementById("scanAllBtn").addEventListener("click", () => {
-        if (activeSport !== "all") {
-          sportInputs[activeSport] = document.getElementById("rawInput").value;
-        }
-        if (sportInputs.football) sportQualified.football = scanFootball(sportInputs.football);
-        if (sportInputs.basketball) sportQualified.basketball = scanBasketball(sportInputs.basketball);
-        if (sportInputs.tennis) sportQualified.tennis = scanTennis(sportInputs.tennis);
-        updateTabBadges();
-        setDiagnostics([]);
-        const combined = getCombinedQualified();
-        render(combined);
-        document.getElementById("statusText").textContent = `Scanned all saved sports: ${sportQualified.football.length} FB • ${sportQualified.basketball.length} BB • ${sportQualified.tennis.length} TN.`;
-      });
-
-      document.getElementById("standingsOnlyBtn").addEventListener("click", (e) => {
-        standingsOnly = !standingsOnly;
-        e.currentTarget.setAttribute("aria-pressed", String(standingsOnly));
-        e.currentTarget.textContent = standingsOnly ? "Mode: Standings / Model Only" : "Mode: All Qualified";
-        const qualified = runScanForCurrentText();
-        render(qualified);
-        document.getElementById("statusText").textContent = `${standingsOnly ? "Standings / Model Only" : "All Qualified"} mode active for ${activeSport.toUpperCase()} (${getCacheCount(activeSport)}).`;
-      });
-
-      document.getElementById("resetCacheBtn").addEventListener("click", () => {
-        if (activeSport === "all") {
-          fbCache = {}; fbElo = {}; bbCache = {}; bbElo = {}; tnElo = {};
-          sportQualified.football = []; sportQualified.basketball = []; sportQualified.tennis = [];
-          saveFbCache(); saveBbCache(); saveJsonCache(TN_ELO_KEY, tnElo);
-          updateTabBadges(); setDiagnostics([]); render([]);
-          document.getElementById("statusText").textContent = "All sport caches cleared.";
-          return;
-        }
-        sportQualified[activeSport] = [];
-        updateTabBadges();
-        if (activeSport === "football") {
-          fbCache = {};
-          fbElo = {};
-          saveFbCache();
-        } else if (activeSport === "basketball") {
-          bbCache = {};
-          bbElo = {};
-          saveBbCache();
-        } else if (activeSport === "tennis") {
-          tnElo = {};
-          saveJsonCache(TN_ELO_KEY, tnElo);
-        }
-        setDiagnostics([]);
-        render([]);
-        document.getElementById("statusText").textContent = `${activeSport.toUpperCase()} cache cleared. Click Sync & Scan Qualified to rebuild.`;
-      });
-
-      function populateCacheFromSeed(sport, text) {
-        const lines = String(text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        let imported = 0;
-        const targetSport = sport === "all" ? "football" : sport;
-
-        // Support JSON array or object map { team: { gd, gp, pts, pos, elo } }
-        if (lines.length && (lines[0].startsWith("{") || lines[0].startsWith("["))) {
+        if (line.startsWith("{") || line.startsWith("[")) {
           try {
-            const parsed = JSON.parse(lines.join("\n"));
-            const entries = Array.isArray(parsed)
-              ? parsed.map(x => [x?.team || x?.name, x])
-              : Object.entries(parsed || {});
-            for (const [teamName, val] of entries) {
-              if (!teamName || !val || typeof val !== "object") continue;
-              if (targetSport === "football") {
-                const gd = Number(val.gd ?? val.goalDiff);
-                if (Number.isFinite(gd)) {
-                  fbSaveTeam(teamName, gd, { gp: val.gp, pts: val.pts, pos: val.pos, league: val.league });
-                  const k = fbNormalize(teamName);
-                  if (k && Number.isFinite(Number(val.elo))) {
-                    fbElo[k] = { rating: Number(val.elo), gp: Number(val.gp) || fbCache[k]?.gp || 0 };
-                  }
-                  imported += 1;
-                }
-              } else if (targetSport === "basketball") {
-                const net = Number(val.netDiff ?? val.net ?? val.gd);
-                if (Number.isFinite(net)) {
-                  bbSaveTeam(teamName, net, { gp: val.gp, w: val.w, l: val.l, league: val.league });
-                  const k = bbNormalize(teamName);
-                  if (k && Number.isFinite(Number(val.elo))) {
-                    bbElo[k] = { rating: Number(val.elo), gp: Number(val.gp) || bbCache[k]?.gp || 0 };
-                  }
-                  imported += 1;
-                }
-              } else if (targetSport === "tennis") {
-                const k = tnNormalizePlayer(teamName);
-                if (k && Number.isFinite(Number(val.elo ?? val.rating))) {
-                  tnElo[k] = { rating: Number(val.elo ?? val.rating), matches: Number(val.matches) || 0 };
-                  imported += 1;
-                }
+            const parsedJson = JSON.parse(line);
+            const arr = Array.isArray(parsedJson) ? parsedJson : [parsedJson];
+            for (const item of arr) {
+              if (!item || !item.team) continue;
+              const key = fbNormalize(item.team);
+              if (!key) continue;
+              if (sport === "football") {
+                const entry = {
+                  name: String(item.team).trim(),
+                  gd: Number(item.gd ?? 0),
+                  gp: Number(item.gp ?? 0),
+                  pts: Number(item.pts ?? 0),
+                  pos: Number(item.pos ?? 0),
+                  elo: typeof item.elo === "number" ? item.elo : 1500
+                };
+                fbCache[key] = entry;
+                if (typeof item.elo === "number") fbElo[key] = item.elo;
+                added++;
+              } else if (sport === "basketball") {
+                bbCache[key] = {
+                  name: String(item.team).trim(),
+                  net: Number(item.net ?? item.gd ?? 0)
+                };
+                added++;
+              } else if (sport === "tennis") {
+                tnElo[key] = Number(item.elo ?? 1500);
+                added++;
               }
             }
-            if (targetSport === "football") saveFbCache();
-            else if (targetSport === "basketball") saveBbCache();
-            else saveJsonCache(TN_ELO_KEY, tnElo);
-            return imported;
-          } catch (_) {}
+          } catch (_) {
+            // Ignore malformed JSON line
+          }
+          continue;
         }
 
-        for (const line of lines) {
-          if (targetSport === "football") {
-            const tbl = line.match(/^(\d{1,2})\s+([A-Za-z0-9 .\'\-&]+?)\s+(\d{1,2})\s+\d{1,2}\s+\d{1,2}\s+\d{1,2}\s+(\d+):(\d+)\s+(-?\d+)\s+(\d{1,3})/);
-            if (tbl) {
-              fbSaveTeam(tbl[2].trim(), Number(tbl[6]), { gp: Number(tbl[3]), gd: Number(tbl[6]), pts: Number(tbl[7]), pos: Number(tbl[1]) });
-              imported += 1;
-              continue;
-            }
-          }
-          const parts = line.split(/\s*\|\s*/);
-          if (parts.length >= 2) {
-            const team = parts[0].trim();
-            if (!team) continue;
-            if (targetSport === "football") {
-              const gd = Number(parts[1]);
-              if (Number.isFinite(gd)) {
-                const gp = parts[2] !== undefined && parts[2] !== "" ? Number(parts[2]) : undefined;
-                const pts = parts[3] !== undefined && parts[3] !== "" ? Number(parts[3]) : undefined;
-                const pos = parts[4] !== undefined && parts[4] !== "" ? Number(parts[4]) : undefined;
-                const elo = parts[5] !== undefined && parts[5] !== "" ? Number(parts[5]) : undefined;
-                fbSaveTeam(team, gd, { gp, pts, pos });
-                const k = fbNormalize(team);
-                if (k && Number.isFinite(elo)) {
-                  fbElo[k] = { rating: elo, gp: Number.isFinite(gp) ? gp : (fbCache[k]?.gp || 0) };
-                }
-                imported += 1;
-              }
-            } else if (targetSport === "basketball") {
-              const net = Number(parts[1]);
-              if (Number.isFinite(net)) {
-                const gp = parts[2] !== undefined && parts[2] !== "" ? Number(parts[2]) : undefined;
-                const elo = parts[3] !== undefined && parts[3] !== "" ? Number(parts[3]) : undefined;
-                bbSaveTeam(team, net, { gp });
-                const k = bbNormalize(team);
-                if (k && Number.isFinite(elo)) {
-                  bbElo[k] = { rating: elo, gp: Number.isFinite(gp) ? gp : (bbCache[k]?.gp || 0) };
-                }
-                imported += 1;
-              }
-            } else if (targetSport === "tennis") {
-              const elo = Number(parts[1]);
-              const k = tnNormalizePlayer(team);
-              if (k && Number.isFinite(elo)) {
-                tnElo[k] = { rating: elo, matches: Number(parts[2]) || 0 };
-                imported += 1;
-              }
-            }
+        if (line.includes("|")) {
+          const cols = line.split("|").map(c => c.trim());
+          const teamName = cols[0];
+          if (!teamName) continue;
+          const key = fbNormalize(teamName);
+          if (!key) continue;
+
+          if (sport === "football") {
+            const gd = cols[1] !== undefined && cols[1] !== "" ? Number(cols[1]) : 0;
+            const gp = cols[2] !== undefined && cols[2] !== "" ? Number(cols[2]) : 0;
+            const pts = cols[3] !== undefined && cols[3] !== "" ? Number(cols[3]) : 0;
+            const pos = cols[4] !== undefined && cols[4] !== "" ? Number(cols[4]) : 0;
+            const elo = cols[5] !== undefined && cols[5] !== "" ? Number(cols[5]) : 1500;
+
+            fbCache[key] = {
+              name: teamName,
+              gd: Number.isNaN(gd) ? 0 : gd,
+              gp: Number.isNaN(gp) ? 0 : gp,
+              pts: Number.isNaN(pts) ? 0 : pts,
+              pos: Number.isNaN(pos) ? 0 : pos,
+              elo: Number.isNaN(elo) ? 1500 : elo
+            };
+            if (!Number.isNaN(elo)) fbElo[key] = elo;
+            added++;
+          } else if (sport === "basketball") {
+            const net = cols[1] !== undefined && cols[1] !== "" ? Number(cols[1]) : 0;
+            bbCache[key] = { name: teamName, net: Number.isNaN(net) ? 0 : net };
+            added++;
+          } else if (sport === "tennis") {
+            const elo = cols[1] !== undefined && cols[1] !== "" ? Number(cols[1]) : 1500;
+            tnElo[key] = Number.isNaN(elo) ? 1500 : elo;
+            added++;
           }
         }
-
-        if (targetSport === "football") saveFbCache();
-        else if (targetSport === "basketball") saveBbCache();
-        else saveJsonCache(TN_ELO_KEY, tnElo);
-        return imported;
       }
 
-      document.getElementById("toggleSeedBtn").addEventListener("click", (e) => {
-        const panel = document.getElementById("seedPanel");
-        const open = panel.style.display === "none";
-        panel.style.display = open ? "block" : "none";
-        e.currentTarget.setAttribute("aria-expanded", String(open));
-      });
+      return added;
+    }
 
-      document.getElementById("clearSeedBtn").addEventListener("click", () => {
-        document.getElementById("seedInput").value = "";
-      });
+    async function syncExternalFootballFeeds() {
+      let syncedTeams = 0;
 
-      document.getElementById("applySeedBtn").addEventListener("click", () => {
-        const seedTxt = document.getElementById("seedInput").value;
-        const targetSport = activeSport === "all" ? "football" : activeSport;
-        const count = populateCacheFromSeed(targetSport, seedTxt);
-        const qualified = runScanForCurrentText();
-        render(qualified);
-        document.getElementById("statusText").textContent = `Populated ${count} ${targetSport} entries (${getCacheCount(targetSport)}) • ${qualified.length} qualified.`;
-      });
-
-      document.getElementById("clearBtn").addEventListener("click", () => {
-        document.getElementById("rawInput").value = "";
-        sportInputs[activeSport] = "";
-        setDiagnostics([]);
-        render([]);
-        document.getElementById("statusText").textContent = "Input cleared.";
-      });
-
-      document.getElementById("copyBtn").addEventListener("click", () => {
-        if (!lastQualified.length) return;
-        const txt = lastQualified.map(q => q.copyText).join("\n");
-        navigator.clipboard?.writeText(txt);
-        document.getElementById("statusText").textContent = `Copied ${lastQualified.length} qualified matches to clipboard.`;
-      });
-
-      (async () => {
-        const entries = Object.values(fbCache);
-        const latest = entries.length ? Math.max(...entries.map(e => Number(e.updatedAt) || 0)) : 0;
-        if (!entries.length || !latest || (Date.now() - latest) >= CACHE_TTL_MS) {
-          await syncFootballTables();
-          document.getElementById("statusText").textContent = `Standings synced (${getCacheCount("football")}).`;
+      for (const feed of SPORTSDB_FB_FEEDS) {
+        try {
+          const url = `https://www.thesportsdb.com/api/v1/json/3/lookuptable.php?l=${feed.id}&s=2026-2027`;
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const rows = Array.isArray(data.table) ? data.table : [];
+          for (const row of rows) {
+            if (!row.strTeam) continue;
+            const key = fbNormalize(row.strTeam);
+            if (!key) continue;
+            const gf = Number(row.intGoalsFor ?? 0);
+            const ga = Number(row.intGoalsAgainst ?? 0);
+            const gd = row.intGoalDifference !== undefined && row.intGoalDifference !== null
+              ? Number(row.intGoalDifference)
+              : gf - ga;
+            fbCache[key] = {
+              name: row.strTeam,
+              gd: Number.isNaN(gd) ? 0 : gd,
+              gp: Number(row.intPlayed ?? 0),
+              pts: Number(row.intPoints ?? 0),
+              pos: Number(row.intRank ?? 0),
+              elo: fbElo[key] ?? 1500
+            };
+            syncedTeams++;
+          }
+        } catch (_) {
+          // Continue if network/feed is unavailable
         }
-      })();
-    })();
+      }
+
+      for (const feed of OPENFOOTBALL_JSON_FEEDS) {
+        try {
+          const res = await fetch(feed.url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          const matches = Array.isArray(data.matches) ? data.matches : [];
+          const stats = {};
+
+          for (const m of matches) {
+            if (!m.team1 || !m.team2 || !m.score || !Array.isArray(m.score.ft)) continue;
+            const [g1, g2] = m.score.ft;
+            if (typeof g1 !== "number" || typeof g2 !== "number") continue;
+
+            const k1 = fbNormalize(m.team1);
+            const k2 = fbNormalize(m.team2);
+            if (!stats[k1]) stats[k1] = { name: m.team1, gd: 0, gp: 0, pts: 0 };
+            if (!stats[k2]) stats[k2] = { name: m.team2, gd: 0, gp: 0, pts: 0 };
+
+            stats[k1].gp += 1;
+            stats[k2].gp += 1;
+            stats[k1].gd += g1 - g2;
+            stats[k2].gd += g2 - g1;
+
+            if (g1 > g2) stats[k1].pts += 3;
+            else if (g2 > g1) stats[k2].pts += 3;
+            else {
+              stats[k1].pts += 1;
+              stats[k2].pts += 1;
+            }
+          }
+
+          for (const [k, st] of Object.entries(stats)) {
+            if (!fbCache[k]) {
+              fbCache[k] = { ...st, pos: 0, elo: fbElo[k] ?? 1500 };
+              syncedTeams++;
+            }
+          }
+        } catch (_) {
+          // Continue if network/feed is unavailable
+        }
+      }
+
+      return syncedTeams;
+    }
+
+    function filterByMode(list) {
+      const mode = document.getElementById("modeSelect").value;
+      if (mode === "highConf") {
+        return list.filter(item => item.prob >= FB_RULES.HIGH_CONF);
+      }
+      return list;
+    }
+
+    function renderAll() {
+      const fbFiltered = filterByMode(qualifiedBySport.football);
+      const bbFiltered = filterByMode(qualifiedBySport.basketball);
+      const tnFiltered = filterByMode(qualifiedBySport.tennis);
+
+      document.getElementById("fbCount").textContent = String(fbFiltered.length);
+      document.getElementById("bbCount").textContent = String(bbFiltered.length);
+      document.getElementById("tnCount").textContent = String(tnFiltered.length);
+      document.getElementById("combinedCount").textContent = String(
+        fbFiltered.length + bbFiltered.length + tnFiltered.length
+      );
+
+      const currentList = activeSport === "football"
+        ? fbFiltered
+        : activeSport === "basketball"
+          ? bbFiltered
+          : tnFiltered;
+
+      document.getElementById("qualifiedHeading").textContent = `Qualified Picks (${currentList.length})`;
+
+      const listEl = document.getElementById("qualifiedList");
+      if (currentList.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">No matches met all qualification thresholds for this scan.</div>`;
+      } else {
+        listEl.innerHTML = currentList.map(item => {
+          const gdPart = item.sport === "football"
+            ? ` &bull; GD ${item.hGd >= 0 ? "+" + item.hGd : item.hGd} vs ${item.aGd >= 0 ? "+" + item.aGd : item.aGd}`
+            : "";
+          const eloPart = ` &bull; Elo ${item.hElo} vs ${item.aElo}`;
+          const timePart = item.kickoff ? `${item.kickoff} &bull; ` : "";
+          return `
+            <div class="pick-item">
+              <div class="pick-title">${item.home} vs ${item.away} @${item.market}:${item.odd.toFixed(2)} (${item.prob}%)</div>
+              <div class="pick-meta">${timePart}${item.league}${gdPart}${eloPart}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      const diagEl = document.getElementById("diagBox");
+      if (lastDiag) {
+        const d = lastDiag;
+        diagEl.textContent =
+          `Fixtures parsed: ${d.totalFixtures} | Missing standings: ${d.missingStandingsCount} | ` +
+          `No odds: ${d.noOddsCount} | Blocked league/format: ${d.blockedLeagueCount} | Below gate: ${d.belowGateCount}`;
+      }
+    }
+
+    function runScanForCurrentText() {
+      const text = document.getElementById("pasteInput").value;
+      savedInputs[activeSport] = text;
+
+      let result;
+      if (activeSport === "football") {
+        result = scanFootballText(text);
+        qualifiedBySport.football = result.qualified;
+      } else if (activeSport === "basketball") {
+        result = scanBasketballText(text);
+        qualifiedBySport.basketball = result.qualified;
+      } else {
+        result = scanTennisText(text);
+        qualifiedBySport.tennis = result.qualified;
+      }
+
+      lastDiag = result.diag;
+      renderAll();
+    }
+
+    function updateSeedStatus(prefixMsg) {
+      const fbTeams = Object.keys(fbCache).length;
+      const eloCount = Object.keys(fbElo).length;
+      const qualLen = qualifiedBySport[activeSport].length;
+      document.getElementById("seedStatus").textContent =
+        `${prefixMsg} (${fbTeams} football teams in cache • ${eloCount} Elo) • ${qualLen} qualified.`;
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        savedInputs[activeSport] = document.getElementById("pasteInput").value;
+        activeSport = btn.dataset.sport;
+
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        const labels = {
+          football: "Football Fixture / Odds Input",
+          basketball: "Basketball Fixture / Odds Input",
+          tennis: "Tennis Fixture / Odds Input"
+        };
+        document.getElementById("pasteLabel").textContent = labels[activeSport];
+        document.getElementById("pasteInput").value = savedInputs[activeSport] || "";
+        renderAll();
+      });
+    });
+
+    document.getElementById("populateScanBtn").addEventListener("click", () => {
+      const seedText = document.getElementById("seedInput").value;
+      const added = parseSeedRows(seedText, activeSport);
+      runScanForCurrentText();
+      updateSeedStatus(`Populated ${added} ${activeSport} entries`);
+    });
+
+    document.getElementById("scanCachedBtn").addEventListener("click", () => {
+      runScanForCurrentText();
+      updateSeedStatus("Scanned cached data");
+    });
+
+    document.getElementById("syncScanBtn").addEventListener("click", async () => {
+      document.getElementById("seedStatus").textContent = "Syncing external standings feeds...";
+      const synced = await syncExternalFootballFeeds();
+      runScanForCurrentText();
+      updateSeedStatus(`Synced ${synced} feed entries`);
+    });
+
+    document.getElementById("scanAllSportsBtn").addEventListener("click", () => {
+      const prevSport = activeSport;
+      savedInputs[activeSport] = document.getElementById("pasteInput").value;
+      for (const sp of ["football", "basketball", "tennis"]) {
+        if (sp === "football") qualifiedBySport.football = scanFootballText(savedInputs.football).qualified;
+        if (sp === "basketball") qualifiedBySport.basketball = scanBasketballText(savedInputs.basketball).qualified;
+        if (sp === "tennis") qualifiedBySport.tennis = scanTennisText(savedInputs.tennis).qualified;
+      }
+      activeSport = prevSport;
+      renderAll();
+    });
+
+    document.getElementById("clearSeedBtn").addEventListener("click", () => {
+      document.getElementById("seedInput").value = "";
+      document.getElementById("seedStatus").textContent = "";
+    });
+
+    document.getElementById("clearInputBtn").addEventListener("click", () => {
+      document.getElementById("pasteInput").value = "";
+      savedInputs[activeSport] = "";
+      qualifiedBySport[activeSport] = [];
+      lastDiag = null;
+      renderAll();
+    });
+
+    document.getElementById("resetCacheBtn").addEventListener("click", () => {
+      initCaches();
+      renderAll();
+      updateSeedStatus("Cache reset to baseline seed");
+    });
+
+    document.getElementById("modeSelect").addEventListener("change", renderAll);
+
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      const combined = [
+        ...filterByMode(qualifiedBySport.football),
+        ...filterByMode(qualifiedBySport.basketball),
+        ...filterByMode(qualifiedBySport.tennis)
+      ];
+      const text = combined
+        .map(x => `${x.home} vs ${x.away} @${x.market}:${x.odd.toFixed(2)} (${x.prob}%)`)
+        .join("\n");
+      if (navigator.clipboard && text) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+    });
+
+    initCaches();
+    renderAll();
   </script>
 </body>
-  </html>
+</html>
+```
