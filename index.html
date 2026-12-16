@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v5.1)</title>
+  <title>Multi-Sport Match Scanner (v5.3)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v5.1)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v5.3)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Men &amp; Women • Shrinkage + Margin + Odds &ge; 1.30) &bull; Tennis (Men Singles No-Vig &ge; 1.30)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -225,6 +225,9 @@
     (function () {
       const FB_STORAGE_KEY = "multisport_v43_fb_standings";
       const BB_STORAGE_KEY = "multisport_v43_bb_standings";
+      const FB_ELO_KEY = "multisport_v53_fb_elo";
+      const BB_ELO_KEY = "multisport_v53_bb_elo";
+      const TN_ELO_KEY = "multisport_v53_tn_elo";
       const CACHE_TTL_MS = 30 * 60 * 1000;
 
       let activeSport = "football";
@@ -266,6 +269,33 @@
         }
         s = s.replace(/\s+-\s*$/, "").trim();
         return { text: s, oddsPair };
+      }
+
+      function loadJsonCache(key) {
+        try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch (_) { return {}; }
+      }
+      function saveJsonCache(key, obj) {
+        try { localStorage.setItem(key, JSON.stringify(obj)); } catch (_) {}
+      }
+      function eloExpected(ra, rb, diffBonus = 0) {
+        return 1 / (1 + Math.pow(10, ((rb - (ra + diffBonus)) / 400)));
+      }
+      function applyEloUpdate(map, keyA, keyB, scoreA, kFactor = 24, diffBonusA = 0, marginMult = 1) {
+        if (!keyA || !keyB || keyA === keyB) return;
+        const recA = map[keyA] || { rating: 1500, gp: 0 };
+        const recB = map[keyB] || { rating: 1500, gp: 0 };
+        const expA = eloExpected(recA.rating, recB.rating, diffBonusA);
+        const effK = kFactor * Math.max(0.5, Math.min(2.2, marginMult));
+        map[keyA] = {
+          rating: Number((recA.rating + effK * (scoreA - expA)).toFixed(1)),
+          gp: (recA.gp || 0) + 1,
+          updatedAt: Date.now()
+        };
+        map[keyB] = {
+          rating: Number((recB.rating + effK * ((1 - scoreA) - (1 - expA))).toFixed(1)),
+          gp: (recB.gp || 0) + 1,
+          updatedAt: Date.now()
+        };
       }
 
       function setDiagnostics(unmatchedList) {
@@ -369,8 +399,16 @@
         { id: "5071", label: "EUROPE: UEFA Conference League" }
       ];
 
-      let fbCache = (() => { try { return JSON.parse(localStorage.getItem(FB_STORAGE_KEY) || "{}"); } catch (_) { return {}; } })();
-      function saveFbCache() { try { localStorage.setItem(FB_STORAGE_KEY, JSON.stringify(fbCache)); } catch (_) {} }
+      let fbCache = loadJsonCache(FB_STORAGE_KEY);
+      let fbElo = loadJsonCache(FB_ELO_KEY);
+      function saveFbCache() { saveJsonCache(FB_STORAGE_KEY, fbCache); saveJsonCache(FB_ELO_KEY, fbElo); }
+      function getFbElo(teamKey, entry) {
+        if (fbElo[teamKey] && Number.isFinite(Number(fbElo[teamKey].rating))) return Number(fbElo[teamKey].rating);
+        const gd = Number(entry?.gd) || 0;
+        const ppg = (entry?.pts && entry?.gp) ? (entry.pts / entry.gp) : null;
+        const seeded = 1500 + gd * 4.5 + (ppg !== null ? (ppg - 1.35) * 90 : 0);
+        return Math.max(1250, Math.min(1850, Number(seeded.toFixed(1))));
+      }
 
       function fbNormalize(name) {
         return String(name || "")
@@ -518,6 +556,20 @@
             continue;
           }
           if (/postponed/i.test(line)) continue;
+          const finFb = line.match(/^(?:\d{1,2}:\d{2}\s*)?(.+?)\s+(?:-|–|vs\.?|v)\s+(.+?)\s+(\d{1,2})\s*-\s*(\d{1,2})(?:\s*\([^)]+\))?(?:\s+\b(?:ft|finished|aet|pen)\b)?$/i);
+          if (finFb) {
+            const k1 = fbNormalize(finFb[1]), k2 = fbNormalize(finFb[2]);
+            const g1 = Number(finFb[3]), g2 = Number(finFb[4]);
+            if (k1 && k2 && !fbBlocked(finFb[1]) && !fbBlocked(finFb[2])) {
+              if (!fbElo[k1]) fbElo[k1] = { rating: getFbElo(k1, fbCache[k1]), gp: fbCache[k1]?.gp || 0 };
+              if (!fbElo[k2]) fbElo[k2] = { rating: getFbElo(k2, fbCache[k2]), gp: fbCache[k2]?.gp || 0 };
+              const scoreA = g1 > g2 ? 1 : (g1 < g2 ? 0 : 0.5);
+              const gdMult = 1 + Math.min(0.75, Math.abs(g1 - g2) * 0.2);
+              applyEloUpdate(fbElo, k1, k2, scoreA, 22, 45, gdMult);
+              saveJsonCache(FB_ELO_KEY, fbElo);
+            }
+            continue;
+          }
           if (/(?:\s+\d{1,2}\s*-\s*\d{1,2}(?:\s*\([^)]+\))?|\b(?:ft|ht|live|finished|aet|pen)\b)/i.test(line)) continue;
 
           let s = line, kickoff = "";
@@ -552,8 +604,13 @@
           const hForm = fbFormPts(h.form);
           const aForm = fbFormPts(a.form);
           const formEdge = (hForm !== null && aForm !== null) ? (hForm - aForm) : 0;
+          const kH = fbNormalize(fx.homeTeam), kA = fbNormalize(fx.awayTeam);
+          const eloH = getFbElo(kH, h), eloA = getFbElo(kA, a);
+          const eloProb = eloExpected(eloH, eloA, 45);
           const z = 0.72 + (spread * 0.068) + (ppgEdge * 0.40) + (formEdge * 0.24);
-          const pct = Math.max(62, Math.min(95, Math.round((1 / (1 + Math.exp(-z))) * 100)));
+          const gdProb = 1 / (1 + Math.exp(-z));
+          const blendedProb = 0.75 * gdProb + 0.25 * eloProb;
+          const pct = Math.max(62, Math.min(95, Math.round(blendedProb * 100)));
           if (pct < 68) continue;
 
           const koMins = parseKickoffMinutes(fx.kickoff);
@@ -564,7 +621,7 @@
           const aSign = a.gd > 0 ? `+${a.gd}` : `${a.gd}`;
           qualified.push({
             match: `${fx.homeTeam} vs ${fx.awayTeam}`,
-            meta: `${fx.kickoff ? fx.kickoff + " • " : ""}${leagueLabel} • GD ${hSign} vs ${aSign}`,
+            meta: `${fx.kickoff ? fx.kickoff + " • " : ""}${leagueLabel} • GD ${hSign} vs ${aSign} • Elo ${Math.round(eloH)} vs ${Math.round(eloA)}`,
             market,
             probability: pct,
             copyText: `${fx.homeTeam} vs ${fx.awayTeam} — ${market} (${pct}%) | ${leagueLabel} [GD ${hSign} vs ${aSign}]`,
@@ -613,8 +670,15 @@
         { id: "4547", label: "AUSTRALIA: NBL" }
       ];
 
-      let bbCache = (() => { try { return JSON.parse(localStorage.getItem(BB_STORAGE_KEY) || "{}"); } catch (_) { return {}; } })();
-      function saveBbCache() { try { localStorage.setItem(BB_STORAGE_KEY, JSON.stringify(bbCache)); } catch (_) {} }
+      let bbCache = loadJsonCache(BB_STORAGE_KEY);
+      let bbElo = loadJsonCache(BB_ELO_KEY);
+      function saveBbCache() { saveJsonCache(BB_STORAGE_KEY, bbCache); saveJsonCache(BB_ELO_KEY, bbElo); }
+      function getBbElo(teamKey, entry) {
+        if (bbElo[teamKey] && Number.isFinite(Number(bbElo[teamKey].rating))) return Number(bbElo[teamKey].rating);
+        const net = Number(entry?.netDiff) || 0;
+        const seeded = 1500 + net * 18;
+        return Math.max(1200, Math.min(1900, Number(seeded.toFixed(1))));
+      }
 
       function bbNormalize(name) {
         return String(name || "")
@@ -809,7 +873,12 @@
         const pFav = fav.pythPct || 0.60, pDog = dog.pythPct || 0.40;
         const log5Base = (pFav - pFav * pDog) / (pFav + pDog - 2 * pFav * pDog);
         const pythProb = Math.max(0.05, Math.min(0.97, log5Base + (isHomeFav ? 0.055 : -0.055)));
-        const pct = Math.max(60, Math.min(BB_RULES.MAX_PROBABILITY, Math.round((BB_RULES.MARGIN_BLEND_WEIGHT * marginProb + BB_RULES.PYTH_BLEND_WEIGHT * pythProb) * 100)));
+        const kFav = bbNormalize(fav.team), kDog = bbNormalize(dog.team);
+        const eloFav = getBbElo(kFav, fav), eloDog = getBbElo(kDog, dog);
+        const eloBonus = isHomeFav ? 55 : -55;
+        const eloProb = eloExpected(eloFav, eloDog, eloBonus);
+        const blendedBbProb = 0.85 * (BB_RULES.MARGIN_BLEND_WEIGHT * marginProb + BB_RULES.PYTH_BLEND_WEIGHT * pythProb) + 0.15 * eloProb;
+        const pct = Math.max(60, Math.min(BB_RULES.MAX_PROBABILITY, Math.round(blendedBbProb * 100)));
         if (pct < BB_RULES.MIN_PROBABILITY) return null;
 
         const favOdds = oddsPair ? (isHomeFav ? oddsPair.homeOdds : oddsPair.awayOdds) : null;
@@ -844,8 +913,10 @@
           }
           if (!/\d{1,2}:\d{2}/.test(line) && !/\s+(?:-|–|vs\.?|v|@)\s+/i.test(line)) {
             if (bbBlocked(line)) { currentLeague = ""; continue; }
-            if (line.includes(":") || /nba|ncaa|euroleague|eurocup|acb|bbl|lega|lnb|nbl|bsl|fiba|league|liga|division|basketball|cup|play|women/i.test(line)) {
+            if (line.includes(":") || /\b(nba|wnba|ncaa|euroleague|eurocup|acb|bbl|lega|lnb|nbl|bsl|fiba|wkbl|waba|league|liga|division|basketball|cup|play|women|womens|women's|femenina|femminile)\b/i.test(line)) {
               currentLeague = line.replace(/\s+Standings$/i, "").trim();
+            } else {
+              currentLeague = "";
             }
             continue;
           }
@@ -935,6 +1006,15 @@
       // ============================================================
       // TENNIS ENGINE
       // ============================================================
+      let tnElo = loadJsonCache(TN_ELO_KEY);
+      function tnNormalizePlayer(name) {
+        return String(name || "")
+          .replace(/\s*\([A-Za-z]{2,4}\)\s*$/, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9 ]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
       function scanTennis(rawText) {
         const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let currentCat = "";
@@ -942,11 +1022,9 @@
         const unmatched = [];
 
         for (const line of lines) {
-          // Boilerplate / promo / footer lines
           if (/^(?:m\.flashscore|football\s*\||today\s*\||all games\s*\||refresh now|tennis\s*»|advertisement|bet on|odds provided|top$|discover more|tennis equipment|gamble responsibly|copyright)/i.test(line)) {
             continue;
           }
-          // Tournament / category header lines (e.g. CHALLENGER MEN - SINGLES: Blumenau (Brazil), clay)
           if (/^(?:CHALLENGER|ITF|ATP|WTA)\s+(?:MEN|WOMEN)\b/i.test(line)) {
             currentCat = line.trim();
             continue;
@@ -956,6 +1034,24 @@
           }
           if (/^set\s+\d+/i.test(line)) continue;
           if (/\bcancelled\b|\bretired\b|\bwo\b/i.test(line)) continue;
+          const finTn = line.match(/^(?:\d{1,2}:\d{2}\s*)?(.+?)\s+(?:-|–|vs\.?)\s+(.+?)\s+(\d+-\d+(?:\s+\d+-\d+)*)(?:\s|$)/i);
+          if (finTn) {
+            const pAKey = tnNormalizePlayer(finTn[1]), pBKey = tnNormalizePlayer(finTn[2]);
+            const sets = finTn[3].trim().split(/\s+/);
+            let setsA = 0, setsB = 0;
+            for (const st of sets) {
+              const sp = st.split("-");
+              const gA = Number(sp[0]), gB = Number(sp[1]);
+              if (Number.isFinite(gA) && Number.isFinite(gB)) {
+                if (gA > gB) setsA++; else if (gB > gA) setsB++;
+              }
+            }
+            if (pAKey && pBKey && (setsA + setsB) > 0) {
+              applyEloUpdate(tnElo, pAKey, pBKey, setsA > setsB ? 1 : 0, 24, 0, 1);
+              saveJsonCache(TN_ELO_KEY, tnElo);
+            }
+            continue;
+          }
           if (/\)\s*(?:-|vs\.?)\s*[A-Za-z].*?\s+\d+-\d+(?:\s|$)/i.test(line)) continue;
 
           let kickoff = "";
@@ -976,28 +1072,35 @@
           }
           rest = rest.replace(/\s+-\s*$/, "").trim();
 
-          // Strip any trailing score or status tokens after player names if present
           const cleanMatchPart = rest.replace(/\s+(?:\d+-\d+(?:\s+\d+-\d+)*|postponed|suspended|walkover|w\.o\.)\s*$/i, "").trim();
           const m = cleanMatchPart.match(/^(.+?\s*\([A-Za-z]{2,4}\))\s+(?:-|–|vs\.?|v)\s+(.+?\s*\([A-Za-z]{2,4}\))$/i)
                  || cleanMatchPart.match(/^([A-Za-z][A-Za-z .\'\-]{1,40}?)\s+vs\.?\s+([A-Za-z][A-Za-z .\'\-]{1,40})$/i);
           if (!m) {
-            // Only flag as unmatched if it has a bracketed odds pair that failed player extraction
             if (/\[\s*[0-9.]+\s*\|\s*[0-9.]+\s*\]/.test(line)) {
               unmatched.push(line);
             }
             continue;
           }
-          // Skip matches without two-sided odds rather than polluting unmatched diagnostics
           if (!p1Odds || !p2Odds) {
             continue;
           }
 
           const p1 = m[1].trim(), p2 = m[2].trim();
+          const kP1 = tnNormalizePlayer(p1), kP2 = tnNormalizePlayer(p2);
           const imp1 = 1 / p1Odds, imp2 = 1 / p2Odds;
           const tot = imp1 + imp2;
           const fairP1 = imp1 / tot, fairP2 = imp2 / tot;
           const isP1Fav = fairP1 >= fairP2;
-          const pct = Math.round((isP1Fav ? fairP1 : fairP2) * 100);
+          const favFairProb = isP1Fav ? fairP1 : fairP2;
+          const r1 = tnElo[kP1]?.rating, r2 = tnElo[kP2]?.rating;
+          let effProb = favFairProb;
+          let eloNote = "";
+          if (Number.isFinite(Number(r1)) && Number.isFinite(Number(r2))) {
+            const favEloProb = isP1Fav ? eloExpected(Number(r1), Number(r2), 0) : eloExpected(Number(r2), Number(r1), 0);
+            effProb = 0.75 * favFairProb + 0.25 * favEloProb;
+            eloNote = ` • Elo ${Math.round(Number(r1))} vs ${Math.round(Number(r2))}`;
+          }
+          const pct = Math.round(effProb * 100);
           if (pct < 68) continue;
 
           const koMins = parseKickoffMinutes(kickoff);
@@ -1011,10 +1114,10 @@
 
           items.push({
             match: `${p1} vs ${p2}`,
-            meta: `${kickoff ? kickoff + " • " : ""}${catLabel} • Odds [${p1Odds.toFixed(2)} | ${p2Odds.toFixed(2)}]`,
+            meta: `${kickoff ? kickoff + " • " : ""}${catLabel} • Odds [${p1Odds.toFixed(2)} | ${p2Odds.toFixed(2)}]${eloNote}`,
             market,
             probability: pct,
-            copyText: `${kickoff ? kickoff + " " : ""}${p1} vs ${p2} — ${market} (${pct}% no-vig) | ${catLabel}`,
+            copyText: `${kickoff ? kickoff + " " : ""}${p1} vs ${p2} — ${market} (${pct}%) | ${catLabel}${eloNote}`,
             koMins
           });
         }
@@ -1028,9 +1131,9 @@
       // UI CONTROLLER
       // ============================================================
       function getCacheCount(sport) {
-        if (sport === "football") return `${Object.keys(fbCache).length} football teams in cache`;
-        if (sport === "basketball") return `${Object.keys(bbCache).length} basketball teams in cache`;
-        return "Live odds-based evaluation";
+        if (sport === "football") return `${Object.keys(fbCache).length} football teams in cache • ${Object.keys(fbElo).length} Elo`;
+        if (sport === "basketball") return `${Object.keys(bbCache).length} basketball teams in cache • ${Object.keys(bbElo).length} Elo`;
+        return `Live odds + Elo evaluation • ${Object.keys(tnElo).length} players in Elo`;
       }
 
       function render(items) {
@@ -1107,10 +1210,15 @@
       document.getElementById("resetCacheBtn").addEventListener("click", () => {
         if (activeSport === "football") {
           fbCache = {};
+          fbElo = {};
           saveFbCache();
         } else if (activeSport === "basketball") {
           bbCache = {};
+          bbElo = {};
           saveBbCache();
+        } else if (activeSport === "tennis") {
+          tnElo = {};
+          saveJsonCache(TN_ELO_KEY, tnElo);
         }
         setDiagnostics([]);
         render([]);
