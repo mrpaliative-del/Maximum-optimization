@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v5.4)</title>
+  <title>Multi-Sport Match Scanner (v5.5)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v5.4)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v5.5)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Men &amp; Women • Shrinkage + Margin + Odds &ge; 1.30) &bull; Tennis (Men Singles No-Vig &ge; 1.30)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -226,9 +226,9 @@
     (function () {
       const FB_STORAGE_KEY = "multisport_v43_fb_standings";
       const BB_STORAGE_KEY = "multisport_v43_bb_standings";
-      const FB_ELO_KEY = "multisport_v54_fb_elo";
-      const BB_ELO_KEY = "multisport_v54_bb_elo";
-      const TN_ELO_KEY = "multisport_v54_tn_elo";
+      const FB_ELO_KEY = "multisport_v55_fb_elo";
+      const BB_ELO_KEY = "multisport_v55_bb_elo";
+      const TN_ELO_KEY = "multisport_v55_tn_elo";
       const CACHE_TTL_MS = 30 * 60 * 1000;
 
       let activeSport = "football";
@@ -1091,7 +1091,11 @@
           rest = rest.replace(/\s+-\s*$/, "").trim();
 
           // Strip any trailing score or status tokens after player names if present
-          const cleanMatchPart = rest.replace(/\s+(?:\d+-\d+(?:\s+\d+-\d+)*|postponed|suspended|walkover|w\.o\.)\s*$/i, "").trim();
+          const cleanMatchPart = rest
+            .replace(/^(?:Set\s+\d+|\d+(?:st|nd|rd|th)\s+set|Interrupted|Suspended|Cancelled|Postponed)\s+/i, "")
+            .replace(/\s+\d+-\d+(?:\s*\([^)]*\))?\s*$/i, "")
+            .replace(/\s+(?:\d+-\d+(?:\s+\d+-\d+)*|postponed|suspended|walkover|w\.o\.|retired)\s*$/i, "")
+            .trim();
           const m = cleanMatchPart.match(/^(.+?\s*\([A-Za-z]{2,4}\))\s+(?:-|–|vs\.?|v)\s+(.+?\s*\([A-Za-z]{2,4}\))$/i)
                  || cleanMatchPart.match(/^([A-Za-z][A-Za-z .\'\-]{1,40}?)\s+vs\.?\s+([A-Za-z][A-Za-z .\'\-]{1,40})$/i);
           if (!m) {
@@ -1127,7 +1131,7 @@
           const koMins = parseKickoffMinutes(kickoff);
           if (koMins !== null && (koMins + 15) < getNowMinutes()) continue;
 
-          const favName = isP1Fav ? p1.replace(/\s*\([A-Za-z]{3}\)$/, "") : p2.replace(/\s*\([A-Za-z]{3}\)$/, "");
+          const favName = isP1Fav ? p1.replace(/\s*\([A-Za-z]{2,4}\)\s*$/, "") : p2.replace(/\s*\([A-Za-z]{2,4}\)\s*$/, "");
           const favOdds = isP1Fav ? p1Odds : p2Odds;
           if (favOdds < 1.30) continue;
           const market = `${isP1Fav ? "1" : "2"} (${favName}) @${favOdds.toFixed(2)}`;
