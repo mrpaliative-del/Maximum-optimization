@@ -436,9 +436,10 @@
       const l = String(league || "").toLowerCase();
       const h = String(home || "").toLowerCase();
       const a = String(away || "").toLowerCase();
+      if (/\b(flashscore|refresh now|advertisement|1xbet|gamble responsibly|copyright|more sports)\b/.test(l)) return true;
       if (/\bwomen\b|\bwsl\b|\bprimera a women\b|\bcopa de la reina women\b|\bmulan\b/.test(l)) return true;
       if (/\bu18\b|\bu19\b|\bu20\b|\bu21\b|\bu23\b|\bprimavera\b|\bpremier league 2\b/.test(l)) return true;
-      if (/\bfriendly\b|\bplay offs\b|\bplay-offs\b|\bsuper cup\b|\bking's cup\b|\bfa trophy\b|\bqsl cup\b|\bcoupe de france\b|\bcopa colombia\b|\bjordan cup\b|\btrofeo de campeones\b/.test(l)) return true;
+      if (/\bfriendly\b|\bplay offs\b|\bplay-offs\b|\brelegation\b|\bsuper cup\b|\bking's cup\b|\bfa cup\b|\bfa trophy\b|\bqsl cup\b|\bcoupe de france\b|\bcopa colombia\b|\bcopa del rey\b|\btaca de portugal\b|\bknvb beker\b|\bsultan cup\b|\bjordan cup\b|\btrofeo de campeones\b/.test(l)) return true;
       if (/\b(w|u18|u19|u20|u21|u23)\b/.test(h) || /\b(w|u18|u19|u20|u21|u23)\b/.test(a)) return true;
       return false;
     }
@@ -456,6 +457,10 @@
     function parseLine(line) {
       const trimmed = line.trim();
       if (!trimmed) return null;
+
+      if (/^(m\.flashscore|football\s*\||today\s*\||all games\s*\||refresh now|advertisement|odds provided|bet on |gamble responsibly|gambling therapy|copyright|top$)/i.test(trimmed)) {
+        return { ignore: true };
+      }
 
       const odds = extractOdds(trimmed);
       const body = trimmed.replace(/\[[^\]]*\]/, "").replace(/\s*-\s*$/, "").trim();
@@ -528,6 +533,16 @@
       };
     }
 
+    function isLeagueHeaderLine(line) {
+      if (!line || /^\d{2}:\d{2}/.test(line) || /\s+-\s+/.test(line)) {
+        return false;
+      }
+      if (/^(m\.flashscore|football\s*\||today\s*\||all games\s*\||refresh now|advertisement|odds provided|bet on |gamble responsibly|gambling therapy|copyright|top$)/i.test(line)) {
+        return false;
+      }
+      return /^[A-Za-z0-9\s&'./()-]+:\s+.+/.test(line);
+    }
+
     function runFootballScan(text) {
       const lines = String(text || "").split(/\r?\n/);
       let currentLeague = "FOOTBALL";
@@ -543,7 +558,7 @@
         const line = raw.trim();
         if (!line) continue;
 
-        if (/^[A-Z0-9\s&'./()-]+:\s*.+/.test(line) && !/^\d{2}:\d{2}/.test(line) && !line.includes(" - ")) {
+        if (isLeagueHeaderLine(line)) {
           currentLeague = line.replace(/\s+Standings$/i, "").trim();
           continue;
         }
