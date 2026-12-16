@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v5.7)</title>
+  <title>Multi-Sport Match Scanner (v5.8)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v5.7)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v5.8)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Men &amp; Women • Shrinkage + Margin + Odds &ge; 1.30) &bull; Tennis (Men Singles No-Vig &ge; 1.30)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -226,9 +226,9 @@
     (function () {
       const FB_STORAGE_KEY = "multisport_v43_fb_standings";
       const BB_STORAGE_KEY = "multisport_v43_bb_standings";
-      const FB_ELO_KEY = "multisport_v57_fb_elo";
-      const BB_ELO_KEY = "multisport_v57_bb_elo";
-      const TN_ELO_KEY = "multisport_v57_tn_elo";
+      const FB_ELO_KEY = "multisport_v58_fb_elo";
+      const BB_ELO_KEY = "multisport_v58_bb_elo";
+      const TN_ELO_KEY = "multisport_v58_tn_elo";
       const CACHE_TTL_MS = 30 * 60 * 1000;
 
       let activeSport = "football";
@@ -557,6 +557,17 @@
         const unmatched = [];
 
         for (const line of lines) {
+          if (/^(?:m\.flashscore|football\s*\||basketball\s*\||tennis\s*\||today\s*\||yesterday\s*\||tomorrow\s*\||more days|all games\s*\||live\s*\||finished\s*\||odds\s*$|refresh now|football\s*»|advertisement|bet on|odds provided|top$|discover more|live football scores|football betting|sports live scores|sports news|sports betting|shop football|gamble responsibly|gambling therapy|18\+|copyright|m\.flashscore\.com\.ng provides)/i.test(line)) {
+            continue;
+          }
+          if (/\bstandings$/i.test(line) && !/\d{1,2}:\d{2}/.test(line) && !/\s+(?:-|–|vs\.?|v)\s+/i.test(line)) {
+            if (fbBlocked(line) || isCupWithoutStandings(line)) {
+              currentLeague = "__BLOCKED_CUP__";
+            } else {
+              currentLeague = line.replace(/\s+Standings$/i, "").trim();
+            }
+            continue;
+          }
           const tbl = line.match(/^(\d{1,2})\s+([A-Za-z0-9 .\'\-&]+?)\s+(\d{1,2})\s+\d{1,2}\s+\d{1,2}\s+\d{1,2}\s+(\d+):(\d+)\s+(-?\d+)\s+(\d{1,3})/);
           if (tbl) {
             const item = { team: tbl[2].trim(), gp: Number(tbl[3]), gd: Number(tbl[6]), pts: Number(tbl[7]), pos: Number(tbl[1]), league: currentLeague };
