@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v6.1)</title>
+  <title>Multi-Sport Match Scanner (v6.3)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,23 +187,25 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v6.1)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v6.3)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Men &amp; Women • Shrinkage + Margin + Odds &ge; 1.30) &bull; Tennis (Men Singles No-Vig &ge; 1.30)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
     </div>
 
     <div class="sport-tabs" role="tablist" aria-label="Sport Scanner Mode">
-      <button type="button" class="sport-tab active" data-sport="football" id="tabFootball">Football</button>
-      <button type="button" class="sport-tab" data-sport="basketball" id="tabBasketball">Basketball</button>
-      <button type="button" class="sport-tab" data-sport="tennis" id="tabTennis">Tennis</button>
+      <button type="button" class="sport-tab active" data-sport="football" id="tabFootball">Football <span id="badgeFb" class="sub">(0)</span></button>
+      <button type="button" class="sport-tab" data-sport="basketball" id="tabBasketball">Basketball <span id="badgeBb" class="sub">(0)</span></button>
+      <button type="button" class="sport-tab" data-sport="tennis" id="tabTennis">Tennis <span id="badgeTn" class="sub">(0)</span></button>
+      <button type="button" class="sport-tab" data-sport="all" id="tabAll">Combined Pass <span id="badgeAll" class="sub">(0)</span></button>
     </div>
 
     <div class="card">
-      <textarea id="rawInput" aria-label="Fixture input"></textarea>
+      <textarea id="rawInput" aria-label="Fixture input" placeholder="Paste one sport's Flashscore text here, scan it, then switch to the next sport tab and paste that sport's text. Each sport keeps its own saved paste and qualified picks."></textarea>
       <div class="btn-bar">
         <button type="button" class="primary" id="scanBtn">Sync &amp; Scan Qualified</button>
         <button type="button" class="secondary" id="quickScanBtn">Scan Cached</button>
+        <button type="button" class="secondary" id="scanAllBtn">Scan All Saved Sports</button>
         <button type="button" class="secondary" id="standingsOnlyBtn" aria-pressed="false">Mode: All Qualified</button>
         <button type="button" class="secondary" id="resetCacheBtn">Reset Cache</button>
         <button type="button" class="secondary" id="clearBtn">Clear</button>
@@ -213,11 +215,11 @@
 
     <div class="card">
       <div class="status-line">
-        <span id="statusText">Select a sport tab and input live fixture data to run a scan.</span>
+        <span id="statusText">Copy &amp; scan one sport at a time from m.Flashscore, then open Combined Pass or click Copy Qualified.</span>
         <span id="countBadge">0 Qualified</span>
       </div>
       <div id="resultsList">
-        <div class="empty">No scan executed yet. Input fixture lines above and run a scan.</div>
+        <div class="empty">No scan executed yet. Paste a sport's fixture text above and scan it.</div>
       </div>
     </div>
   </div>
@@ -226,9 +228,9 @@
     (function () {
       const FB_STORAGE_KEY = "multisport_v43_fb_standings";
       const BB_STORAGE_KEY = "multisport_v43_bb_standings";
-      const FB_ELO_KEY = "multisport_v61_fb_elo";
-      const BB_ELO_KEY = "multisport_v61_bb_elo";
-      const TN_ELO_KEY = "multisport_v61_tn_elo";
+      const FB_ELO_KEY = "multisport_v63_fb_elo";
+      const BB_ELO_KEY = "multisport_v63_bb_elo";
+      const TN_ELO_KEY = "multisport_v63_tn_elo";
       const CACHE_TTL_MS = 30 * 60 * 1000;
 
       let activeSport = "football";
@@ -1071,11 +1073,11 @@
 
         for (const line of lines) {
           // Boilerplate / promo / footer lines
-          if (/^(?:m\.flashscore|football\s*\||today\s*\||all games\s*\||refresh now|tennis\s*»|advertisement|bet on|odds provided|top$|discover more|tennis equipment|gamble responsibly|copyright)/i.test(line)) {
+          if (/^(?:m\.flashscore|football\s*\||basketball\s*\||tennis\s*\||today\s*\||yesterday\s*\||tomorrow\s*\||more days|all games\s*\||live\s*\||finished\s*\||odds\s*$|refresh now|tennis\s*»|advertisement|bet on|odds provided|top$|discover more|tennis equipment|gamble responsibly|copyright|m\.flashscore\.com\.ng provides|scan complete for|unmatched \/ skipped lines|\d+\s+qualified$)/i.test(line)) {
             continue;
           }
           // Tournament / category header lines (e.g. CHALLENGER MEN - SINGLES: Blumenau (Brazil), clay)
-          if (/^(?:CHALLENGER|ITF|ATP|WTA)\s+(?:MEN|WOMEN)\b/i.test(line)) {
+          if (/^(?:CHALLENGER|ITF|ATP|WTA)\b/i.test(line) && !/\s+(?:-|–|vs\.?|v)\s+/i.test(line.replace(/\[[^\]]+\]/g, ""))) {
             currentCat = line.trim();
             continue;
           }
@@ -1215,21 +1217,71 @@
         `).join("");
       }
 
-      function runScanForCurrentText() {
-        const txt = document.getElementById("rawInput").value;
-        sportInputs[activeSport] = txt;
-        if (activeSport === "football") return scanFootball(txt);
-        if (activeSport === "basketball") return scanBasketball(txt);
+      const sportQualified = { football: [], basketball: [], tennis: [] };
+
+      function updateTabBadges() {
+        const fbN = sportQualified.football.length;
+        const bbN = sportQualified.basketball.length;
+        const tnN = sportQualified.tennis.length;
+        document.getElementById("badgeFb").textContent = `(${fbN})`;
+        document.getElementById("badgeBb").textContent = `(${bbN})`;
+        document.getElementById("badgeTn").textContent = `(${tnN})`;
+        document.getElementById("badgeAll").textContent = `(${fbN + bbN + tnN})`;
+      }
+
+      function getCombinedQualified() {
+        return [
+          ...sportQualified.football.map(x => ({ ...x, copyText: `[Football] ${x.copyText}` })),
+          ...sportQualified.basketball.map(x => ({ ...x, copyText: `[Basketball] ${x.copyText}` })),
+          ...sportQualified.tennis.map(x => ({ ...x, copyText: `[Tennis] ${x.copyText}` }))
+        ].sort((a, b) => (b.probability - a.probability) || ((a.koMins ?? 9999) - (b.koMins ?? 9999)));
+      }
+
+      function runScanForSport(sp, txt) {
+        if (sp === "football") return scanFootball(txt);
+        if (sp === "basketball") return scanBasketball(txt);
         return scanTennis(txt);
       }
 
+      function runScanForCurrentText() {
+        if (activeSport === "all") {
+          if (sportInputs.football) sportQualified.football = scanFootball(sportInputs.football);
+          if (sportInputs.basketball) sportQualified.basketball = scanBasketball(sportInputs.basketball);
+          if (sportInputs.tennis) sportQualified.tennis = scanTennis(sportInputs.tennis);
+          updateTabBadges();
+          setDiagnostics([]);
+          return getCombinedQualified();
+        }
+        const txt = document.getElementById("rawInput").value;
+        sportInputs[activeSport] = txt;
+        const res = runScanForSport(activeSport, txt);
+        sportQualified[activeSport] = res;
+        updateTabBadges();
+        return res;
+      }
+
       function switchSport(nextSport) {
-        sportInputs[activeSport] = document.getElementById("rawInput").value;
+        if (activeSport !== "all") {
+          sportInputs[activeSport] = document.getElementById("rawInput").value;
+        }
         activeSport = nextSport;
         document.querySelectorAll(".sport-tab").forEach(btn => {
           btn.classList.toggle("active", btn.dataset.sport === nextSport);
         });
-        document.getElementById("rawInput").value = sportInputs[nextSport] || "";
+        const ta = document.getElementById("rawInput");
+        if (nextSport === "all") {
+          ta.value = [
+            sportInputs.football ? `--- FOOTBALL ---\n${sportInputs.football}` : "",
+            sportInputs.basketball ? `--- BASKETBALL ---\n${sportInputs.basketball}` : "",
+            sportInputs.tennis ? `--- TENNIS ---\n${sportInputs.tennis}` : ""
+          ].filter(Boolean).join("\n\n");
+          setDiagnostics([]);
+          const combined = getCombinedQualified();
+          render(combined);
+          document.getElementById("statusText").textContent = `Combined Pass: ${sportQualified.football.length} FB • ${sportQualified.basketball.length} BB • ${sportQualified.tennis.length} TN.`;
+          return;
+        }
+        ta.value = sportInputs[nextSport] || "";
         const items = runScanForCurrentText();
         render(items);
         document.getElementById("statusText").textContent = `Active sport: ${nextSport.toUpperCase()} (${getCacheCount(nextSport)}).`;
@@ -1238,13 +1290,17 @@
       document.getElementById("tabFootball").addEventListener("click", () => switchSport("football"));
       document.getElementById("tabBasketball").addEventListener("click", () => switchSport("basketball"));
       document.getElementById("tabTennis").addEventListener("click", () => switchSport("tennis"));
+      document.getElementById("tabAll").addEventListener("click", () => switchSport("all"));
 
       document.getElementById("scanBtn").addEventListener("click", async () => {
         const btn = document.getElementById("scanBtn");
         const status = document.getElementById("statusText");
         btn.disabled = true;
         btn.textContent = "Syncing & Scanning...";
-        if (activeSport === "football") {
+        if (activeSport === "all") {
+          status.textContent = "Syncing football & basketball standings across all saved sports...";
+          await Promise.all([syncFootballTables(), syncBasketballTables()]);
+        } else if (activeSport === "football") {
           status.textContent = "Syncing football standings...";
           await syncFootballTables();
         } else if (activeSport === "basketball") {
@@ -1253,7 +1309,9 @@
         }
         const qualified = runScanForCurrentText();
         render(qualified);
-        status.textContent = `Scan complete for ${activeSport.toUpperCase()} (${getCacheCount(activeSport)}).`;
+        status.textContent = activeSport === "all"
+          ? `Combined scan complete (${sportQualified.football.length} FB • ${sportQualified.basketball.length} BB • ${sportQualified.tennis.length} TN).`
+          : `Scan complete for ${activeSport.toUpperCase()} (${getCacheCount(activeSport)}).`;
         btn.disabled = false;
         btn.textContent = "Sync & Scan Qualified";
       });
@@ -1261,7 +1319,23 @@
       document.getElementById("quickScanBtn").addEventListener("click", () => {
         const qualified = runScanForCurrentText();
         render(qualified);
-        document.getElementById("statusText").textContent = `Cached scan complete for ${activeSport.toUpperCase()} (${getCacheCount(activeSport)}).`;
+        document.getElementById("statusText").textContent = activeSport === "all"
+          ? `Combined cached scan complete (${sportQualified.football.length} FB • ${sportQualified.basketball.length} BB • ${sportQualified.tennis.length} TN).`
+          : `Cached scan complete for ${activeSport.toUpperCase()} (${getCacheCount(activeSport)}).`;
+      });
+
+      document.getElementById("scanAllBtn").addEventListener("click", () => {
+        if (activeSport !== "all") {
+          sportInputs[activeSport] = document.getElementById("rawInput").value;
+        }
+        if (sportInputs.football) sportQualified.football = scanFootball(sportInputs.football);
+        if (sportInputs.basketball) sportQualified.basketball = scanBasketball(sportInputs.basketball);
+        if (sportInputs.tennis) sportQualified.tennis = scanTennis(sportInputs.tennis);
+        updateTabBadges();
+        setDiagnostics([]);
+        const combined = getCombinedQualified();
+        render(combined);
+        document.getElementById("statusText").textContent = `Scanned all saved sports: ${sportQualified.football.length} FB • ${sportQualified.basketball.length} BB • ${sportQualified.tennis.length} TN.`;
       });
 
       document.getElementById("standingsOnlyBtn").addEventListener("click", (e) => {
@@ -1274,6 +1348,16 @@
       });
 
       document.getElementById("resetCacheBtn").addEventListener("click", () => {
+        if (activeSport === "all") {
+          fbCache = {}; fbElo = {}; bbCache = {}; bbElo = {}; tnElo = {};
+          sportQualified.football = []; sportQualified.basketball = []; sportQualified.tennis = [];
+          saveFbCache(); saveBbCache(); saveJsonCache(TN_ELO_KEY, tnElo);
+          updateTabBadges(); setDiagnostics([]); render([]);
+          document.getElementById("statusText").textContent = "All sport caches cleared.";
+          return;
+        }
+        sportQualified[activeSport] = [];
+        updateTabBadges();
         if (activeSport === "football") {
           fbCache = {};
           fbElo = {};
@@ -1317,4 +1401,4 @@
     })();
   </script>
 </body>
-</html>
+  </html>
