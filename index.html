@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multi-Sport Match Scanner (v5.5)</title>
+  <title>Multi-Sport Match Scanner (v5.6)</title>
   <style>
     :root {
       --bg: #070b12;
@@ -187,7 +187,7 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 id="mainTitle">Multi-Sport Match Scanner (v5.5)</h1>
+        <h1 id="mainTitle">Multi-Sport Match Scanner (v5.6)</h1>
         <div class="sub">Football (GD &ge; 0 vs -GD &lt; 0) &bull; Basketball (Men &amp; Women • Shrinkage + Margin + Odds &ge; 1.30) &bull; Tennis (Men Singles No-Vig &ge; 1.30)</div>
       </div>
       <button type="button" class="secondary" id="copyBtn">Copy Qualified</button>
@@ -226,9 +226,9 @@
     (function () {
       const FB_STORAGE_KEY = "multisport_v43_fb_standings";
       const BB_STORAGE_KEY = "multisport_v43_bb_standings";
-      const FB_ELO_KEY = "multisport_v55_fb_elo";
-      const BB_ELO_KEY = "multisport_v55_bb_elo";
-      const TN_ELO_KEY = "multisport_v55_tn_elo";
+      const FB_ELO_KEY = "multisport_v56_fb_elo";
+      const BB_ELO_KEY = "multisport_v56_bb_elo";
+      const TN_ELO_KEY = "multisport_v56_tn_elo";
       const CACHE_TTL_MS = 30 * 60 * 1000;
 
       let activeSport = "football";
@@ -423,16 +423,29 @@
           .trim();
       }
 
-      function fbAllowedContinental(text) {
-        const s = ` ${String(text || "").toLowerCase()} `;
-        return /\b(uefa\s+champions\s*league|champions\s*league|uefa\s+europa\s*league|europa\s*league|uefa\s+conference\s*league|conference\s*league|copa\s*libertadores|libertadores|copa\s*sudamericana|sudamericana)\b/i.test(s);
+      function hasStandingsTableCompetition(text) {
+        const raw = String(text || "").toLowerCase();
+        if (!raw.trim()) return false;
+        // Only competitions with active league/group table standings in configured feeds
+        return /\b(uefa\s+champions\s*league|champions\s*league|uefa\s+europa\s*league|europa\s*league|uefa\s+conference\s*league|conference\s*league|copa\s*libertadores|libertadores|copa\s*sudamericana|sudamericana|league\s+phase)\b/i.test(raw);
+      }
+
+      function isCupWithoutStandings(text) {
+        const raw = String(text || "").toLowerCase();
+        const s = ` ${raw} `;
+        const cupPattern = /(?:\b|[_-])(cup|cups|copa|coupe|coppa|pokal|pokalen|taça|taca|puchar|kupa|beker|boka|shield|supercup|supercoppa|supercopa|supertaça|supertaca|trophy|fa\s*trophy|efl\s*trophy|league\s*cup|carabao|fa\s*cup|dfb|knvb|toto\s*knvb|coppa\s*italia|copa\s*del\s*rey|coupe\s*de\s*france)(?:\b|[_-])/i;
+        if (!cupPattern.test(s)) return false;
+        // Knockout rounds (quarter-final, semi-final, final, round of N) never have standings tables
+        if (/\b(round\s+of\s+\d+|quarter[- ]?final|semi[- ]?final|final|finals|knockout)\b/i.test(s)) return true;
+        return !hasStandingsTableCompetition(raw);
       }
 
       function fbBlocked(text) {
         const raw = String(text || "").toLowerCase();
         const s = ` ${raw} `;
         if (/\b(women|womens|women's|ladies|femenina|femminile|frauen|feminine|wsl|nwsl)\b/i.test(s)) return true;
-        if (fbAllowedContinental(raw)) return false;
+        if (isCupWithoutStandings(raw)) return true;
+        if (hasStandingsTableCompetition(raw)) return false;
         if (/(?:\b|[_-])(cup|cups|copa|coupe|coppa|pokal|pokalen|taça|taca|puchar|kupa|beker|boka|shield|supercup|supercoppa|supercopa|supertaça|supertaca|trophy|concacaf|afc\s*champions|caf\s*champions|fa\s*trophy|efl\s*trophy|league\s*cup|carabao|fa\s*cup|dfb|knvb|toto\s*knvb|coppa\s*italia|copa\s*del\s*rey|coupe\s*de\s*france|play[- ]?offs?|playoff|promotion|relegation|friendly|friendlies|u17|u18|u19|u20|u21|u22|u23|baller\s*league)(?:\b|[_-])/i.test(s)) return true;
         if (/\b(round\s+of\s+\d+|quarter[- ]?final|semi[- ]?final|final|group\s+[a-h]|matchday\s+\d+\s*-\s*group)\b/i.test(s)) return true;
         if (/\s+w\s*$/i.test(String(text || "").trim())) return true;
@@ -449,7 +462,7 @@
 
       function fbSaveTeam(team, gd, meta = {}) {
         const clean = String(team || "").trim();
-        if (!clean || fbBlocked(clean) || fbBlocked(meta.league || "")) return;
+        if (!clean || fbBlocked(clean) || fbBlocked(meta.league || "") || isCupWithoutStandings(meta.league || "")) return;
         const key = fbNormalize(clean);
         const numGd = Number(gd);
         if (!key || key.length < 2 || !Number.isFinite(numGd) || Math.abs(numGd) > 120) return;
@@ -590,14 +603,14 @@
 
         const qualified = [];
         for (const fx of fixtures) {
-          if (fbBlocked(fx.league) || fbBlocked(fx.homeTeam) || fbBlocked(fx.awayTeam)) continue;
+          if (fbBlocked(fx.league) || isCupWithoutStandings(fx.league) || fbBlocked(fx.homeTeam) || fbBlocked(fx.awayTeam)) continue;
           const h = batchGD.get(fbNormalize(fx.homeTeam)) || fbLookup(fx.homeTeam);
           const a = batchGD.get(fbNormalize(fx.awayTeam)) || fbLookup(fx.awayTeam);
           if (!h || !a) { unmatched.push(`${fx.homeTeam} vs ${fx.awayTeam}`); continue; }
-          if (fbBlocked(h.league) || fbBlocked(a.league)) continue;
+          if (fbBlocked(h.league) || isCupWithoutStandings(h.league) || fbBlocked(a.league) || isCupWithoutStandings(a.league)) continue;
           if (!(h.gd >= 0 && a.gd < 0)) continue;
           const leagueLabel = fx.league || h.league || a.league || "League";
-          if (fbBlocked(leagueLabel)) continue;
+          if (fbBlocked(leagueLabel) || isCupWithoutStandings(leagueLabel)) continue;
 
           const spread = h.gd - a.gd;
           if (spread < 3) continue;
