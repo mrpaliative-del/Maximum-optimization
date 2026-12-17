@@ -1,500 +1,357 @@
-import hashlib
 import json
 import os
-import re
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import List, Optional, Tuple
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
-LEDGER_PATH = os.getenv("LEDGER_PATH", "daily_ledger.json")
-LEDGER_URL = os.getenv("LEDGER_URL", "").strip()
-FIXTURES_JSON = os.getenv("FIXTURES_JSON", "verified_fixtures.json").strip()
+FB_MIN_ODDS = 1.28
+FB_MIN_SPREAD_1 = 3
+FB_MIN_SPREAD_1X = 2
+FB_MIN_SPREAD_O15 = 2
+FB_MIN_PROB_1 = 68
+FB_MIN_PROB_1X = 70
+FB_MIN_PROB_O15 = 74
 
-EXCLUDED_COMP_TOKENS = (
-    "cup",
-    "pokalen",
-    "trophy",
-    "play off",
-    "play-off",
-    "playoff",
-    "friendly",
-    "friendlies",
-    "u19",
-    "u21",
-    "u22",
-    "u23",
-    "women",
-    " w ",
-)
+BB_MIN_ODDS = 1.28
+BB_MIN_MARGIN = 6.0
+BB_SHRINKAGE = 0.78
+BB_MIN_PROB = 68
 
 
-@dataclass
-class MatchLogEntry:
-  score: str
-  is_home: bool
-  competition: str
-  season: str
-  completed: bool = True
+def _norm_key(name: str) -> str:
+  cleaned = "".join(
+      ch.lower() if (ch.isalnum() or ch.isspace()) else " "
+      for ch in str(name or "")
+  )
+  tokens = [
+      t
+      for t in cleaned.split()
+      if t
+      not in {
+          "fc",
+          "cf",
+          "sc",
+          "ac",
+          "as",
+          "fk",
+          "sk",
+          "nk",
+          "utd",
+          "united",
+          "city",
+          "town",
+          "club",
+      }
+  ]
+  return " ".join(tokens) if tokens else " ".join(cleaned.split())
 
 
-@dataclass
-class TeamAuditInput:
-  name: str
-  league: str
-  season: str
-  rank: int
-  total_league_games: int
-  venue_league_games: int
-  reported_gf_avg: Optional[float]
-  reported_ga_avg: Optional[float]
-  match_logs: List[MatchLogEntry] = field(default_factory=list)
-  source_url: str = ""
-  fetched_at_utc: str = ""
-
-
-@dataclass
-class FixtureInput:
-  kickoff_utc: str
-  league: str
-  season: str
-  home: TeamAuditInput
-  away: TeamAuditInput
-  odds_1: Optional[float] = None
-  odds_x: Optional[float] = None
-  odds_2: Optional[float] = None
-  stage2_approved: bool = True
-  stage2_note: str = ""
-
-
-def parse_scoreline(score: str) -> Optional[Tuple[int, int]]:
-  m = re.match(r"^\s*(\d+)\s*[-:]\s*(\d+)\s*$", str(score or ""))
-  if not m:
-    return None
-  return int(m.group(1)), int(m.group(2))
-
-
-def reconcile_team_logs(
-    team: TeamAuditInput, expect_home: bool, current_season: str
-) -> Tuple[bool, str, str, float, float, int]:
-  if not team.source_url.strip() or not team.fetched_at_utc.strip():
-    return (
-        False,
-        "REJECT — UNVERIFIED DATA (missing source URL or UTC timestamp)",
-        "",
-        0.0,
-        0.0,
-        0,
-    )
-
-  if team.rank < 1 or team.total_league_games < 5:
-    return (
-        False,
-        "REJECT — INSUFFICIENT SAMPLE SIZE (Rule 1: <5 league games)",
-        "",
-        0.0,
-        0.0,
-        0,
-    )
-
-  for g in team.match_logs:
-    if g.season != current_season:
-      return (
-          False,
-          "REJECT — ZERO BLENDING VIOLATION (previous season detected)",
-          "",
-          0.0,
-          0.0,
-          0,
-      )
-    if g.competition.lower() != team.league.lower():
-      return (
-          False,
-          "REJECT — ZERO BLENDING VIOLATION (non-league/different competition)",
-          "",
-          0.0,
-          0.0,
-          0,
-      )
-
-  if team.total_league_games >= 10:
-    if team.venue_league_games >= 5:
-      basis_label = (
-          "VENUE-SPECIFIC — home games only (Tier 3)"
-          if expect_home
-          else "VENUE-SPECIFIC — away games only (Tier 3)"
-      )
-      eligible = [
-          g
-          for g in team.match_logs
-          if g.completed
-          and g.season == current_season
-          and g.competition.lower() == team.league.lower()
-          and g.is_home == expect_home
-      ]
-    else:
-      basis_label = "FALLBACK TO OVERALL (<5 venue matches)"
-      eligible = [
-          g
-          for g in team.match_logs
-          if g.completed
-          and g.season == current_season
-          and g.competition.lower() == team.league.lower()
-      ][:10]
-  else:
-    basis_label = "OVERALL (Tier 2)"
-    eligible = [
-        g
-        for g in team.match_logs
-        if g.completed
-        and g.season == current_season
-        and g.competition.lower() == team.league.lower()
-    ][:10]
-
-  if len(eligible) < 5:
-    return (
-        False,
-        f"REJECT — INSUFFICIENT VERIFIED LOGS ({len(eligible)}/5 valid scorelines)",
-        basis_label,
-        0.0,
-        0.0,
-        len(eligible),
-    )
-
-  gf_total, ga_total = 0, 0
-  for g in eligible:
-    parsed = parse_scoreline(g.score)
-    if not parsed:
-      return (
-          False,
-          f"REJECT — UNVERIFIED DATA (malformed scoreline '{g.score}')",
-          basis_label,
-          0.0,
-          0.0,
-          len(eligible),
-      )
-    gf_total += parsed[0]
-    ga_total += parsed[1]
-
-  calc_gf = round(gf_total / len(eligible), 2)
-  calc_ga = round(ga_total / len(eligible), 2)
-
-  if (
-      team.reported_gf_avg is not None
-      and abs(calc_gf - team.reported_gf_avg) > 0.02
-  ):
-    return (
-        False,
-        (
-            f"REJECT — LOG MISMATCH (reported GF {team.reported_gf_avg:.2f} !="
-            f" log GF {calc_gf:.2f})"
-        ),
-        basis_label,
-        calc_gf,
-        calc_ga,
-        len(eligible),
-    )
-  if (
-      team.reported_ga_avg is not None
-      and abs(calc_ga - team.reported_ga_avg) > 0.02
-  ):
-    return (
-        False,
-        (
-            f"REJECT — LOG MISMATCH (reported GA {team.reported_ga_avg:.2f} !="
-            f" log GA {calc_ga:.2f})"
-        ),
-        basis_label,
-        calc_gf,
-        calc_ga,
-        len(eligible),
-    )
-
-  return True, "OK", basis_label, calc_gf, calc_ga, len(eligible)
-
-
-def evaluate_fixture_v21(fx: FixtureInput) -> dict:
-  league_low = f" {fx.league.lower()} "
-  if any(tok in league_low for tok in EXCLUDED_COMP_TOKENS):
+def load_verified_fixtures(path: str) -> dict:
+  if not os.path.exists(path):
     return {
-        "status": "REJECT",
-        "reason": "Excluded non-standard/cup/youth/playoff competition",
+        "team_audit_inputs": [],
+        "match_log_entries": [],
+        "fixtures": [],
+    }
+  with open(path, "r", encoding="utf-8") as f:
+    data = json.load(f)
+  return data if isinstance(data, dict) else {}
+
+
+def load_ledger(path: str) -> dict:
+  if not os.path.exists(path):
+    return {"seen_fixture_ids": [], "runs": []}
+  try:
+    with open(path, "r", encoding="utf-8") as f:
+      data = json.load(f)
+    if isinstance(data, dict):
+      data.setdefault("seen_fixture_ids", [])
+      data.setdefault("runs", [])
+      return data
+  except (OSError, json.JSONDecodeError):
+    pass
+  return {"seen_fixture_ids": [], "runs": []}
+
+
+def save_ledger(path: str, ledger: dict) -> None:
+  parent = os.path.dirname(path)
+  if parent:
+    os.makedirs(parent, exist_ok=True)
+  with open(path, "w", encoding="utf-8") as f:
+    json.dump(ledger, f, indent=2)
+
+
+def build_team_lookup(audit_inputs: list[dict]) -> dict[str, dict]:
+  lookup = {}
+  for item in audit_inputs:
+    sport = str(item.get("sport") or "").strip().lower()
+    team = str(item.get("team") or "").strip()
+    norm = str(item.get("normalized_key") or _norm_key(team)).strip().lower()
+    if not team or not norm:
+      continue
+    lookup[f"{sport}:{norm}"] = item
+    lookup[f"{sport}:{_norm_key(team)}"] = item
+  return lookup
+
+
+def evaluate_fixture(fx: dict, lookup: dict[str, dict]) -> dict:
+  fx_id = str(fx.get("fixture_id") or "").strip()
+  sport = str(fx.get("sport") or "").strip().lower()
+  league = str(fx.get("league") or "").strip()
+  home = str(fx.get("home_team") or "").strip()
+  away = str(fx.get("away_team") or "").strip()
+  odds = fx.get("odds") or {}
+
+  h_rec = lookup.get(f"{sport}:{_norm_key(home)}")
+  a_rec = lookup.get(f"{sport}:{_norm_key(away)}")
+  if not h_rec or not a_rec:
+    return {
+        "fixture_id": fx_id,
+        "sport": sport,
+        "league": league,
+        "match": f"{home} vs {away}",
+        "qualified": False,
+        "reason": "Missing standings/rating",
     }
 
-  if (
-      fx.home.league.lower() != fx.league.lower()
-      or fx.away.league.lower() != fx.league.lower()
-  ):
+  if sport == "football":
+    h_gd = int(h_rec.get("gd", 0))
+    a_gd = int(a_rec.get("gd", 0))
+    h_elo = float(h_rec.get("elo", 1500.0))
+    a_elo = float(a_rec.get("elo", 1500.0))
+    o1 = float(odds.get("home") or 0.0)
+    ox = float(odds.get("draw") or 0.0)
+
+    if not (h_gd >= 0 and a_gd < 0):
+      return {
+          "fixture_id": fx_id,
+          "sport": sport,
+          "league": league,
+          "match": f"{home} vs {away}",
+          "qualified": False,
+          "reason": f"GD gate ({h_gd} vs {a_gd})",
+      }
+
+    spread = h_gd - a_gd
+    gd_prob = max(52.0, min(95.0, 50.0 + spread * 2.2 + h_gd * 0.6))
+    elo_prob = 100.0 / (1.0 + 10.0 ** (-(h_elo - a_elo) / 400.0))
+    prob = round(gd_prob * 0.72 + elo_prob * 0.28)
+
+    candidates = []
+    if o1 >= FB_MIN_ODDS and spread >= FB_MIN_SPREAD_1 and prob >= FB_MIN_PROB_1:
+      candidates.append(("1", round(o1, 2), prob))
+    if o1 > 1.0 and ox > 1.0:
+      odd_1x = 1.0 / ((1.0 / o1) + (1.0 / ox))
+      if (
+          odd_1x >= FB_MIN_ODDS
+          and spread >= FB_MIN_SPREAD_1X
+          and prob >= FB_MIN_PROB_1X
+      ):
+        candidates.append(("1X", round(odd_1x, 2), prob))
+    o15_prob = min(94, prob + 2)
+    if (
+        o1 >= FB_MIN_ODDS
+        and spread >= FB_MIN_SPREAD_O15
+        and o15_prob >= FB_MIN_PROB_O15
+    ):
+      candidates.append(("Over 1.5", round(o1, 2), o15_prob))
+
+    if not candidates:
+      return {
+          "fixture_id": fx_id,
+          "sport": sport,
+          "league": league,
+          "match": f"{home} vs {away}",
+          "qualified": False,
+          "reason": f"Below gate (spread={spread}, prob={prob}%)",
+      }
+
+    candidates.sort(key=lambda c: (c[2], c[1]), reverse=True)
+    mkt, odd_val, p_val = candidates[0]
     return {
-        "status": "REJECT",
-        "reason": "REJECT — UNVERIFIED DATA (division mismatch)",
+        "fixture_id": fx_id,
+        "sport": sport,
+        "league": league,
+        "match": f"{home} vs {away}",
+        "qualified": True,
+        "market": mkt,
+        "odd": odd_val,
+        "prob": p_val,
     }
 
-  h_ok, h_msg, h_basis, h_gf, h_ga, h_n = reconcile_team_logs(
-      fx.home, True, fx.season
-  )
-  if not h_ok:
-    return {"status": "REJECT", "reason": f"Home team: {h_msg}"}
+  if sport == "basketball":
+    h_net = float(h_rec.get("net_rating", h_rec.get("net", 0.0)))
+    a_net = float(a_rec.get("net_rating", a_rec.get("net", 0.0)))
+    o1 = float(odds.get("home") or 0.0)
+    o2 = float(odds.get("away") or 0.0)
+    if o1 <= 1.0 or o2 <= 1.0:
+      return {
+          "fixture_id": fx_id,
+          "sport": sport,
+          "league": league,
+          "match": f"{home} vs {away}",
+          "qualified": False,
+          "reason": "Missing moneyline odds",
+      }
 
-  a_ok, a_msg, a_basis, a_gf, a_ga, a_n = reconcile_team_logs(
-      fx.away, False, fx.season
-  )
-  if not a_ok:
-    return {"status": "REJECT", "reason": f"Away team: {a_msg}"}
+    fav_home = o1 <= o2
+    fav_odd = min(o1, o2)
+    raw_margin = (h_net - a_net) if fav_home else (a_net - h_net)
+    shrunk_margin = round(raw_margin * BB_SHRINKAGE, 2)
+    prob = min(92, max(50, round(60.0 + shrunk_margin * 1.15)))
 
-  home_checks = {
-      "fav_gf": h_gf >= 1.80,
-      "und_ga": a_ga >= 2.50,
-      "fav_ga": h_ga <= 1.50,
-      "und_gf": a_gf <= 1.50,
-      "fav_top5": 1 <= fx.home.rank <= 5,
-      "fav_above": fx.home.rank < fx.away.rank,
-  }
+    if (
+        fav_odd < BB_MIN_ODDS
+        or shrunk_margin < BB_MIN_MARGIN
+        or prob < BB_MIN_PROB
+    ):
+      return {
+          "fixture_id": fx_id,
+          "sport": sport,
+          "league": league,
+          "match": f"{home} vs {away}",
+          "qualified": False,
+          "reason": (
+              f"Below gate (margin={shrunk_margin}, odd={fav_odd}, prob={prob}%)"
+          ),
+      }
 
-  away_checks = {
-      "fav_gf": a_gf >= 1.80,
-      "und_ga": h_ga >= 2.50,
-      "fav_ga": a_ga <= 1.50,
-      "und_gf": h_gf <= 1.50,
-      "fav_top5": 1 <= fx.away.rank <= 5,
-      "fav_above": fx.away.rank < fx.home.rank,
-  }
-
-  if all(home_checks.values()):
-    side = "Home"
-    fav_name = fx.home.name
-    fav_gf, fav_ga, fav_rank = h_gf, h_ga, fx.home.rank
-    und_gf, und_ga, und_rank = a_gf, a_ga, fx.away.rank
-    odds = fx.odds_1
-  elif all(away_checks.values()):
-    side = "Away"
-    fav_name = fx.away.name
-    fav_gf, fav_ga, fav_rank = a_gf, a_ga, fx.away.rank
-    und_gf, und_ga, und_rank = h_gf, h_ga, fx.home.rank
-    odds = fx.odds_2
-  else:
     return {
-        "status": "REJECT",
-        "reason": "Failed Stage 1 Hard Thresholds (Home & Away Favorite)",
+        "fixture_id": fx_id,
+        "sport": sport,
+        "league": league,
+        "match": f"{home} vs {away}",
+        "qualified": True,
+        "market": "1" if fav_home else "2",
+        "odd": round(fav_odd, 2),
+        "prob": prob,
     }
-
-  if not fx.stage2_approved:
-    return {
-        "status": "REJECT",
-        "reason": f"Failed Stage 2 Validation: {fx.stage2_note}",
-    }
-
-  over25 = (fav_gf + und_ga) / 2.0 >= 2.65 and fav_gf >= 2.10 and und_ga >= 2.70
-  market = f"{side} Win + Over 2.5" if over25 else f"{side} Win"
-  margin_score = (
-      (fav_gf - 1.80) + (und_ga - 2.50) + (1.50 - fav_ga) + (1.50 - und_gf)
-  )
-  confidence = min(94, max(76, round(76 + margin_score * 6)))
-  bet_type = (
-      "BANKER" if (confidence >= 84 and h_n >= 8 and a_n >= 8) else "SECONDARY"
-  )
 
   return {
-      "status": "PASS",
-      "match": f"{fx.home.name} vs {fx.away.name}",
-      "league": fx.league,
-      "side": side,
-      "fav_name": fav_name,
-      "market": market,
-      "confidence": confidence,
-      "odds": f"{odds:.2f}" if isinstance(odds, (int, float)) else "Unverified",
-      "bet_type": bet_type,
-      "h_games": fx.home.total_league_games,
-      "a_games": fx.away.total_league_games,
-      "h_basis": h_basis,
-      "a_basis": a_basis,
-      "fav_gf": fav_gf,
-      "und_ga": und_ga,
-      "fav_ga": fav_ga,
-      "und_gf": und_gf,
-      "fav_rank": fav_rank,
-      "und_rank": und_rank,
-      "rank_score": margin_score,
+      "fixture_id": fx_id,
+      "sport": sport,
+      "league": league,
+      "match": f"{home} vs {away}",
+      "qualified": False,
+      "reason": f"Unsupported sport '{sport}'",
   }
 
 
 def format_telegram_report(
-    date_str: str, qualified: List[dict], rejected_count: int
+    run_ts: str,
+    audit_count: int,
+    log_count: int,
+    results: list[dict],
+    new_qualified: list[dict],
 ) -> str:
-  if not qualified:
-    return (
-        f"📊 STRICT v2.1 SCANNER ({date_str})\n"
-        f"Audited: {rejected_count} fixtures | Qualified: 0\n"
-        f"❌ NO BET DAY"
-    )
-
-  blocks = [
-      f"🏆 STRICT v2.1 DAILY SELECTIONS ({date_str}) — {len(qualified)}/3 MAX"
-      f" (Filtered out: {rejected_count})"
+  total_fx = len(results)
+  qual_count = sum(1 for r in results if r.get("qualified"))
+  lines = [
+      "<b>Multi-Sport Scanner v2.1 Audit</b>",
+      f"Run: <code>{run_ts}</code>",
+      (
+          f"Audit Teams: <b>{audit_count}</b> | Match Logs:"
+          f" <b>{log_count}</b> | Fixtures: <b>{total_fx}</b> | Qualified:"
+          f" <b>{qual_count}</b> (New: <b>{len(new_qualified)}</b>)"
+      ),
   ]
-  for q in qualified:
-    blocks.append(
-        f"\nMatch: {q['match']}\n"
-        f"League / Division: {q['league']}\n"
-        f"Favorite: {q['side']} ({q['fav_name']})\n"
-        f"Market Selection: {q['market']}\n"
-        f"Confidence: {q['confidence']}%\n"
-        f"Odds: {q['odds']}\n"
-        f"Bet Type: {q['bet_type']}\n"
-        f"Games played: Home {q['h_games']} | Away {q['a_games']}\n"
-        f"Basis: Home [{q['h_basis']}] | Away [{q['a_basis']}]\n"
-        f"Fav GF: {q['fav_gf']:.2f} >= 1.8 ✅ | Und GA: {q['und_ga']:.2f} >="
-        f" 2.5 ✅\n"
-        f"Fav GA: {q['fav_ga']:.2f} <= 1.5 ✅ | Und GF: {q['und_gf']:.2f} <="
-        f" 1.5 ✅\n"
-        f"Fav Pos: #{q['fav_rank']} (Top 5 ✅) | Above Opp: YES ✅"
-        f" (#{q['fav_rank']} vs #{q['und_rank']})\n"
-        f"RESULT: PASS"
+
+  if new_qualified:
+    lines.append("\n<b>New Qualified Picks:</b>")
+    for item in new_qualified:
+      lines.append(
+          f"• [{item['sport'].upper()}] {item['match']} "
+          f"<code>@{item['market']}:{item['odd']:.2f}</code> ({item['prob']}%)"
+      )
+  else:
+    lines.append("\nNo new qualified picks in this run.")
+
+  non_qual = [r for r in results if not r.get("qualified")]
+  if non_qual:
+    lines.append("\n<b>Filtered / Audit Notes:</b>")
+    for item in non_qual[:8]:
+      lines.append(f"• {item['match']} — {item['reason']}")
+
+  return "\n".join(lines)
+
+
+def send_telegram_message(text: str) -> bool:
+  token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+  chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
+  if not token or not chat_id:
+    print(
+        "[INFO] TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set; skipping"
+        " Telegram send"
     )
-  return "\n".join(blocks)
+    return False
 
+  url = f"https://api.telegram.org/bot{token}/sendMessage"
+  payload = json.dumps({
+      "chat_id": chat_id,
+      "text": text,
+      "parse_mode": "HTML",
+      "disable_web_page_preview": True,
+  }).encode("utf-8")
 
-def send_telegram(text: str) -> None:
-  if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
-    print(text)
-    return
-  url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-  payload = json.dumps({"chat_id": TELEGRAM_CHAT_ID, "text": text}).encode(
-      "utf-8"
-  )
   req = urllib.request.Request(
-      url, data=payload, headers={"Content-Type": "application/json"}
+      url,
+      data=payload,
+      headers={"Content-Type": "application/json"},
+      method="POST",
   )
-  with urllib.request.urlopen(req, timeout=15) as resp:
-    resp.read()
+  try:
+    with urllib.request.urlopen(req, timeout=15) as resp:
+      body = json.loads(resp.read().decode("utf-8"))
+      ok = bool(body.get("ok"))
+      print(f"[INFO] Telegram send status: {ok}")
+      return ok
+  except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+    print(f"[WARN] Telegram send failed: {exc}")
+    return False
 
 
-def _load_json_from_source(source: str, default):
-  if not source:
-    return default
-  if source.startswith(("http://", "https://")):
-    try:
-      with urllib.request.urlopen(source, timeout=15) as resp:
-        return json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
-      return default
-  if os.path.exists(source):
-    try:
-      with open(source, "r", encoding="utf-8") as f:
-        return json.load(f)
-    except json.JSONDecodeError:
-      return default
-  return default
+def main() -> None:
+  fixtures_path = os.getenv("FIXTURES_JSON", "verified_fixtures.json")
+  ledger_path = os.getenv("LEDGER_PATH", "daily_ledger.json")
 
+  payload = load_verified_fixtures(fixtures_path)
+  audit_inputs = payload.get("team_audit_inputs") or []
+  match_logs = payload.get("match_log_entries") or []
+  fixtures = payload.get("fixtures") or []
 
-def _save_ledger_atomic(ledger_path: str, ledger: dict) -> None:
-  parent = os.path.dirname(os.path.abspath(ledger_path))
-  os.makedirs(parent, exist_ok=True)
-  tmp_path = f"{ledger_path}.tmp"
-  with open(tmp_path, "w", encoding="utf-8") as f:
-    json.dump(ledger, f, indent=2)
-  os.replace(tmp_path, ledger_path)
+  lookup = build_team_lookup(audit_inputs)
+  ledger = load_ledger(ledger_path)
+  seen_ids = set(ledger.get("seen_fixture_ids") or [])
 
+  results = [evaluate_fixture(fx, lookup) for fx in fixtures]
+  new_qualified = []
 
-def run_daily_pipeline(fixtures: List[FixtureInput]) -> None:
-  today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-  ledger = _load_json_from_source(LEDGER_PATH, {})
-  if not isinstance(ledger, dict):
-    ledger = {}
+  for r in results:
+    fx_id = r.get("fixture_id") or ""
+    if r.get("qualified") and fx_id and fx_id not in seen_ids:
+      seen_ids.add(fx_id)
+      new_qualified.append(r)
 
-  if not ledger and LEDGER_URL:
-    remote_ledger = _load_json_from_source(LEDGER_URL, {})
-    if isinstance(remote_ledger, dict):
-      ledger = remote_ledger
+  run_ts = datetime.now(timezone.utc).isoformat()
+  ledger["seen_fixture_ids"] = sorted(seen_ids)
+  ledger["runs"] = (ledger.get("runs") or [])[-29:] + [{
+      "timestamp": run_ts,
+      "fixtures_evaluated": len(results),
+      "qualified_total": sum(1 for r in results if r.get("qualified")),
+      "new_qualified": [q.get("fixture_id") for q in new_qualified],
+  }]
+  save_ledger(ledger_path, ledger)
 
-  seen_keys = set(ledger.get(today, {}).get("seen", []))
-  passed = []
-  rejected = 0
-
-  for fx in fixtures:
-    key = hashlib.sha256(
-        f"{today}|{fx.league}|{fx.home.name}|{fx.away.name}".encode()
-    ).hexdigest()[:16]
-    if key in seen_keys:
-      continue
-    seen_keys.add(key)
-    res = evaluate_fixture_v21(fx)
-    if res["status"] == "PASS":
-      passed.append(res)
-    else:
-      rejected += 1
-
-  passed.sort(key=lambda x: x["rank_score"], reverse=True)
-  final_picks = passed[:3]
-
-  ledger[today] = {
-      "seen": sorted(seen_keys),
-      "qualified_count": len(final_picks),
-      "updated_at_utc": datetime.now(timezone.utc).isoformat(),
-  }
-  _save_ledger_atomic(LEDGER_PATH, ledger)
-
-  report = format_telegram_report(today, final_picks, rejected)
-  send_telegram(report)
-
-
-def _build_fixtures_from_items(raw_items: list) -> List[FixtureInput]:
-  loaded_fixtures = []
-  for item in raw_items:
-    home_raw = item["home"]
-    away_raw = item["away"]
-    home = TeamAuditInput(
-        name=home_raw["name"],
-        league=item["league"],
-        season=item["season"],
-        rank=home_raw["rank"],
-        total_league_games=home_raw["total_league_games"],
-        venue_league_games=home_raw["venue_league_games"],
-        reported_gf_avg=home_raw.get("reported_gf_avg"),
-        reported_ga_avg=home_raw.get("reported_ga_avg"),
-        match_logs=[MatchLogEntry(**m) for m in home_raw.get("match_logs", [])],
-        source_url=home_raw.get("source_url", ""),
-        fetched_at_utc=home_raw.get("fetched_at_utc", ""),
-    )
-    away = TeamAuditInput(
-        name=away_raw["name"],
-        league=item["league"],
-        season=item["season"],
-        rank=away_raw["rank"],
-        total_league_games=away_raw["total_league_games"],
-        venue_league_games=away_raw["venue_league_games"],
-        reported_gf_avg=away_raw.get("reported_gf_avg"),
-        reported_ga_avg=away_raw.get("reported_ga_avg"),
-        match_logs=[MatchLogEntry(**m) for m in away_raw.get("match_logs", [])],
-        source_url=away_raw.get("source_url", ""),
-        fetched_at_utc=away_raw.get("fetched_at_utc", ""),
-    )
-    loaded_fixtures.append(
-        FixtureInput(
-            kickoff_utc=item["kickoff_utc"],
-            league=item["league"],
-            season=item["season"],
-            home=home,
-            away=away,
-            odds_1=item.get("odds_1"),
-            odds_x=item.get("odds_x"),
-            odds_2=item.get("odds_2"),
-            stage2_approved=item.get("stage2_approved", True),
-            stage2_note=item.get("stage2_note", ""),
-        )
-    )
-  return loaded_fixtures
+  report = format_telegram_report(
+      run_ts=run_ts,
+      audit_count=len(audit_inputs),
+      log_count=len(match_logs),
+      results=results,
+      new_qualified=new_qualified,
+  )
+  print(report)
+  send_telegram_message(report)
 
 
 if __name__ == "__main__":
-  raw_items = _load_json_from_source(FIXTURES_JSON, None)
-  if isinstance(raw_items, list):
-    run_daily_pipeline(_build_fixtures_from_items(raw_items))
-  else:
-    send_telegram(
-        "📊 STRICT v2.1 SCANNER: No verified_fixtures.json feed supplied.\n❌ NO"
-        " BET DAY"
-    )
+  main()
