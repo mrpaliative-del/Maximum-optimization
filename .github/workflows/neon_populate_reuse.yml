@@ -1,0 +1,48 @@
+name: Auto Standings Populate & Reuse
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      force_sync:
+        description: "Force sync ignoring TTL (0 or 1)"
+        required: false
+        default: "0"
+      finalize_fb:
+        description: "Lock active football season as final (0 or 1)"
+        required: false
+        default: "0"
+      finalize_bb:
+        description: "Lock active basketball season as final (0 or 1)"
+        required: false
+        default: "0"
+
+jobs:
+  auto-populate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run automated standings sync
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          STANDINGS_SEASONS: "2026-2027,2026,2025-2026"
+          BASKETBALL_SEASON: "2026-27"
+          SYNC_TTL_MINUTES: "180"
+          FORCE_SYNC: ${{ github.event.inputs.force_sync || '0' }}
+          FINALIZE_FB_SEASON: ${{ github.event.inputs.finalize_fb || '0' }}
+          FINALIZE_BB_SEASON: ${{ github.event.inputs.finalize_bb || '0' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python auto_populate_standings.py
