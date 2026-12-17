@@ -86,7 +86,7 @@
     </nav>
 
     <!-- Workspace Grid -->
-    <div class="grid grid-cols-1 lg:col-span-12 lg:grid-cols-12 gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <!-- Fixture Input & Collapsible Cache Seed Box -->
       <div class="lg:col-span-7 flex flex-col gap-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
@@ -100,6 +100,9 @@
           ></textarea>
           <div id="diagBox" class="mt-3 rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-400">
             Fixtures parsed: 0 | Missing standings: 0 | No odds: 0 | Blocked league/format: 0 | Below gate: 0
+          </div>
+          <div id="matchLogBox" class="mt-2 rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-[11px] font-mono text-slate-300 max-h-40 overflow-y-auto whitespace-pre-wrap">
+            fbCache matches: none yet. Run a scan to inspect exact matched teams.
           </div>
         </div>
 
@@ -290,6 +293,7 @@
     let feedUrls = { football: "", basketball: "", tennis: "" };
     let qualifiedPicks = { football: [], basketball: [], tennis: [] };
     let bbNearMisses = [];
+    let latestMatchLog = { matched: [], missing: [] };
     let latestDiag = {
       totalFixtures: 0,
       missingStandingsCount: 0,
@@ -297,6 +301,22 @@
       blockedLeagueCount: 0,
       belowGateCount: 0
     };
+
+    function reportRuntimeError(msg) {
+      const diagEl = document.getElementById("diagBox");
+      if (diagEl) {
+        diagEl.textContent = `Runtime error: ${msg}`;
+      }
+    }
+
+    window.addEventListener("error", ev => {
+      if (ev && ev.message) reportRuntimeError(ev.message);
+    });
+
+    window.addEventListener("unhandledrejection", ev => {
+      const reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "Unhandled promise rejection";
+      reportRuntimeError(reason);
+    });
 
     function notify(msg) {
       const el = document.getElementById("statusToast");
@@ -482,16 +502,27 @@
       }
 
       const odds = extractOdds(trimmed);
-      const body = trimmed.replace(/\[[^\]]*\]/, "").replace(/\s*-\s*$/, "").trim();
-      const timeMatch = body.match(/^(\d{2}:\d{2})\s*(.+)$/);
-      const kickoff = timeMatch ? timeMatch[1] : "";
-      const pairPart = timeMatch ? timeMatch[2] : body;
+      let body = trimmed.replace(/\[[^\]]*\]/, "").replace(/\s*-\s*$/, "").trim();
+      let kickoff = "";
 
-      if (/\b(postponed|cancelled|canceled|abandoned|awarded)\b/i.test(pairPart)) {
+      const timeMatch = body.match(/^(\d{2}:\d{2})\s*(.+)$/);
+      if (timeMatch) {
+        kickoff = timeMatch[1];
+        body = timeMatch[2].trim();
+      } else {
+        const minMatch = body.match(/^(\d{1,3}(?:\+\d{1,2})?')\s*(.+)$/);
+        if (minMatch) {
+          kickoff = minMatch[1];
+          body = minMatch[2].trim();
+        }
+      }
+
+      if (/\b(postponed|cancelled|canceled|abandoned|awarded)\b/i.test(body)) {
         return { ignore: true };
       }
 
-      const split = pairPart.split(/\s+-\s+|\s+vs\.?\s+/i);
+      body = body.replace(/\s+\d+\s*[-:]\s*\d+\s*$/, "").trim();
+      const split = body.split(/\s+-\s+|\s+vs\.?\s+/i);
       if (split.length < 2) return null;
 
       const home = split[0].trim();
@@ -553,7 +584,7 @@
     }
 
     function isLeagueHeaderLine(line) {
-      if (!line || /^\d{2}:\d{2}/.test(line) || /\s+-\s+/.test(line)) {
+      if (!line || /^\d{2}:\d{2}/.test(line) || /^\d{1,3}(?:\+\d{1,2})?'/.test(line) || /\s+-\s+/.test(line)) {
         return false;
       }
       if (/^(m\.flashscore|football\s*\||today\s*\||all games\s*\||refresh now|advertisement|odds provided|bet on |gamble responsibly|gambling therapy|copyright|top$)/i.test(line)) {
@@ -566,6 +597,8 @@
       const lines = String(text || "").split(/\r?\n/);
       let currentLeague = "FOOTBALL";
       const qualified = [];
+      const matched = [];
+      const missing = [];
 
       let totalFixtures = 0;
       let missingStandingsCount = 0;
@@ -601,8 +634,22 @@
 
         if (!homeObj || !awayObj) {
           missingStandingsCount++;
+          if (!homeObj) missing.push({ league: currentLeague, side: "home", input: item.home });
+          if (!awayObj) missing.push({ league: currentLeague, side: "away", input: item.away });
           continue;
         }
+
+        matched.push({
+          league: currentLeague,
+          homeInput: item.home,
+          homeCached: homeObj.name,
+          homeGd: homeObj.gd,
+          homeElo: homeObj.elo ?? (fbElo[normalizeTeamKey(homeObj.name)] ?? 1500),
+          awayInput: item.away,
+          awayCached: awayObj.name,
+          awayGd: awayObj.gd,
+          awayElo: awayObj.elo ?? (fbElo[normalizeTeamKey(awayObj.name)] ?? 1500)
+        });
 
         const pick = evaluateFootball(homeObj, awayObj, item.odds, currentLeague);
         if (!pick) {
@@ -614,8 +661,13 @@
         qualified.push(pick);
       }
 
+      if (typeof console !== "undefined" && typeof console.table === "function" && matched.length > 0) {
+        console.table(matched);
+      }
+
       return {
         qualified,
+        matchLog: { matched, missing },
         diag: {
           totalFixtures,
           missingStandingsCount,
@@ -752,6 +804,7 @@
 
       return {
         qualified,
+        matchLog: { matched: [], missing: [] },
         diag: {
           totalFixtures,
           missingStandingsCount,
@@ -825,6 +878,7 @@
 
       return {
         qualified,
+        matchLog: { matched: [], missing: [] },
         diag: {
           totalFixtures,
           missingStandingsCount,
@@ -1024,14 +1078,17 @@
       if (activeInputSport === "football") {
         const res = runFootballScan(currentText);
         qualifiedPicks.football = res.qualified;
+        latestMatchLog = res.matchLog || { matched: [], missing: [] };
         latestDiag = res.diag;
       } else if (activeInputSport === "basketball") {
         const res = runBasketballScan(currentText);
         qualifiedPicks.basketball = res.qualified;
+        latestMatchLog = res.matchLog || { matched: [], missing: [] };
         latestDiag = res.diag;
       } else {
         const res = runTennisScan(currentText);
         qualifiedPicks.tennis = res.qualified;
+        latestMatchLog = res.matchLog || { matched: [], missing: [] };
         latestDiag = res.diag;
       }
 
@@ -1087,6 +1144,25 @@
       }).join("");
     }
 
+    function renderMatchLog() {
+      const logEl = document.getElementById("matchLogBox");
+      if (!logEl) return;
+      const matched = latestMatchLog.matched || [];
+      const missing = latestMatchLog.missing || [];
+      if (!matched.length && !missing.length) {
+        logEl.textContent = "fbCache matches: none yet. Run a scan to inspect exact matched teams.";
+        return;
+      }
+      const matchedLines = matched.map(m =>
+        `[MATCH] ${m.homeInput} -> ${m.homeCached} (GD ${m.homeGd >= 0 ? "+" : ""}${m.homeGd}, Elo ${m.homeElo}) | ` +
+        `${m.awayInput} -> ${m.awayCached} (GD ${m.awayGd >= 0 ? "+" : ""}${m.awayGd}, Elo ${m.awayElo}) [${m.league}]`
+      );
+      const missingLines = missing.slice(0, 12).map(x =>
+        `[MISS ${x.side.toUpperCase()}] "${x.input}" not in fbCache [${x.league}]`
+      );
+      logEl.textContent = [...matchedLines, ...missingLines].join("\n");
+    }
+
     function renderInterface() {
       const fbCount = qualifiedPicks.football.length;
       const bbCount = qualifiedPicks.basketball.length;
@@ -1140,6 +1216,7 @@
       }
 
       renderBasketballNearMisses();
+      renderMatchLog();
 
       document.getElementById("diagBox").textContent =
         `Fixtures parsed: ${latestDiag.totalFixtures} | Missing standings: ${latestDiag.missingStandingsCount} | ` +
@@ -1248,6 +1325,7 @@
       document.getElementById("fixtureInput").value = "";
       savedInputs[activeInputSport] = "";
       qualifiedPicks[activeInputSport] = [];
+      latestMatchLog = { matched: [], missing: [] };
       if (activeInputSport === "basketball") {
         bbNearMisses = [];
       }
@@ -1284,9 +1362,13 @@
       document.getElementById("seedFeedback").textContent = "";
     });
 
-    initializeAppCache();
-    document.getElementById("fixtureInput").value = savedInputs[activeInputSport] || "";
-    renderInterface();
+    try {
+      initializeAppCache();
+      document.getElementById("fixtureInput").value = savedInputs[activeInputSport] || "";
+      renderInterface();
+    } catch (err) {
+      reportRuntimeError(err && err.message ? err.message : String(err));
+    }
   </script>
 </body>
 </html>
