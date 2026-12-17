@@ -1,6 +1,0 @@
-services:
-  - type: web
-    name: strict-v21-scanner
-    runtime: static
-    buildCommand: ""
-    staticPublishPath: .
