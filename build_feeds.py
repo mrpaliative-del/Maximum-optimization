@@ -1,86 +1,61 @@
 import json
-from pathlib import Path
+import os
+from typing import Iterable, Tuple
 
 
-def _clean_num(val, default=0.0, as_int=False):
-  if val is None or val == "":
-    return int(default) if as_int else float(default)
-  try:
-    num = float(val)
-    if num != num or num in (float("inf"), float("-inf")):
-      return int(default) if as_int else float(default)
-    return int(round(num)) if as_int else round(num, 2)
-  except (TypeError, ValueError):
-    return int(default) if as_int else float(default)
+def build_football_feeds(
+    rows: Iterable[dict], out_dir: str = "feeds"
+) -> Tuple[str, str]:
+  os.makedirs(out_dir, exist_ok=True)
+  cleaned = []
+  txt_lines = []
 
-
-def build_basketball_feeds(rows, out_dir="feeds"):
-  out_path = Path(out_dir)
-  out_path.mkdir(parents=True, exist_ok=True)
-
-  json_records = []
-  pipe_lines = []
-
-  for row in rows:
-    team = str(row.get("team") or row.get("name") or "").strip()
+  for r in rows:
+    team = str(r.get("team") or r.get("name") or "").strip()
     if not team:
       continue
-    net = _clean_num(
-        row.get("net", row.get("netRating", row.get("nrtg", 0.0))),
-        default=0.0,
-        as_int=False,
-    )
-    json_records.append({"team": team, "net": net})
-    pipe_lines.append(f"{team} | {net:.2f}")
+    gd = int(r.get("gd", 0))
+    gp = int(r.get("gp", 0))
+    pts = int(r.get("pts", 0))
+    pos = int(r.get("pos", 0))
+    entry = {"team": team, "gd": gd, "gp": gp, "pts": pts, "pos": pos}
+    if isinstance(r.get("elo"), (int, float)):
+      entry["elo"] = r["elo"]
+    cleaned.append(entry)
+    txt_lines.append(f"{team} | {gd} | {gp} | {pts} | {pos}")
 
-  json_file = out_path / "bb_standings.json"
-  txt_file = out_path / "bb_standings.txt"
+  json_path = os.path.join(out_dir, "fb_standings.json")
+  txt_path = os.path.join(out_dir, "fb_standings.txt")
 
-  json_file.write_text(json.dumps(json_records, indent=2), encoding="utf-8")
-  txt_file.write_text("\n".join(pipe_lines) + ("\n" if pipe_lines else ""), encoding="utf-8")
-  return json_file, txt_file
+  with open(json_path, "w", encoding="utf-8") as f:
+    json.dump(cleaned, f, indent=2)
+  with open(txt_path, "w", encoding="utf-8") as f:
+    f.write("\n".join(txt_lines) + ("\n" if txt_lines else ""))
+
+  return json_path, txt_path
 
 
-def build_football_feeds(rows, out_dir="feeds"):
-  out_path = Path(out_dir)
-  out_path.mkdir(parents=True, exist_ok=True)
+def build_basketball_feeds(
+    rows: Iterable[dict], out_dir: str = "feeds"
+) -> Tuple[str, str]:
+  os.makedirs(out_dir, exist_ok=True)
+  cleaned = []
+  txt_lines = []
 
-  json_records = []
-  pipe_lines = []
-
-  for row in rows:
-    team = str(row.get("team") or row.get("name") or "").strip()
+  for r in rows:
+    team = str(r.get("team") or r.get("name") or "").strip()
     if not team:
       continue
+    net = round(float(r.get("net", r.get("netRating", 0.0))), 2)
+    cleaned.append({"team": team, "net": net})
+    txt_lines.append(f"{team} | {net}")
 
-    gd = _clean_num(row.get("gd", 0), default=0, as_int=True)
-    gp = _clean_num(row.get("gp", 0), default=0, as_int=True)
-    pts = _clean_num(row.get("pts", 0), default=0, as_int=True)
-    pos = _clean_num(row.get("pos", 0), default=0, as_int=True)
+  json_path = os.path.join(out_dir, "bb_standings.json")
+  txt_path = os.path.join(out_dir, "bb_standings.txt")
 
-    has_elo = row.get("elo") is not None and row.get("elo") != ""
-    elo = _clean_num(row.get("elo"), default=1500, as_int=True) if has_elo else None
+  with open(json_path, "w", encoding="utf-8") as f:
+    json.dump(cleaned, f, indent=2)
+  with open(txt_path, "w", encoding="utf-8") as f:
+    f.write("\n".join(txt_lines) + ("\n" if txt_lines else ""))
 
-    record = {
-        "team": team,
-        "gd": gd,
-        "gp": gp,
-        "pts": pts,
-        "pos": pos,
-    }
-    if elo is not None:
-      record["elo"] = elo
-
-    json_records.append(record)
-
-    if elo is not None:
-      pipe_lines.append(f"{team} | {gd} | {gp} | {pts} | {pos} | {elo}")
-    else:
-      pipe_lines.append(f"{team} | {gd} | {gp} | {pts} | {pos}")
-
-  json_file = out_path / "fb_standings.json"
-  txt_file = out_path / "fb_standings.txt"
-
-  json_file.write_text(json.dumps(json_records, indent=2), encoding="utf-8")
-  txt_file.write_text("\n".join(pipe_lines) + ("\n" if pipe_lines else ""), encoding="utf-8")
-  return json_file, txt_file
+  return json_path, txt_path
