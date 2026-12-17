@@ -1,0 +1,158 @@
+{
+  "generated_at": "2026-12-17T01:42:00+01:00",
+  "team_audit_inputs": [
+    {
+      "sport": "basketball",
+      "team": "Brisbane Bullets",
+      "normalized_key": "brisbane bullets",
+      "cached": true,
+      "source": "feeds/bb_standings.json",
+      "net_rating": -4.2,
+      "elo": 1466.4
+    },
+    {
+      "sport": "basketball",
+      "team": "Adelaide 36ers",
+      "normalized_key": "adelaide 36ers",
+      "cached": true,
+      "source": "feeds/bb_standings.json",
+      "net_rating": 6.1,
+      "elo": 1548.8
+    },
+    {
+      "sport": "basketball",
+      "team": "Phoenix Suns",
+      "normalized_key": "phoenix suns",
+      "cached": true,
+      "source": "feeds/bb_standings.json",
+      "net_rating": 1.2,
+      "elo": 1509.6
+    },
+    {
+      "sport": "basketball",
+      "team": "Detroit Pistons",
+      "normalized_key": "detroit pistons",
+      "cached": true,
+      "source": "feeds/bb_standings.json",
+      "net_rating": -1.5,
+      "elo": 1488.0
+    },
+    {
+      "sport": "football",
+      "team": "Sabah FC",
+      "normalized_key": "sabah",
+      "cached": true,
+      "source": "feeds/fb_standings.json",
+      "gd": 23,
+      "gp": 14,
+      "pts": 31,
+      "pos": 3,
+      "elo": 1525.0
+    },
+    {
+      "sport": "football",
+      "team": "Sumqayit",
+      "normalized_key": "sumqayit",
+      "cached": true,
+      "source": "feeds/fb_standings.json",
+      "gd": -5,
+      "gp": 14,
+      "pts": 13,
+      "pos": 9,
+      "elo": 1475.0
+    }
+  ],
+  "match_log_entries": [
+    {
+      "id": "ml_bb_20261219_bri_adl",
+      "sport": "basketball",
+      "league": "National Basketball League",
+      "kickoff_iso": "2026-12-19T07:30:00+01:00",
+      "home_input": "Brisbane Bullets",
+      "away_input": "Adelaide 36ers",
+      "home_cached": "Brisbane Bullets",
+      "away_cached": "Adelaide 36ers",
+      "status": "MATCHED",
+      "raw_line": "07:30 Brisbane Bullets - Adelaide 36ers [ 2.85 | 1.42 ]"
+    },
+    {
+      "id": "ml_bb_20261217_phx_det",
+      "sport": "basketball",
+      "league": "NBA",
+      "kickoff_iso": "2026-12-17T01:00:00+01:00",
+      "home_input": "Phoenix Suns",
+      "away_input": "Detroit Pistons",
+      "home_cached": "Phoenix Suns",
+      "away_cached": "Detroit Pistons",
+      "status": "MATCHED",
+      "raw_line": "01:00 Phoenix Suns - Detroit Pistons [ 1.62 | 2.30 ]"
+    },
+    {
+      "id": "ml_fb_20261217_sab_sum",
+      "sport": "football",
+      "league": "AZERBAIJAN: Premier League",
+      "kickoff_iso": "2026-12-17T12:00:00+01:00",
+      "home_input": "Sabah FC",
+      "away_input": "Sumqayit",
+      "home_cached": "Sabah FC",
+      "away_cached": "Sumqayit",
+      "status": "MATCHED",
+      "raw_line": "12:00 Sabah FC - Sumqayit - [ 1.16 | 6.00 | 12.00 ]"
+    }
+  ],
+  "fixtures": [
+    {
+      "fixture_id": "fx_bb_20261219_bri_adl",
+      "sport": "basketball",
+      "league": "National Basketball League",
+      "stage": "Round 13",
+      "kickoff_iso": "2026-12-19T07:30:00+01:00",
+      "home_team": "Brisbane Bullets",
+      "away_team": "Adelaide 36ers",
+      "is_home_favorite": false,
+      "odds": {
+        "home": 2.85,
+        "away": 1.42
+      },
+      "lines": {
+        "spread": null,
+        "total": null
+      },
+      "verified": true
+    },
+    {
+      "fixture_id": "fx_bb_20261217_phx_det",
+      "sport": "basketball",
+      "league": "NBA",
+      "stage": "Regular Season",
+      "kickoff_iso": "2026-12-17T01:00:00+01:00",
+      "home_team": "Phoenix Suns",
+      "away_team": "Detroit Pistons",
+      "is_home_favorite": true,
+      "odds": {
+        "home": 1.62,
+        "away": 2.30
+      },
+      "lines": {
+        "spread": null,
+        "total": null
+      },
+      "verified": true
+    },
+    {
+      "fixture_id": "fx_fb_20261217_sab_sum",
+      "sport": "football",
+      "league": "AZERBAIJAN: Premier League",
+      "stage": "Regular Season",
+      "kickoff_iso": "2026-12-17T12:00:00+01:00",
+      "home_team": "Sabah FC",
+      "away_team": "Sumqayit",
+      "odds": {
+        "home": 1.16,
+        "draw": 6.00,
+        "away": 12.00
+      },
+      "verified": true
+    }
+  ]
+}
