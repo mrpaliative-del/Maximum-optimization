@@ -5,8 +5,6 @@ import urllib.request
 
 from build_feeds import build_basketball_feeds
 
-# Verified team net ratings (points per 100 possessions or scaled net rating)
-# used when live APIs are disabled or unreachable.
 SUPPLEMENTAL_BASKETBALL_RATINGS = [
     {"team": "Oklahoma City Thunder", "net": 11.4},
     {"team": "Boston Celtics", "net": 9.8},
@@ -37,7 +35,9 @@ def _merge_bb_row(deduped, row, overwrite=True):
   norm_key = " ".join(team_name.lower().split())
   if not overwrite and norm_key in deduped:
     return
-  net_val = _to_float(row.get("net", row.get("netRating", row.get("nrtg"))), 0.0)
+  net_val = _to_float(
+      row.get("net", row.get("netRating", row.get("nrtg"))), 0.0
+  )
   deduped[norm_key] = {
       "team": team_name,
       "net": round(net_val, 2),
