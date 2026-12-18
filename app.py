@@ -400,12 +400,18 @@ def ingest_fixtures(
 ) -> dict[str, Any]:
     _check_auth(x_api_key)
     store = _store()
-    key, parsed = save_fixtures_to_cache(
-        store,
-        raw_text=req.raw_text,
-        date_label=req.date_label,
-        key_prefix=req.key_prefix,
-    )
+    try:
+        key, parsed = save_fixtures_to_cache(
+            store,
+            raw_text=req.raw_text,
+            date_label=req.date_label,
+            key_prefix=req.key_prefix,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"{type(exc).__name__}: {exc}",
+        ) from exc
     return {
         "cache_key": key,
         "competition_count": parsed["competition_count"],
