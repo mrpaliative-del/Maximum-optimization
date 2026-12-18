@@ -45,6 +45,15 @@ class ScanRequest(BaseModel):
     odds_map: dict[str, float] | None = None
 
 
+@app.get("/")
+def root() -> dict[str, Any]:
+    return {
+        "service": "Sports Scanner Service",
+        "status": "ok",
+        "routes": ["/health", "/coverage", "/sync", "/fixtures/ingest", "/scan", "/docs"],
+    }
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     store = _store()
