@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
@@ -17,7 +17,11 @@ from unified_standings_sync import UnifiedStandingsManager
 CACHE_DIR = os.getenv("CACHE_DIR", "sports_standings_store")
 CACHE_TTL = int(os.getenv("CACHE_TTL_SECONDS", "3600"))
 API_KEY = os.getenv("SCANNER_API_KEY", "").strip()
-PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").strip().rstrip("/")
+PUBLIC_BASE_URL = (
+    os.getenv("PUBLIC_BASE_URL")
+    or os.getenv("RENDER_EXTERNAL_URL")
+    or ""
+).strip().rstrip("/")
 
 app = FastAPI(title="Sports Scanner Service", version="1.0.0")
 
@@ -29,6 +33,15 @@ def _normalize_base_url(raw_url: str | None) -> str:
     if not val.startswith(("http://", "https://")):
         return f"https://{val}"
     return val
+
+
+def _resolve_base_url(request: Request | None = None) -> str:
+    configured = _normalize_base_url(PUBLIC_BASE_URL)
+    if configured:
+        return configured
+    if request is not None:
+        return _normalize_base_url(str(request.base_url))
+    return ""
 
 
 def _check_auth(x_api_key: str | None) -> None:
@@ -57,8 +70,8 @@ class ScanRequest(BaseModel):
 
 
 @app.get("/")
-def root() -> dict[str, Any]:
-    base = _normalize_base_url(PUBLIC_BASE_URL)
+def root(request: Request) -> dict[str, Any]:
+    base = _resolve_base_url(request)
     routes = ["/health", "/coverage", "/sync", "/fixtures/ingest", "/scan", "/scanner", "/docs"]
     return {
         "service": "Sports Scanner Service",
@@ -70,8 +83,8 @@ def root() -> dict[str, Any]:
 
 
 @app.get("/scanner", response_class=HTMLResponse)
-def scanner_page() -> str:
-    default_base = _normalize_base_url(PUBLIC_BASE_URL)
+def scanner_page(request: Request) -> str:
+    default_base = _resolve_base_url(request)
     return f"""<!doctype html>
 <html>
 <head><meta charset="utf-8"><title>Scanner</title></head>
