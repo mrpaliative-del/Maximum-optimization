@@ -8,6 +8,7 @@ from typing import Any
 
 _HEADER_RE = re.compile(r"^[A-Z0-9&.'()\-/ ]{2,}:\s+.+$")
 _TIME_GLUE_RE = re.compile(r"^(\d{1,2}:\d{2})([A-Za-z])")
+_ODDS_BRACKET_RE = re.compile(r"\s*-?\s*\[\s*([^\]]+?)\s*\]\s*$")
 _STATUS_PREFIX_RE = re.compile(
     r"^(Postponed|Cancelled|Canceled|Abandoned|Awarded|Walkover)\s*(.+)$",
     re.I,
@@ -15,6 +16,7 @@ _STATUS_PREFIX_RE = re.compile(
 
 _STOP_MARKERS = (
     "bet on football from your mobile",
+    "bet on from your mobile",
     "m.flashscore.",
     "copyright ©",
     "discover more",
@@ -36,6 +38,24 @@ _NOISE_EXACT = {
     "join leagues",
     "german football leagues",
 }
+
+
+def _strip_odds_suffix(text: str) -> tuple[str, list[float] | None]:
+    m = _ODDS_BRACKET_RE.search(text)
+    if not m:
+        return text.strip(), None
+    raw_bracket = m.group(1)
+    cleaned = _ODDS_BRACKET_RE.sub("", text).strip()
+    odds: list[float] = []
+    for part in raw_bracket.split("|"):
+        token = part.strip()
+        if not token:
+            continue
+        try:
+            odds.append(float(token))
+        except ValueError:
+            return cleaned, None
+    return cleaned, (odds if odds else None)
 
 
 def trim_flashscore_text(raw_text: str) -> str:
@@ -66,6 +86,7 @@ def trim_flashscore_text(raw_text: str) -> str:
             continue
 
         ln = _TIME_GLUE_RE.sub(r"\1 \2", ln)
+        ln, _ = _strip_odds_suffix(ln)
         ln = re.sub(r"(?:\s*-\s*)+$", "", ln).strip()
 
         m = re.match(r"^(\d{1,2}:\d{2})\s+(.*)$", ln)
@@ -95,17 +116,21 @@ def parse_trimmed_fixtures(trimmed_text: str) -> dict[str, Any]:
             competitions.setdefault(current_comp, [])
             continue
 
-        m = re.match(r"^(\d{1,2}:\d{2})\s+(?:\[([A-Z]+)\]\s+)?(.+?)\s+-\s+(.+)$", ln)
+        line_no_odds, odds_1x2 = _strip_odds_suffix(ln)
+        line_no_odds = re.sub(r"(?:\s*-\s*)+$", "", line_no_odds).strip()
+
+        m = re.match(r"^(\d{1,2}:\d{2})\s+(?:\[([A-Z]+)\]\s+)?(.+?)\s+-\s+(.+)$", line_no_odds)
         if m:
             kickoff, status_tag, home, away = m.groups()
-            competitions.setdefault(current_comp, []).append(
-                {
-                    "kickoff": kickoff,
-                    "status": (status_tag or "scheduled").lower(),
-                    "home": home.strip(),
-                    "away": away.strip(),
-                }
-            )
+            entry: dict[str, Any] = {
+                "kickoff": kickoff,
+                "status": (status_tag or "scheduled").lower(),
+                "home": home.strip(),
+                "away": away.strip(),
+            }
+            if odds_1x2 is not None:
+                entry["odds_1x2"] = odds_1x2
+            competitions.setdefault(current_comp, []).append(entry)
             fixture_count += 1
 
     return {
