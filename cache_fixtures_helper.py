@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
+import os
 import re
+from pathlib import Path
 from typing import Any
 
 _HEADER_RE = re.compile(r"^[A-Z0-9&.'()\-/ ]{2,}:\s+.+$")
@@ -112,6 +115,28 @@ def parse_trimmed_fixtures(trimmed_text: str) -> dict[str, Any]:
     }
 
 
+def _write_cache_payload(store: Any, cache_key: str, payload: dict[str, Any]) -> None:
+    for method_name in ("put", "set", "save_json", "write_entry"):
+        fn = getattr(store, method_name, None)
+        if callable(fn):
+            try:
+                fn(cache_key, payload)
+                return
+            except TypeError:
+                pass
+
+    cache_dir = Path(
+        getattr(store, "cache_dir", None)
+        or os.getenv("CACHE_DIR", "sports_standings_store")
+    )
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    target = cache_dir / f"{cache_key}.json"
+    tmp = cache_dir / f".{cache_key}.json.tmp"
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, target)
+
+
 def save_fixtures_to_cache(
     store: Any,
     raw_text: str,
@@ -124,18 +149,11 @@ def save_fixtures_to_cache(
     cache_key = f"{key_prefix}_{safe_date}" if safe_date else key_prefix
 
     payload = {
+        "key": cache_key,
         "date_label": date_label,
         "trimmed_text": trimmed,
         **parsed,
     }
 
-    if hasattr(store, "put"):
-        store.put(cache_key, payload)
-    elif hasattr(store, "set"):
-        store.set(cache_key, payload)
-    elif hasattr(store, "save_json"):
-        store.save_json(cache_key, payload)
-    else:
-        raise AttributeError("StandingsFolderCache is missing a put/set/save_json method")
-
+    _write_cache_payload(store, cache_key, payload)
     return cache_key, parsed
