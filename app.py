@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -17,6 +19,7 @@ from unified_standings_sync import UnifiedStandingsManager
 CACHE_DIR = os.getenv("CACHE_DIR", "sports_standings_store")
 CACHE_TTL = int(os.getenv("CACHE_TTL_SECONDS", "3600"))
 API_KEY = os.getenv("SCANNER_API_KEY", "").strip()
+TIMEZONE_NAME = os.getenv("SCANNER_TIMEZONE", "Africa/Lagos").strip() or "Africa/Lagos"
 PUBLIC_BASE_URL = (
     os.getenv("PUBLIC_BASE_URL")
     or os.getenv("RENDER_EXTERNAL_URL")
@@ -24,6 +27,29 @@ PUBLIC_BASE_URL = (
 ).strip().rstrip("/")
 
 app = FastAPI(title="Sports Scanner Service", version="1.0.0")
+
+
+def _zone() -> ZoneInfo:
+    try:
+        return ZoneInfo(TIMEZONE_NAME)
+    except Exception:
+        return ZoneInfo("UTC")
+
+
+def _now_local() -> datetime:
+    return datetime.now(_zone())
+
+
+def _today_label() -> str:
+    return _now_local().strftime("%Y-%m-%d")
+
+
+def _date_to_fixture_key(date_label: str | None = None, key_prefix: str = "fixtures") -> str:
+    raw = (date_label or "").strip() or _today_label()
+    safe = "".join(ch if ch.isalnum() else "_" for ch in raw).strip("_")
+    while "__" in safe:
+        safe = safe.replace("__", "_")
+    return f"{key_prefix}_{safe}" if safe else key_prefix
 
 
 def _normalize_base_url(raw_url: str | None) -> str:
@@ -54,13 +80,13 @@ def _store() -> StandingsFolderCache:
 
 
 class FixtureIngestRequest(BaseModel):
-    date_label: str
+    date_label: str | None = None
     raw_text: str
     key_prefix: str = "fixtures"
 
 
 class ScanRequest(BaseModel):
-    fixture_key: str = "fixtures_2026_12_20"
+    fixture_key: str | None = None
     leagues: list[str] | None = None
     min_elo_diff: float = 0.0
     min_market_edge: float | None = None
@@ -73,9 +99,15 @@ class ScanRequest(BaseModel):
 def root(request: Request) -> dict[str, Any]:
     base = _resolve_base_url(request)
     routes = ["/health", "/coverage", "/sync", "/fixtures/ingest", "/scan", "/scanner", "/docs"]
+    now_local = _now_local()
     return {
         "service": "Sports Scanner Service",
         "status": "ok",
+        "timezone": TIMEZONE_NAME,
+        "local_date": now_local.strftime("%Y-%m-%d"),
+        "local_time": now_local.isoformat(),
+        "utc_time": datetime.now(timezone.utc).isoformat(),
+        "default_fixture_key": _date_to_fixture_key(),
         "base_url": base or None,
         "routes": routes,
         "urls": {r: f"{base}{r}" for r in routes} if base else None,
@@ -85,6 +117,7 @@ def root(request: Request) -> dict[str, Any]:
 @app.get("/scanner", response_class=HTMLResponse)
 def scanner_page(request: Request) -> str:
     default_base = _resolve_base_url(request)
+    today_label = _today_label()
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -185,9 +218,7 @@ def scanner_page(request: Request) -> str:
       <input id="base" value="{default_base}">
       <label>API Key (optional)</label>
       <input id="key" type="password" placeholder="SCANNER_API_KEY">
-      <label>Date Label</label>
-      <input id="date_label" value="2026-12-20">
-      <label>Fixtures Text</label>
+      <label>Fixtures Text (auto-keyed to today in {TIMEZONE_NAME})</label>
       <textarea id="fixtures" rows="6" placeholder="Paste Flashscore mobile fixture text here..."></textarea>
       <div class="btn-row">
         <button id="btnSyncScan" class="btn-primary" onclick="syncAndScan()">Sync &amp; Scan Qualified</button>
@@ -197,13 +228,15 @@ def scanner_page(request: Request) -> str:
     </div>
 
     <div class="panel" id="resultsPanel">
-      <div id="statusLine" class="status-line">Ready to scan.</div>
+      <div id="statusLine" class="status-line">Ready to scan ({today_label} • {TIMEZONE_NAME}).</div>
       <div id="countLine" class="count-line"></div>
       <div id="cards"></div>
     </div>
   </div>
 
   <script>
+    const SERVER_TODAY = "{today_label}";
+    const SERVER_TZ = "{TIMEZONE_NAME}";
     const baseEl = document.getElementById("base");
     if (!baseEl.value.trim()) baseEl.value = window.location.origin;
 
@@ -227,9 +260,25 @@ def scanner_page(request: Request) -> str:
       return h;
     }}
 
+    function getTodayLabel() {{
+      try {{
+        const parts = new Intl.DateTimeFormat("en-CA", {{
+          timeZone: SERVER_TZ,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }}).formatToParts(new Date());
+        const y = parts.find(p => p.type === "year")?.value;
+        const m = parts.find(p => p.type === "month")?.value;
+        const d = parts.find(p => p.type === "day")?.value;
+        if (y && m && d) return `${{y}}-${{m}}-${{d}}`;
+      }} catch (_) {{}}
+      return SERVER_TODAY;
+    }}
+
     function getFixtureKey() {{
-      const d = document.getElementById("date_label").value.trim() || "2026-12-20";
-      return "fixtures_" + d.replace(/[^0-9A-Za-z]+/g, "_").replace(/^_+|_+$/g, "");
+      const safe = getTodayLabel().replace(/[^0-9A-Za-z]+/g, "_").replace(/^_+|_+$/g, "");
+      return "fixtures_" + safe;
     }}
 
     function setBusy(busy, msg) {{
@@ -267,16 +316,19 @@ def scanner_page(request: Request) -> str:
     function renderCards(data) {{
       const items = extractItems(data);
       const meta = data.meta || {{}};
+      const keyUsed = data.fixture_key || getFixtureKey();
       if (meta.teams && meta.leagues) {{
-        statusLine.textContent = `Synced (${{meta.teams}} teams across ${{meta.leagues}} leagues cached) — showing qualified matches only.`;
+        statusLine.textContent = `Synced (${{meta.teams}} teams across ${{meta.leagues}} leagues cached) — ${{keyUsed}}.`;
       }} else {{
-        statusLine.textContent = `Scanned ${{data.fixture_key || getFixtureKey()}} — showing qualified matches only.`;
+        statusLine.textContent = `Scanned ${{keyUsed}} (${{SERVER_TZ}}) — showing qualified matches only.`;
       }}
       countLine.textContent = `${{items.length}} Qualified`;
 
       if (!items.length) {{
+        const total = data.total_scheduled_fixtures ?? "?";
+        const dropped = data.dropped_no_table_count ?? "?";
         const keys = Object.keys(data || {{}}).join(", ");
-        cardsEl.innerHTML = `<div class="status-line">No qualified matches found. (keys: ${{keys || "none"}})</div>`;
+        cardsEl.innerHTML = `<div class="status-line">No qualified matches found (scheduled: ${{total}}, dropped_no_table: ${{dropped}}). keys: ${{keys || "none"}}</div>`;
         return;
       }}
 
@@ -314,14 +366,15 @@ def scanner_page(request: Request) -> str:
         if (!rSync.ok) throw new Error(`Sync failed (HTTP ${{rSync.status}}): ${{await rSync.text()}}`);
 
         const rawText = document.getElementById("fixtures").value.trim();
-        let fixtureKey = getFixtureKey();
+        const today = getTodayLabel();
+        let fixtureKey = _dateKey = "fixtures_" + today.replace(/[^0-9A-Za-z]+/g, "_");
         if (rawText) {{
-          statusLine.textContent = "Ingesting fixtures...";
+          statusLine.textContent = `Ingesting fixtures for ${{today}}...`;
           const rIng = await fetch(`${{base}}/fixtures/ingest`, {{
             method: "POST",
             headers: hdrs(),
             body: JSON.stringify({{
-              date_label: document.getElementById("date_label").value.trim() || "2026-12-20",
+              date_label: today,
               raw_text: rawText
             }})
           }});
@@ -330,7 +383,7 @@ def scanner_page(request: Request) -> str:
           fixtureKey = ingData.cache_key || fixtureKey;
         }}
 
-        statusLine.textContent = "Running scan...";
+        statusLine.textContent = `Running scan (${{fixtureKey}})...`;
         const rScan = await fetch(`${{base}}/scan`, {{
           method: "POST",
           headers: hdrs(),
@@ -350,10 +403,11 @@ def scanner_page(request: Request) -> str:
       setBusy(true, "Scanning cached fixtures...");
       cardsEl.innerHTML = "";
       try {{
+        const fixtureKey = getFixtureKey();
         const rScan = await fetch(`${{normBase()}}/scan`, {{
           method: "POST",
           headers: hdrs(),
-          body: JSON.stringify({{fixture_key: getFixtureKey(), include_unseeded: false}})
+          body: JSON.stringify({{fixture_key: fixtureKey, include_unseeded: false}})
         }});
         if (!rScan.ok) throw new Error(`Scan failed (HTTP ${{rScan.status}}): ${{await rScan.text()}}`);
         renderCards(await rScan.json());
@@ -367,7 +421,7 @@ def scanner_page(request: Request) -> str:
 
     function clearAll() {{
       document.getElementById("fixtures").value = "";
-      statusLine.textContent = "Ready to scan.";
+      statusLine.textContent = `Ready to scan (${{getTodayLabel()}} • ${{SERVER_TZ}}).`;
       countLine.textContent = "";
       cardsEl.innerHTML = "";
     }}
@@ -379,8 +433,13 @@ def scanner_page(request: Request) -> str:
 @app.get("/health")
 def health() -> dict[str, Any]:
     store = _store()
+    now_local = _now_local()
     return {
         "status": "ok",
+        "timezone": TIMEZONE_NAME,
+        "local_date": now_local.strftime("%Y-%m-%d"),
+        "local_time": now_local.isoformat(),
+        "default_fixture_key": _date_to_fixture_key(),
         "cache_dir": CACHE_DIR,
         "entries": len(store.list_entries()),
         "total_size_bytes": store.total_size_bytes(),
@@ -388,10 +447,11 @@ def health() -> dict[str, Any]:
 
 
 @app.get("/coverage")
-def coverage(fixture_key: str = "fixtures_2026_12_20") -> dict[str, Any]:
+def coverage(fixture_key: str | None = None) -> dict[str, Any]:
     store = _store()
+    resolved_key = (fixture_key or "").strip() or _date_to_fixture_key()
     try:
-        return build_coverage_report(store, fixture_key=fixture_key)
+        return build_coverage_report(store, fixture_key=resolved_key)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -410,6 +470,8 @@ def sync_standings(
     pruned = prune_registry_without_tables(mgr, delete_specs=False) if prune_empty else None
     return {
         "synced": len(results),
+        "synced_at_local": _now_local().isoformat(),
+        "timezone": TIMEZONE_NAME,
         "results": results,
         "pruned": pruned,
     }
@@ -422,11 +484,12 @@ def ingest_fixtures(
 ) -> dict[str, Any]:
     _check_auth(x_api_key)
     store = _store()
+    effective_date = (req.date_label or "").strip() or _today_label()
     try:
         key, parsed = save_fixtures_to_cache(
             store,
             raw_text=req.raw_text,
-            date_label=req.date_label,
+            date_label=effective_date,
             key_prefix=req.key_prefix,
         )
     except Exception as exc:
@@ -436,6 +499,8 @@ def ingest_fixtures(
         ) from exc
     return {
         "cache_key": key,
+        "date_label": effective_date,
+        "timezone": TIMEZONE_NAME,
         "competition_count": parsed["competition_count"],
         "fixture_count": parsed["fixture_count"],
     }
@@ -447,10 +512,11 @@ def run_scan(
     x_api_key: str | None = Header(default=None),
 ) -> dict[str, Any]:
     _check_auth(x_api_key)
+    resolved_key = (req.fixture_key or "").strip() or _date_to_fixture_key()
     try:
         report = scan_cached_fixtures(
             cache_dir=CACHE_DIR,
-            fixture_key=req.fixture_key,
+            fixture_key=resolved_key,
             competitions_filter=set(req.leagues) if req.leagues else None,
             min_abs_elo_diff=req.min_elo_diff,
             min_market_edge=req.min_market_edge,
@@ -462,5 +528,7 @@ def run_scan(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return {
         **report,
+        "timezone": TIMEZONE_NAME,
+        "scanned_at_local": _now_local().isoformat(),
         "telegram_digest": format_telegram_digest(report),
     }
