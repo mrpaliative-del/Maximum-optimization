@@ -9,6 +9,7 @@ from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
+from auto_standings_trainer import train_cache_from_fixtures
 from cache_fixtures_helper import save_fixtures_to_cache
 from fixture_coverage_report import build_coverage_report
 from fixture_scanner import format_telegram_digest, scan_cached_fixtures
@@ -18,6 +19,8 @@ from unified_standings_sync import UnifiedStandingsManager
 
 CACHE_DIR = os.getenv("CACHE_DIR", "sports_standings_store")
 CACHE_TTL = int(os.getenv("CACHE_TTL_SECONDS", "3600"))
+TRAIN_TTL = int(os.getenv("STANDINGS_TRAIN_TTL_SECONDS", "21600"))
+TRAIN_MAX_PER_INGEST = int(os.getenv("STANDINGS_TRAIN_MAX_PER_INGEST", "12"))
 API_KEY = os.getenv("SCANNER_API_KEY", "").strip()
 TIMEZONE_NAME = os.getenv("SCANNER_TIMEZONE", "Africa/Lagos").strip() or "Africa/Lagos"
 PUBLIC_BASE_URL = (
@@ -367,9 +370,9 @@ def scanner_page(request: Request) -> str:
 
         const rawText = document.getElementById("fixtures").value.trim();
         const today = getTodayLabel();
-        let fixtureKey = _dateKey = "fixtures_" + today.replace(/[^0-9A-Za-z]+/g, "_");
+        let fixtureKey = "fixtures_" + today.replace(/[^0-9A-Za-z]+/g, "_");
         if (rawText) {{
-          statusLine.textContent = `Ingesting fixtures for ${{today}}...`;
+          statusLine.textContent = `Ingesting & training cache for ${{today}}...`;
           const rIng = await fetch(`${{base}}/fixtures/ingest`, {{
             method: "POST",
             headers: hdrs(),
@@ -381,9 +384,10 @@ def scanner_page(request: Request) -> str:
           if (!rIng.ok) throw new Error(`Ingest failed (HTTP ${{rIng.status}}): ${{await rIng.text()}}`);
           const ingData = await rIng.json();
           fixtureKey = ingData.cache_key || fixtureKey;
+          const tr = ingData.standings_training || {{}};
+          statusLine.textContent = `Ingested ${{ingData.fixture_count ?? 0}} fixtures (trained: ${{tr.trained_count ?? 0}}, fresh: ${{tr.cached_fresh_count ?? 0}}). Scanning...`;
         }}
 
-        statusLine.textContent = `Running scan (${{fixtureKey}})...`;
         const rScan = await fetch(`${{base}}/scan`, {{
           method: "POST",
           headers: hdrs(),
@@ -492,6 +496,12 @@ def ingest_fixtures(
             date_label=effective_date,
             key_prefix=req.key_prefix,
         )
+        training = train_cache_from_fixtures(
+            cache_dir=CACHE_DIR,
+            parsed_fixtures=parsed,
+            ttl_seconds=max(CACHE_TTL, TRAIN_TTL),
+            max_per_ingest=TRAIN_MAX_PER_INGEST,
+        )
     except Exception as exc:
         raise HTTPException(
             status_code=500,
@@ -503,6 +513,7 @@ def ingest_fixtures(
         "timezone": TIMEZONE_NAME,
         "competition_count": parsed["competition_count"],
         "fixture_count": parsed["fixture_count"],
+        "standings_training": training,
     }
 
 
