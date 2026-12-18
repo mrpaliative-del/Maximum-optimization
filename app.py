@@ -243,8 +243,29 @@ def scanner_page(request: Request) -> str:
       cardsEl.innerHTML = `<div class="error-box">${{msg}}</div>`;
     }}
 
+    function extractItems(data) {{
+      const candidates = [
+        data.qualified,
+        data.filtered,
+        data.matches,
+        data.results,
+        data.signals,
+        data.picks,
+        data.candidates,
+        data.qualifiers,
+        data.report && data.report.qualified,
+        data.report && data.report.matches,
+        data.data && data.data.qualified,
+        data.data && data.data.matches,
+      ];
+      for (const arr of candidates) {{
+        if (Array.isArray(arr)) return arr;
+      }}
+      return [];
+    }}
+
     function renderCards(data) {{
-      const items = data.qualified || data.filtered || data.matches || data.results || [];
+      const items = extractItems(data);
       const meta = data.meta || {{}};
       if (meta.teams && meta.leagues) {{
         statusLine.textContent = `Synced (${{meta.teams}} teams across ${{meta.leagues}} leagues cached) — showing qualified matches only.`;
@@ -254,7 +275,8 @@ def scanner_page(request: Request) -> str:
       countLine.textContent = `${{items.length}} Qualified`;
 
       if (!items.length) {{
-        cardsEl.innerHTML = `<div class="status-line">No qualified matches found.</div>`;
+        const keys = Object.keys(data || {{}}).join(", ");
+        cardsEl.innerHTML = `<div class="status-line">No qualified matches found. (keys: ${{keys || "none"}})</div>`;
         return;
       }}
 
