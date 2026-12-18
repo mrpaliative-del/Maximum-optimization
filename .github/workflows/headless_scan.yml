@@ -1,0 +1,47 @@
+name: Headless Sports Scan
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+
+jobs:
+  scan-and-notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sync standings on Render
+        env:
+          RENDER_URL: ${{ secrets.RENDER_SCANNER_URL }}
+          API_KEY: ${{ secrets.SCANNER_API_KEY }}
+        run: |
+          curl -fsSL -X POST "${RENDER_URL}/sync" \
+            -H "X-API-Key: ${API_KEY}" > /dev/null
+      - name: Run scan and write artifacts
+        env:
+          RENDER_URL: ${{ secrets.RENDER_SCANNER_URL }}
+          API_KEY: ${{ secrets.SCANNER_API_KEY }}
+        run: |
+          mkdir -p reports
+          curl -fsSL -X POST "${RENDER_URL}/scan" \
+            -H "Content-Type: application/json" \
+            -H "X-API-Key: ${API_KEY}" \
+            -d '{"fixture_key":"fixtures_2026_12_20","min_elo_diff":40,"include_unseeded":false}' \
+            > reports/scan.json
+          python -c '
+          import json
+          d = json.load(open("reports/scan.json"))
+          open("reports/digest.txt", "w").write(d.get("telegram_digest", ""))
+          print("Signals:", d.get("signal_count", 0))
+          '
+      - name: Passive Telegram monitor alert
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python scripts/push_telegram_digest.py \
+            --report reports/scan.json \
+            --digest reports/digest.txt
